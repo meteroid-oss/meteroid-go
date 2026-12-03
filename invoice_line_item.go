@@ -8,6 +8,8 @@ import "encoding/json"
 type InvoiceLineItem struct {
 	AmountTotal int64 `json:"amount_total"`
 
+	// Usage priced in a credit unit. The line's money amounts then only carry the credits the
+	// customer's balance in that unit did not cover, billed at `rate`.
 	CreditUnit *InvoiceLineCreditUnit `json:"credit_unit,omitempty"`
 
 	Description *string `json:"description,omitempty"`
@@ -16,6 +18,7 @@ type InvoiceLineItem struct {
 
 	Name string `json:"name"`
 
+	// Absent on a line whose sub-lines carry its quantities.
 	Quantity *string `json:"quantity,omitempty"`
 
 	// The tax-included unit price the customer was quoted, on a line billed from
@@ -28,8 +31,11 @@ type InvoiceLineItem struct {
 
 	TaxRate string `json:"tax_rate"`
 
+	// Absent on a line whose sub-lines carry its prices.
 	UnitPrice *string `json:"unit_price,omitempty"`
 
+	// The line broken down by its metric's `usage_breakdown_key`: each value's quantity and its
+	// part of the line's amount. Together they add up to the line's quantity and amount.
 	UsageBreakdown *InvoiceLineUsageBreakdown `json:"usage_breakdown,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

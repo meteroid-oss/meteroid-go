@@ -41,9 +41,11 @@ type BatchJobs struct {
 func (a *BatchJobs) fetchList(ctx context.Context, options *BatchJobsListOptions, opts ...RequestOption) (*BatchJobListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/batch-jobs", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.JobType != nil {
 		req.SetQueryParam("job_type", formatValue(*options.JobType))
@@ -147,10 +149,12 @@ func (a *BatchJobs) Retrieve(ctx context.Context, batchJobID string, opts ...Req
 	req := newRequest(http.MethodGet, "/api/v1/batch-jobs/{batch_job_id}", opts)
 	req.SetPathParam("batch_job_id", batchJobID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out BatchJobDetailResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -164,10 +168,12 @@ func (a *BatchJobs) fetchListFailures(ctx context.Context, batchJobID string, op
 	req := newRequest(http.MethodGet, "/api/v1/batch-jobs/{batch_job_id}/failures", opts)
 	req.SetPathParam("batch_job_id", batchJobID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.ChunkID != nil {
 		req.SetQueryParam("chunk_id", formatValue(*options.ChunkID))

@@ -10,11 +10,15 @@ type UsageModelEnum string
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	UsageModelEnumPerUnit UsageModelEnum = "PER_UNIT"
-	UsageModelEnumTiered  UsageModelEnum = "TIERED"
-	UsageModelEnumVolume  UsageModelEnum = "VOLUME"
-	UsageModelEnumPackage UsageModelEnum = "PACKAGE"
-	UsageModelEnumMatrix  UsageModelEnum = "MATRIX"
+	UsageModelEnumPerUnit        UsageModelEnum = "PER_UNIT"
+	UsageModelEnumTiered         UsageModelEnum = "TIERED"
+	UsageModelEnumVolume         UsageModelEnum = "VOLUME"
+	UsageModelEnumPackage        UsageModelEnum = "PACKAGE"
+	UsageModelEnumMatrix         UsageModelEnum = "MATRIX"
+	UsageModelEnumRateCard       UsageModelEnum = "RATE_CARD"
+	UsageModelEnumDimensionRates UsageModelEnum = "DIMENSION_RATES"
+	UsageModelEnumPercentage     UsageModelEnum = "PERCENTAGE"
+	UsageModelEnumDynamic        UsageModelEnum = "DYNAMIC"
 )
 
 // AllUsageModelEnumValues lists every UsageModelEnum value known to this SDK version.
@@ -24,6 +28,10 @@ var AllUsageModelEnumValues = []UsageModelEnum{
 	UsageModelEnumVolume,
 	UsageModelEnumPackage,
 	UsageModelEnumMatrix,
+	UsageModelEnumRateCard,
+	UsageModelEnumDimensionRates,
+	UsageModelEnumPercentage,
+	UsageModelEnumDynamic,
 }
 
 // String returns the wire representation of the value.

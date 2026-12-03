@@ -3,4 +3,6 @@
 package meteroid
 
 // SubscriptionAddOnID is the SubscriptionAddOnId string of the Meteroid API.
+//
+// An id in its prefixed form, `sub_add_` and base62.
 type SubscriptionAddOnID = string

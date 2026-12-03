@@ -9,25 +9,25 @@ import (
 )
 
 func TestFeatures_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","feature_type":{"type":"BOOLEAN"},"id":"feature_id_0","name":"sample","status":"DISABLED"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"RAISE_TO","feature_id":"feature_id_76","id":"entitlement_id_37","level":"FEATURE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_78","kind":"LIMIT","name":"sample","status":"ACTIVE"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
 	call(t, client.Features().List, nil)
 	expect(t, requests, "GET /api/v1/features")
 }
 
 func TestFeatures_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","feature_type":{"type":"BOOLEAN"},"id":"feature_id_90","name":"sample","status":"ARCHIVED"}`)
-	call(t, client.Features().Create, decode[meteroid.CreateFeatureRequest](t, `{"code":"sample","feature_type":{"type":"BOOLEAN"},"name":"sample"}`))
+	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"ADD","feature_id":"feature_id_98","id":"entitlement_id_79","level":"CUSTOMER","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_13","kind":"LIMIT","name":"sample","status":"ACTIVE"}`)
+	call(t, client.Features().Create, decode[meteroid.CreateFeatureRequest](t, `{"code":"sample","name":"sample"}`))
 	expect(t, requests, "POST /api/v1/features")
 }
 
 func TestFeatures_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","feature_type":{"type":"BOOLEAN"},"id":"feature_id_90","name":"sample","status":"ARCHIVED"}`)
+	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"ADD","feature_id":"feature_id_98","id":"entitlement_id_79","level":"CUSTOMER","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_13","kind":"LIMIT","name":"sample","status":"ACTIVE"}`)
 	call(t, client.Features().Retrieve, "id_or_code")
 	expect(t, requests, "GET /api/v1/features/id_or_code")
 }
 
 func TestFeatures_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","feature_type":{"type":"BOOLEAN"},"id":"feature_id_90","name":"sample","status":"ARCHIVED"}`)
+	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"ADD","feature_id":"feature_id_98","id":"entitlement_id_79","level":"CUSTOMER","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_13","kind":"LIMIT","name":"sample","status":"ACTIVE"}`)
 	call(t, client.Features().Update, "id_or_code", decode[meteroid.UpdateFeatureRequest](t, `{}`))
 	expect(t, requests, "PATCH /api/v1/features/id_or_code")
 }

@@ -9,17 +9,48 @@ import (
 
 // Entitlement is the Entitlement object of the Meteroid API.
 //
-// A raw entitlement row attached to one entity (feature, plan version, add-on, or subscription).
+// One row. `id` is its lineage: an edit revokes the row and writes a successor under the same id.
 type Entitlement struct {
+	Condition map[string][]string `json:"condition,omitempty"`
+
+	// When the lineage was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
+
+	CreatedBy *Actor `json:"created_by,omitempty"`
+
+	Effect EntitlementEffect `json:"effect"`
 
 	FeatureID FeatureID `json:"feature_id"`
 
 	ID EntitlementID `json:"id"`
 
+	Level EntitlementLevel `json:"level"`
+
+	LevelTypeID *string `json:"level_type_id,omitempty"`
+
+	PolicyOverride *FeaturePolicy `json:"policy_override,omitempty"`
+
+	Reason *string `json:"reason,omitempty"`
+
+	// A customer override on one stored resource.
+	ResourceID *string `json:"resource_id,omitempty"`
+
+	// History rows: when an edit replaced the row, or it was deleted.
+	// RFC 3339 timestamp.
+	RevokedAt *time.Time `json:"revoked_at,omitempty"`
+
+	RevokedBy *string `json:"revoked_by,omitempty"`
+
+	// When this row was written.
 	// RFC 3339 timestamp.
 	UpdatedAt time.Time `json:"updated_at"`
+
+	// RFC 3339 timestamp.
+	ValidFrom *time.Time `json:"valid_from,omitempty"`
+
+	// RFC 3339 timestamp.
+	ValidUntil *time.Time `json:"valid_until,omitempty"`
 
 	Value EntitlementValue `json:"value"`
 
@@ -34,11 +65,11 @@ func (v *Entitlement) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Entitlement", "created_at", "feature_id", "id", "updated_at", "value")
+	fields, err := objectFields(data, "Entitlement", "created_at", "effect", "feature_id", "id", "level", "updated_at", "value")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "created_at", "feature_id", "id", "updated_at", "value")
+	v.ExtraFields = extraFields(fields, "condition", "created_at", "created_by", "effect", "feature_id", "id", "level", "level_type_id", "policy_override", "reason", "resource_id", "revoked_at", "revoked_by", "updated_at", "valid_from", "valid_until", "value")
 	return nil
 }
 

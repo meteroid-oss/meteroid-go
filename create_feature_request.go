@@ -11,14 +11,34 @@ type CreateFeatureRequest struct {
 
 	Description *string `json:"description,omitempty"`
 
+	// Feature-level (default) entitlement, applied to all subscriptions as the lowest-priority.
 	Entitlement *EntitlementValue `json:"entitlement,omitempty"`
 
-	// Fixed at creation — a feature never changes type.
-	FeatureType FeatureType `json:"feature_type"`
+	// Deprecated: send `kind`. `METERED` is a `LIMIT` counted from events, a `CONFIG` boolean is
+	// `BOOLEAN`, any other `CONFIG` a `VALUE` (`MAP` is `JSON`). With `kind`, both must agree.
+	FeatureType *FeatureType `json:"feature_type,omitempty"`
+
+	// Fixed at creation. Required, unless the deprecated `feature_type` is sent.
+	Kind *FeatureKind `json:"kind,omitempty"`
+
+	// The resource type the feature applies per (`rty_…`). Omit for the customer.
+	Level *string `json:"level,omitempty"`
+
+	// `LIMIT` only.
+	Limit *FeatureLimitSpec `json:"limit,omitempty"`
 
 	Name string `json:"name"`
 
+	// Limits only.
+	Policy *FeaturePolicy `json:"policy,omitempty"`
+
+	// Product this feature belongs to. Omit for a tenant-global feature.
 	ProductID *ProductID `json:"product_id,omitempty"`
+
+	Unit *string `json:"unit,omitempty"`
+
+	// `VALUE` only.
+	Value *FeatureValueSpec `json:"value,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -31,11 +51,11 @@ func (v *CreateFeatureRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreateFeatureRequest", "code", "feature_type", "name")
+	fields, err := objectFields(data, "CreateFeatureRequest", "code", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "code", "description", "entitlement", "feature_type", "name", "product_id")
+	v.ExtraFields = extraFields(fields, "code", "description", "entitlement", "feature_type", "kind", "level", "limit", "name", "policy", "product_id", "unit", "value")
 	return nil
 }
 

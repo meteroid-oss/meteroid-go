@@ -3,4 +3,6 @@
 package meteroid
 
 // WebhookDeliveryID is the WebhookDeliveryId string of the Meteroid API.
+//
+// An id in its prefixed form, `whd_` and base62.
 type WebhookDeliveryID = string

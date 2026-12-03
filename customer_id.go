@@ -3,4 +3,6 @@
 package meteroid
 
 // CustomerID is the CustomerId string of the Meteroid API.
+//
+// An id in its prefixed form, `cus_` and base62.
 type CustomerID = string

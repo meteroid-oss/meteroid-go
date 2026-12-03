@@ -6,9 +6,16 @@ import "encoding/json"
 
 // CustomerPortalTokenRequest is the CustomerPortalTokenRequest object of the Meteroid API.
 type CustomerPortalTokenRequest struct {
+	// Attributes of that resource the token asserts, e.g. `{"site.environment": "staging"}`.
+	Attributes map[string]string `json:"attributes,omitempty"`
+
 	// Token lifetime in seconds. Defaults to 86400 (24 hours).
 	// Must be between 60 and 2592000 (30 days).
 	ExpiresInSeconds *int32 `json:"expires_in_seconds,omitempty"`
+
+	// The one resource the token's entitlement checks are for, by one of its type's keys, e.g.
+	// `{"site_id": "s1"}`. The client API refuses any other; without it, the customer only.
+	Resources map[string]string `json:"resources,omitempty"`
 
 	// Scopes granted to the token. Defaults to `["read", "manage"]`.
 	// Use `["read"]` for tokens that only read billing state, e.g. to gate features in a browser.
@@ -29,7 +36,7 @@ func (v *CustomerPortalTokenRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "expires_in_seconds", "scopes")
+	v.ExtraFields = extraFields(fields, "attributes", "expires_in_seconds", "resources", "scopes")
 	return nil
 }
 

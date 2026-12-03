@@ -23,9 +23,11 @@ type Events struct {
 func (a *Events) Ingest(ctx context.Context, ingestEventsRequest IngestEventsRequest, opts ...RequestOption) (*IngestEventsResponse, error) {
 	req := newRequest(http.MethodPost, "/api/v1/events/ingest", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(ingestEventsRequest)
 	var out IngestEventsResponse
@@ -36,6 +38,8 @@ func (a *Events) Ingest(ctx context.Context, ingestEventsRequest IngestEventsReq
 }
 
 // Amend an event
+//
+// Plan feature.
 //
 // Replaces the timestamp and the properties of an ingested event. The code and the customer
 // cannot change: void the event and send a new one instead. The change is applied asynchronously,
@@ -52,14 +56,15 @@ func (a *Events) Amend(ctx context.Context, eventID string, amendEventRequest Am
 	req := newRequest(http.MethodPost, "/api/v1/events/{event_id}/amend", opts)
 	req.SetPathParam("event_id", eventID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
-		"503": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(amendEventRequest)
 	var out EventChangeResponse
@@ -70,6 +75,8 @@ func (a *Events) Amend(ctx context.Context, eventID string, amendEventRequest Am
 }
 
 // Void an event
+//
+// Plan feature.
 //
 // Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
 // in order with the event's other copies.
@@ -84,14 +91,15 @@ func (a *Events) Void(ctx context.Context, eventID string, voidEventRequest Void
 	req := newRequest(http.MethodPost, "/api/v1/events/{event_id}/void", opts)
 	req.SetPathParam("event_id", eventID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
-		"503": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(voidEventRequest)
 	var out EventChangeResponse

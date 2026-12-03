@@ -3,4 +3,6 @@
 package meteroid
 
 // PlanVersionID is the PlanVersionId string of the Meteroid API.
+//
+// An id in its prefixed form, `plv_` and base62.
 type PlanVersionID = string

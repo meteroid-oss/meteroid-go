@@ -12,11 +12,16 @@ type ExtraRecurringPlanFee struct {
 
 	Cadence BillingPeriodEnum `json:"cadence"`
 
+	// Per unit, tiered, volume or package pricing of `quantity`; `unit_price` × `quantity` when
+	// absent. When set, `unit_price` is ignored on input.
+	Model *PlanUsagePricingModel `json:"model,omitempty"`
+
 	Quantity int32 `json:"quantity"`
 
 	// Encodes as "EXTRA_RECURRING" when left empty.
 	Type string `json:"type"`
 
+	// The price of each unit, or of the first tier or package when `model` prices the quantity.
 	UnitPrice string `json:"unit_price"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -34,7 +39,7 @@ func (v *ExtraRecurringPlanFee) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "billing_type", "cadence", "quantity", "type", "unit_price")
+	v.ExtraFields = extraFields(fields, "billing_type", "cadence", "model", "quantity", "type", "unit_price")
 	return nil
 }
 

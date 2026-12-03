@@ -11,9 +11,11 @@ import (
 //
 // A connected account (relationship between platform and connected org)
 type ConnectedAccount struct {
-	ConnectedOrganizationID *OrganizationID `json:"connected_organization_id,omitempty"`
+	// For express accounts in pending status, this may be None until onboarding completes
+	ConnectedOrganizationID *OrganizationID `json:"connected_organization_id"`
 
-	ConnectedTenantID *TenantID `json:"connected_tenant_id,omitempty"`
+	// Tenant ID for express accounts (single-tenant). None for standard accounts (use tenant header).
+	ConnectedTenantID *TenantID `json:"connected_tenant_id"`
 
 	ConnectionType ConnectionType `json:"connection_type"`
 
@@ -29,6 +31,7 @@ type ConnectedAccount struct {
 
 	OnboardingMode OnboardingMode `json:"onboarding_mode"`
 
+	// Country code for the organization to be created (express flow only)
 	PendingCountry *CountryCode `json:"pending_country,omitempty"`
 
 	// Email of the user being invited (express flow only)
@@ -37,7 +40,7 @@ type ConnectedAccount struct {
 	// Name of the organization to be created (express flow only)
 	PendingOrganizationName *string `json:"pending_organization_name,omitempty"`
 
-	PlatformCustomerID *CustomerID `json:"platform_customer_id,omitempty"`
+	PlatformCustomerID *CustomerID `json:"platform_customer_id"`
 
 	PlatformOrganizationID OrganizationID `json:"platform_organization_id"`
 

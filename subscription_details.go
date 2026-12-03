@@ -61,6 +61,12 @@ type SubscriptionDetails struct {
 	// Default memo for invoices
 	InvoiceMemo *string `json:"invoice_memo,omitempty"`
 
+	// With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+	// to its resource's type, so it bills none of their usage.
+	MetricsNotAttributed []string `json:"metrics_not_attributed,omitempty"`
+
+	// Materialized minimum-commitment floor on this subscription (plan snapshot or operator
+	// override). Read-only here — set it at creation, or change it via a subscription amendment.
 	MinimumCommitment *MinimumCommitment `json:"minimum_commitment,omitempty"`
 
 	// Monthly recurring revenue in cents
@@ -81,11 +87,18 @@ type SubscriptionDetails struct {
 
 	PlanName string `json:"plan_name"`
 
+	// The plan option it bought; absent for a subscription made before plan options.
+	PlanOptionID *PlanOptionID `json:"plan_option_id,omitempty"`
+
 	PlanVersion int32 `json:"plan_version"`
 
 	PlanVersionID PlanVersionID `json:"plan_version_id"`
 
 	PurchaseOrder *string `json:"purchase_order,omitempty"`
+
+	// The stored resource it is for: it bills the metrics attributed to that resource's type,
+	// for the events carrying its key value. Absent for the whole customer.
+	ResourceID *ResourceID `json:"resource_id,omitempty"`
 
 	// Date the subscription ends at the start of, when a cancellation is scheduled: its first
 	// day without service. `end_date` is not affected by a scheduled cancellation.
@@ -102,12 +115,20 @@ type SubscriptionDetails struct {
 	// Trial duration in days
 	TrialDuration *int32 `json:"trial_duration,omitempty"`
 
+	// Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
+	// (the key as `property`, its key value as `value`).
 	UsageFilter *UsageFilter `json:"usage_filter,omitempty"`
 
-	// When the current usage filter, or its removal, started to apply: the start of the usage
-	// neither this subscription nor the customer's others had invoiced when it was set.
+	// Deprecated: with `usage_filter`, the start date.
 	// RFC 3339 timestamp.
+	//
+	// Deprecated: this field is deprecated in the Meteroid API.
 	UsageFilterEffectiveFrom *time.Time `json:"usage_filter_effective_from,omitempty"`
+
+	// What it is sold with as it stands, worth showing: `plan_sold_for_mismatch` (the plan is
+	// sold for another target), `metric_not_attributed` (its resource never bills some metrics
+	// it prices, listed in `metrics_not_attributed`).
+	Warnings []string `json:"warnings,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -124,7 +145,7 @@ func (v *SubscriptionDetails) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "activated_at", "add_ons", "applied_coupons", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "charge_automatically", "checkout_url", "components", "created_at", "currency", "current_period_end", "current_period_start", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "entitlements", "id", "invoice_memo", "minimum_commitment", "mrr_cents", "net_terms", "payment_methods_config", "pending_events", "period", "plan_id", "plan_name", "plan_version", "plan_version_id", "purchase_order", "scheduled_cancellation_date", "start_date", "status", "tax_inclusive", "trial_duration", "usage_filter", "usage_filter_effective_from")
+	v.ExtraFields = extraFields(fields, "activated_at", "add_ons", "applied_coupons", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "charge_automatically", "checkout_url", "components", "created_at", "currency", "current_period_end", "current_period_start", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "entitlements", "id", "invoice_memo", "metrics_not_attributed", "minimum_commitment", "mrr_cents", "net_terms", "payment_methods_config", "pending_events", "period", "plan_id", "plan_name", "plan_option_id", "plan_version", "plan_version_id", "purchase_order", "resource_id", "scheduled_cancellation_date", "start_date", "status", "tax_inclusive", "trial_duration", "usage_filter", "usage_filter_effective_from", "warnings")
 	return nil
 }
 

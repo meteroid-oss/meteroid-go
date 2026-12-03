@@ -3,4 +3,6 @@
 package meteroid
 
 // FeatureID is the FeatureId string of the Meteroid API.
+//
+// An id in its prefixed form, `feat_` and base62.
 type FeatureID = string

@@ -27,6 +27,7 @@ type CreateTopUpRequest struct {
 	// wallet's `unit_price`), else its list price, plus tax, under the unit's product.
 	CreditUnit *string `json:"credit_unit,omitempty"`
 
+	// Defaults to the customer's currency. SEND_INVOICE sells only in the customer's currency.
 	Currency *Currency `json:"currency,omitempty"`
 
 	// Absolute expiry of the purchased credit; unset never expires.

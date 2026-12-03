@@ -8,6 +8,8 @@ import "encoding/json"
 //
 // Credit left a customer's wallet.
 type WalletDebitedEventData struct {
+	// Who removed the credit by hand. Absent when an invoice, a credit note or a reversed
+	// payment moved it.
 	Actor *Actor `json:"actor,omitempty"`
 
 	// In minor units of `currency` or `credit_unit`.
@@ -22,6 +24,7 @@ type WalletDebitedEventData struct {
 	// The grant the credit left.
 	CreditGrantID CreditGrantID `json:"credit_grant_id"`
 
+	// The credit note that took the credit back.
 	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
 
 	// The credit unit (its code) the amounts are in; absent for a currency.
@@ -35,6 +38,7 @@ type WalletDebitedEventData struct {
 
 	CustomerID CustomerID `json:"customer_id"`
 
+	// The invoice the credit was applied to.
 	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
 
 	// The credit ledger entry recording the movement.

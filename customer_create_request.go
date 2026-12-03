@@ -18,7 +18,9 @@ type CustomerCreateRequest struct {
 
 	ConnectedAccountID *string `json:"connected_account_id,omitempty"`
 
-	Currency Currency `json:"currency"`
+	// One of the tenant's currencies. Omitted: the first subscription, invoice or wallet
+	// credit sets it.
+	Currency *Currency `json:"currency,omitempty"`
 
 	// User-defined custom property values, keyed by definition `key`. Validated against the
 	// tenant's `CUSTOMER` property definitions. Omit to leave unset.
@@ -28,6 +30,9 @@ type CustomerCreateRequest struct {
 
 	// `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
 	CustomerType *CustomerType `json:"customer_type,omitempty"`
+
+	// BT-49 — where the buyer receives e-invoices.
+	ElectronicAddress *ElectronicAddress `json:"electronic_address,omitempty"`
 
 	// Free-text legal exemption mention surfaced on exempt invoices.
 	ExemptionReason *string `json:"exemption_reason,omitempty"`
@@ -63,6 +68,12 @@ type CustomerCreateRequest struct {
 
 	ShippingAddress *ShippingAddress `json:"shipping_address,omitempty"`
 
+	SignupProductFamilyID *string `json:"signup_product_family_id,omitempty"`
+
+	// Subscribes the customer to the sign-up plan of `signup_product_family_id`, or of the only
+	// product line that has one. Needs the customer portal's self-service.
+	SubscribeToSignupPlan *bool `json:"subscribe_to_signup_plan,omitempty"`
+
 	VatNumber *string `json:"vat_number,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -76,11 +87,11 @@ func (v *CustomerCreateRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CustomerCreateRequest", "currency")
+	fields, err := objectFields(data, "CustomerCreateRequest")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "connected_account_id", "currency", "custom_properties", "custom_taxes", "customer_type", "exemption_reason", "first_name", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "is_tax_exempt", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
+	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "connected_account_id", "currency", "custom_properties", "custom_taxes", "customer_type", "electronic_address", "exemption_reason", "first_name", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "is_tax_exempt", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "signup_product_family_id", "subscribe_to_signup_plan", "vat_number")
 	return nil
 }
 

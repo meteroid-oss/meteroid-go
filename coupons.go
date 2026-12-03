@@ -34,8 +34,9 @@ type Coupons struct {
 func (a *Coupons) fetchList(ctx context.Context, options *CouponsListOptions, opts ...RequestOption) (*CouponListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/coupons", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Search != nil {
 		req.SetQueryParam("search", *options.Search)
@@ -135,9 +136,10 @@ func (a *Coupons) ListAutoPaging(ctx context.Context, options *CouponsListOption
 func (a *Coupons) Create(ctx context.Context, createCouponRequest CreateCouponRequest, opts ...RequestOption) (*Coupon, error) {
 	req := newRequest(http.MethodPost, "/api/v1/coupons", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createCouponRequest)
 	var out Coupon
@@ -154,9 +156,10 @@ func (a *Coupons) Retrieve(ctx context.Context, couponID string, opts ...Request
 	req := newRequest(http.MethodGet, "/api/v1/coupons/{coupon_id}", opts)
 	req.SetPathParam("coupon_id", couponID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Coupon
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -170,10 +173,11 @@ func (a *Coupons) Update(ctx context.Context, couponID string, updateCouponReque
 	req := newRequest(http.MethodPatch, "/api/v1/coupons/{coupon_id}", opts)
 	req.SetPathParam("coupon_id", couponID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateCouponRequest)
 	var out Coupon
@@ -188,9 +192,10 @@ func (a *Coupons) Archive(ctx context.Context, couponID string, opts ...RequestO
 	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/archive", opts)
 	req.SetPathParam("coupon_id", couponID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -200,9 +205,10 @@ func (a *Coupons) Disable(ctx context.Context, couponID string, opts ...RequestO
 	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/disable", opts)
 	req.SetPathParam("coupon_id", couponID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -212,9 +218,10 @@ func (a *Coupons) Enable(ctx context.Context, couponID string, opts ...RequestOp
 	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/enable", opts)
 	req.SetPathParam("coupon_id", couponID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -224,9 +231,10 @@ func (a *Coupons) Unarchive(ctx context.Context, couponID string, opts ...Reques
 	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/unarchive", opts)
 	req.SetPathParam("coupon_id", couponID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

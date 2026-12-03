@@ -14,11 +14,16 @@ type OauthApps struct {
 
 // List OAuth apps
 //
+// Plan feature.
+//
 // List all OAuth applications registered for this platform.
 func (a *OauthApps) List(ctx context.Context, opts ...RequestOption) (*OAuthAppsResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/oauth-apps", opts)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out OAuthAppsResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -29,12 +34,18 @@ func (a *OauthApps) List(ctx context.Context, opts ...RequestOption) (*OAuthApps
 
 // Create OAuth app
 //
+// Plan feature.
+//
 // Register a new OAuth application. Returns the app with its client secret
 // (only shown once).
 func (a *OauthApps) Create(ctx context.Context, createOAuthAppRequest CreateOAuthAppRequest, opts ...RequestOption) (*OAuthAppWithSecret, error) {
 	req := newRequest(http.MethodPost, "/api/v1/oauth-apps", opts)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createOAuthAppRequest)
 	var out OAuthAppWithSecret
@@ -48,12 +59,18 @@ func (a *OauthApps) Create(ctx context.Context, createOAuthAppRequest CreateOAut
 //
 // # Get OAuth app
 //
+// Plan feature.
+//
 // Retrieve an OAuth application by ID.
 func (a *OauthApps) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*OAuthApp, error) {
 	req := newRequest(http.MethodGet, "/api/v1/oauth-apps/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out OAuthApp
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -64,17 +81,25 @@ func (a *OauthApps) Retrieve(ctx context.Context, id string, opts ...RequestOpti
 
 // Delete OAuth app
 //
+// Plan feature.
+//
 // Delete an OAuth application and revoke all associated tokens.
 func (a *OauthApps) Delete(ctx context.Context, id string, opts ...RequestOption) error {
 	req := newRequest(http.MethodDelete, "/api/v1/oauth-apps/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
 
 // Rotate client secret
+//
+// Plan feature.
 //
 // Generate a new client secret for an OAuth app. The old secret is
 // immediately invalidated.
@@ -82,7 +107,11 @@ func (a *OauthApps) Rotate(ctx context.Context, id string, opts ...RequestOption
 	req := newRequest(http.MethodPost, "/api/v1/oauth-apps/{id}/rotate", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out RotatedSecret
 	if err := a.client.execute(ctx, req, &out); err != nil {

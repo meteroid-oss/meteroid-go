@@ -3,4 +3,6 @@
 package meteroid
 
 // LedgerEntryID is the LedgerEntryId string of the Meteroid API.
+//
+// An id in its prefixed form, `wle_` and base62.
 type LedgerEntryID = string

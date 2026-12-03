@@ -37,10 +37,12 @@ func (a *UsageCustomer) Retrieve(ctx context.Context, customerID string, startDa
 	req := newRequest(http.MethodGet, "/api/v1/usage/customer/{customer_id}", opts)
 	req.SetPathParam("customer_id", customerID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetQueryParam("start_date", startDate.String())
 	req.SetQueryParam("end_date", endDate.String())
@@ -58,19 +60,21 @@ func (a *UsageCustomer) Retrieve(ctx context.Context, customerID string, startDa
 //
 // # Get unattributed usage
 //
-// Retrieve a customer's usage that no subscription bills. When subscriptions of the customer
-// pricing a metric set a usage filter, events matching none of the filters are billed by a
-// subscription without one; when every such subscription has a filter, those events are kept
-// and reported here instead of being billed.
+// Retrieve a customer's usage that no subscription bills. A subscription for a resource bills
+// the events attributed to its resource, and a subscription for the customer the rest; while
+// only subscriptions for resources price a metric, the events attributed to none of their
+// resources are kept and reported here instead of being billed.
 func (a *UsageCustomer) RetrieveUnattributed(ctx context.Context, customerID string, options *UsageCustomerRetrieveUnattributedOptions, opts ...RequestOption) (*UnattributedUsageResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/usage/customer/{customer_id}/unattributed", opts)
 	req.SetPathParam("customer_id", customerID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.StartDate != nil {
 		req.SetQueryParam("start_date", (*options.StartDate).String())

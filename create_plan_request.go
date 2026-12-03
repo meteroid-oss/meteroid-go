@@ -12,6 +12,9 @@ type CreatePlanRequest struct {
 
 	Components RequiredSlice[PriceComponentInput] `json:"components"`
 
+	// What usage does once the credit it draws on runs out. Omitted, the version takes the
+	// default when it is published: `pause` when it grants credit or prices usage in a credit
+	// unit, `invoice` otherwise.
 	CreditExhaustedRule *CreditExhaustedRule `json:"credit_exhausted_rule,omitempty"`
 
 	Currency string `json:"currency"`
@@ -30,6 +33,9 @@ type CreatePlanRequest struct {
 	ProductFamilyID ProductFamilyID `json:"product_family_id"`
 
 	SelfServiceRank *int32 `json:"self_service_rank,omitempty"`
+
+	// The resource type its subscriptions are for; omit for the customer.
+	SoldForResourceTypeID *ResourceTypeID `json:"sold_for_resource_type_id,omitempty"`
 
 	Status PlanStatusEnum `json:"status"`
 
@@ -56,7 +62,7 @@ func (v *CreatePlanRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "add_ons", "billing", "components", "credit_exhausted_rule", "currency", "description", "entitlements", "name", "plan_type", "product_family_id", "self_service_rank", "status", "tax_inclusive", "trial")
+	v.ExtraFields = extraFields(fields, "add_ons", "billing", "components", "credit_exhausted_rule", "currency", "description", "entitlements", "name", "plan_type", "product_family_id", "self_service_rank", "sold_for_resource_type_id", "status", "tax_inclusive", "trial")
 	return nil
 }
 

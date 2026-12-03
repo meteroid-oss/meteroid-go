@@ -4,69 +4,103 @@ package meteroid
 
 // EventType is one of [AllEventTypeValues], or a value this SDK version
 // does not know.
+//
+// An event type, as a payload's `type` names it: the resource and what happened to it
+// (`invoice.paid`).
 type EventType string
 
 // Known values of EventType.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	EventTypeMetricCreated                 EventType = "metric.created"
-	EventTypeCustomerCreated               EventType = "customer.created"
-	EventTypeSubscriptionCreated           EventType = "subscription.created"
-	EventTypeSubscriptionUpdated           EventType = "subscription.updated"
-	EventTypeSubscriptionCancelled         EventType = "subscription.cancelled"
-	EventTypeSubscriptionEnded             EventType = "subscription.ended"
-	EventTypeInvoiceCreated                EventType = "invoice.created"
-	EventTypeInvoiceFinalized              EventType = "invoice.finalized"
-	EventTypeInvoicePaid                   EventType = "invoice.paid"
-	EventTypeInvoiceVoided                 EventType = "invoice.voided"
-	EventTypeInvoiceClosed                 EventType = "invoice.closed"
-	EventTypeInvoiceConsolidated           EventType = "invoice.consolidated"
-	EventTypeInvoiceDeleted                EventType = "invoice.deleted"
-	EventTypeInvoiceAccountingPdfGenerated EventType = "invoice.accounting_pdf_generated"
-	EventTypeQuoteAccepted                 EventType = "quote.accepted"
-	EventTypeQuoteConverted                EventType = "quote.converted"
-	EventTypeCreditNoteCreated             EventType = "credit_note.created"
-	EventTypeCreditNoteFinalized           EventType = "credit_note.finalized"
-	EventTypeCreditNoteVoided              EventType = "credit_note.voided"
-	EventTypePlanCreated                   EventType = "plan.created"
-	EventTypePlanPublished                 EventType = "plan.published"
-	EventTypePlanArchived                  EventType = "plan.archived"
-	EventTypeProductCreated                EventType = "product.created"
-	EventTypeProductUpdated                EventType = "product.updated"
-	EventTypeProductArchived               EventType = "product.archived"
-	EventTypeMetricUpdated                 EventType = "metric.updated"
-	EventTypeMetricArchived                EventType = "metric.archived"
-	EventTypeCouponCreated                 EventType = "coupon.created"
-	EventTypeCouponUpdated                 EventType = "coupon.updated"
-	EventTypeCouponArchived                EventType = "coupon.archived"
-	EventTypeAddonCreated                  EventType = "addon.created"
-	EventTypeAddonUpdated                  EventType = "addon.updated"
-	EventTypeAddonArchived                 EventType = "addon.archived"
-	EventTypeRefundIssued                  EventType = "refund.issued"
-	EventTypeRefundSettled                 EventType = "refund.settled"
-	EventTypeRefundFailed                  EventType = "refund.failed"
-	EventTypePaymentReversed               EventType = "payment.reversed"
-	EventTypePaymentReinstated             EventType = "payment.reinstated"
-	EventTypePaymentFailed                 EventType = "payment.failed"
-	EventTypeWalletFunded                  EventType = "wallet.funded"
-	EventTypeWalletDebited                 EventType = "wallet.debited"
-	EventTypeWalletBalanceLow              EventType = "wallet.balance_low"
-	EventTypeWalletCreditUnrecovered       EventType = "wallet.credit_unrecovered"
-	EventTypeWalletCreditRecovered         EventType = "wallet.credit_recovered"
-	EventTypeWalletAutoTopUpFailed         EventType = "wallet.auto_top_up_failed"
-	EventTypeWalletAutoTopUpSuspended      EventType = "wallet.auto_top_up_suspended"
-	EventTypeWalletAutoTopUpConsentChanged EventType = "wallet.auto_top_up_consent_changed"
-	EventTypeWalletDepleted                EventType = "wallet.depleted"
-	EventTypeWalletRecovered               EventType = "wallet.recovered"
-	EventTypeWalletAutoTopUpCapReached     EventType = "wallet.auto_top_up_cap_reached"
-	EventTypeCreditGrantExpired            EventType = "credit_grant.expired"
+	EventTypeMetricCreated                      EventType = "metric.created"
+	EventTypeCustomerCreated                    EventType = "customer.created"
+	EventTypeCustomerUpdated                    EventType = "customer.updated"
+	EventTypeSubscriptionCreated                EventType = "subscription.created"
+	EventTypeSubscriptionUpdated                EventType = "subscription.updated"
+	EventTypeSubscriptionCancelled              EventType = "subscription.cancelled"
+	EventTypeSubscriptionEnded                  EventType = "subscription.ended"
+	EventTypeInvoiceCreated                     EventType = "invoice.created"
+	EventTypeInvoiceFinalized                   EventType = "invoice.finalized"
+	EventTypeInvoicePaid                        EventType = "invoice.paid"
+	EventTypeInvoiceVoided                      EventType = "invoice.voided"
+	EventTypeInvoiceClosed                      EventType = "invoice.closed"
+	EventTypeInvoiceConsolidated                EventType = "invoice.consolidated"
+	EventTypeInvoiceDeleted                     EventType = "invoice.deleted"
+	EventTypeInvoiceAccountingPdfGenerated      EventType = "invoice.accounting_pdf_generated"
+	EventTypeQuoteAccepted                      EventType = "quote.accepted"
+	EventTypeQuoteConverted                     EventType = "quote.converted"
+	EventTypeQuoteSent                          EventType = "quote.sent"
+	EventTypeQuoteDeclined                      EventType = "quote.declined"
+	EventTypeQuoteCancelled                     EventType = "quote.cancelled"
+	EventTypeQuoteExpired                       EventType = "quote.expired"
+	EventTypeQuoteConversionFailed              EventType = "quote.conversion_failed"
+	EventTypeCreditNoteCreated                  EventType = "credit_note.created"
+	EventTypeCreditNoteFinalized                EventType = "credit_note.finalized"
+	EventTypeCreditNoteVoided                   EventType = "credit_note.voided"
+	EventTypePlanCreated                        EventType = "plan.created"
+	EventTypePlanPublished                      EventType = "plan.published"
+	EventTypePlanArchived                       EventType = "plan.archived"
+	EventTypeProductCreated                     EventType = "product.created"
+	EventTypeProductUpdated                     EventType = "product.updated"
+	EventTypeProductArchived                    EventType = "product.archived"
+	EventTypeMetricUpdated                      EventType = "metric.updated"
+	EventTypeMetricArchived                     EventType = "metric.archived"
+	EventTypeCouponCreated                      EventType = "coupon.created"
+	EventTypeCouponUpdated                      EventType = "coupon.updated"
+	EventTypeCouponArchived                     EventType = "coupon.archived"
+	EventTypeAddonCreated                       EventType = "addon.created"
+	EventTypeAddonUpdated                       EventType = "addon.updated"
+	EventTypeAddonArchived                      EventType = "addon.archived"
+	EventTypeRefundIssued                       EventType = "refund.issued"
+	EventTypeRefundSettled                      EventType = "refund.settled"
+	EventTypeRefundFailed                       EventType = "refund.failed"
+	EventTypePaymentReversed                    EventType = "payment.reversed"
+	EventTypePaymentReinstated                  EventType = "payment.reinstated"
+	EventTypePaymentFailed                      EventType = "payment.failed"
+	EventTypePaymentSucceeded                   EventType = "payment.succeeded"
+	EventTypeWalletFunded                       EventType = "wallet.funded"
+	EventTypeWalletDebited                      EventType = "wallet.debited"
+	EventTypeWalletBalanceLow                   EventType = "wallet.balance_low"
+	EventTypeWalletCreditUnrecovered            EventType = "wallet.credit_unrecovered"
+	EventTypeWalletCreditRecovered              EventType = "wallet.credit_recovered"
+	EventTypeWalletAutoTopUpFailed              EventType = "wallet.auto_top_up_failed"
+	EventTypeWalletAutoTopUpSuspended           EventType = "wallet.auto_top_up_suspended"
+	EventTypeWalletAutoTopUpConsentChanged      EventType = "wallet.auto_top_up_consent_changed"
+	EventTypeWalletDepleted                     EventType = "wallet.depleted"
+	EventTypeWalletRecovered                    EventType = "wallet.recovered"
+	EventTypeWalletAutoTopUpCapReached          EventType = "wallet.auto_top_up_cap_reached"
+	EventTypeCreditGrantExpired                 EventType = "credit_grant.expired"
+	EventTypeCreditGrantUpdated                 EventType = "credit_grant.updated"
+	EventTypeSpendLimitThresholdReached         EventType = "spend_limit.threshold_reached"
+	EventTypeSpendLimitReached                  EventType = "spend_limit.reached"
+	EventTypeSpendLimitCleared                  EventType = "spend_limit.cleared"
+	EventTypeCheckoutSessionPaymentKeptAsCredit EventType = "checkout_session.payment_kept_as_credit"
+	EventTypeRetentionSessionCompleted          EventType = "retention.session_completed"
+	EventTypeRetentionContactRequested          EventType = "retention.contact_requested"
+	EventTypeSQLScheduledRunCompleted           EventType = "sql.scheduled_run.completed"
+	EventTypeAlertTriggered                     EventType = "alert.triggered"
+	EventTypeSubscriptionRenewalUpcoming        EventType = "subscription.renewal_upcoming"
+	EventTypeSubscriptionTrialEndingSoon        EventType = "subscription.trial_ending_soon"
+	EventTypeWorkflowRunStarted                 EventType = "workflow_run.started"
+	EventTypeWorkflowRunSucceeded               EventType = "workflow_run.succeeded"
+	EventTypeWorkflowRunFailed                  EventType = "workflow_run.failed"
+	EventTypeCustomerSignalRaised               EventType = "customer_signal.raised"
+	EventTypeCustomerSignalEscalated            EventType = "customer_signal.escalated"
+	EventTypeCustomerSignalResolved             EventType = "customer_signal.resolved"
+	EventTypeSubscriptionTrialEnded             EventType = "subscription.trial_ended"
+	EventTypeOfferApplied                       EventType = "offer.applied"
+	EventTypeOfferGrantEnded                    EventType = "offer.grant_ended"
+	EventTypeSubscriptionPriceChangeScheduled   EventType = "subscription.price_change.scheduled"
+	EventTypeSubscriptionPriceChangeApplied     EventType = "subscription.price_change.applied"
+	EventTypeSubscriptionPriceChangeWithdrawn   EventType = "subscription.price_change.withdrawn"
 )
 
 // AllEventTypeValues lists every EventType value known to this SDK version.
 var AllEventTypeValues = []EventType{
 	EventTypeMetricCreated,
 	EventTypeCustomerCreated,
+	EventTypeCustomerUpdated,
 	EventTypeSubscriptionCreated,
 	EventTypeSubscriptionUpdated,
 	EventTypeSubscriptionCancelled,
@@ -81,6 +115,11 @@ var AllEventTypeValues = []EventType{
 	EventTypeInvoiceAccountingPdfGenerated,
 	EventTypeQuoteAccepted,
 	EventTypeQuoteConverted,
+	EventTypeQuoteSent,
+	EventTypeQuoteDeclined,
+	EventTypeQuoteCancelled,
+	EventTypeQuoteExpired,
+	EventTypeQuoteConversionFailed,
 	EventTypeCreditNoteCreated,
 	EventTypeCreditNoteFinalized,
 	EventTypeCreditNoteVoided,
@@ -104,6 +143,7 @@ var AllEventTypeValues = []EventType{
 	EventTypePaymentReversed,
 	EventTypePaymentReinstated,
 	EventTypePaymentFailed,
+	EventTypePaymentSucceeded,
 	EventTypeWalletFunded,
 	EventTypeWalletDebited,
 	EventTypeWalletBalanceLow,
@@ -116,6 +156,29 @@ var AllEventTypeValues = []EventType{
 	EventTypeWalletRecovered,
 	EventTypeWalletAutoTopUpCapReached,
 	EventTypeCreditGrantExpired,
+	EventTypeCreditGrantUpdated,
+	EventTypeSpendLimitThresholdReached,
+	EventTypeSpendLimitReached,
+	EventTypeSpendLimitCleared,
+	EventTypeCheckoutSessionPaymentKeptAsCredit,
+	EventTypeRetentionSessionCompleted,
+	EventTypeRetentionContactRequested,
+	EventTypeSQLScheduledRunCompleted,
+	EventTypeAlertTriggered,
+	EventTypeSubscriptionRenewalUpcoming,
+	EventTypeSubscriptionTrialEndingSoon,
+	EventTypeWorkflowRunStarted,
+	EventTypeWorkflowRunSucceeded,
+	EventTypeWorkflowRunFailed,
+	EventTypeCustomerSignalRaised,
+	EventTypeCustomerSignalEscalated,
+	EventTypeCustomerSignalResolved,
+	EventTypeSubscriptionTrialEnded,
+	EventTypeOfferApplied,
+	EventTypeOfferGrantEnded,
+	EventTypeSubscriptionPriceChangeScheduled,
+	EventTypeSubscriptionPriceChangeApplied,
+	EventTypeSubscriptionPriceChangeWithdrawn,
 }
 
 // String returns the wire representation of the value.

@@ -86,17 +86,17 @@ func (u CouponDiscount) MarshalJSON() ([]byte, error) {
 		if u.Percentage == nil {
 			return nil, &UnionError{Union: "CouponDiscount", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Percentage)
+		return marshalUnionVariant("type", "PERCENTAGE", u.Percentage)
 	case CouponDiscountFixed:
 		if u.Fixed == nil {
 			return nil, &UnionError{Union: "CouponDiscount", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Fixed)
+		return marshalUnionVariant("type", "FIXED", u.Fixed)
 	case CouponDiscountCredit:
 		if u.Credit == nil {
 			return nil, &UnionError{Union: "CouponDiscount", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Credit)
+		return marshalUnionVariant("type", "CREDIT", u.Credit)
 	}
 
 	if len(u.raw) > 0 {

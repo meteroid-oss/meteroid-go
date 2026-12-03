@@ -42,8 +42,9 @@ func (a *AddOns) Entitlements() *AddOnsEntitlements {
 func (a *AddOns) fetchList(ctx context.Context, options *AddOnsListOptions, opts ...RequestOption) (*AddOnListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/addons", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Search != nil {
 		req.SetQueryParam("search", *options.Search)
@@ -146,9 +147,10 @@ func (a *AddOns) ListAutoPaging(ctx context.Context, options *AddOnsListOptions,
 func (a *AddOns) Create(ctx context.Context, createAddOnRequest CreateAddOnRequest, opts ...RequestOption) (*AddOn, error) {
 	req := newRequest(http.MethodPost, "/api/v1/addons", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createAddOnRequest)
 	var out AddOn
@@ -165,9 +167,10 @@ func (a *AddOns) Retrieve(ctx context.Context, addonID string, opts ...RequestOp
 	req := newRequest(http.MethodGet, "/api/v1/addons/{addon_id}", opts)
 	req.SetPathParam("addon_id", addonID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out AddOn
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -181,10 +184,11 @@ func (a *AddOns) Update(ctx context.Context, addonID string, updateAddOnRequest 
 	req := newRequest(http.MethodPatch, "/api/v1/addons/{addon_id}", opts)
 	req.SetPathParam("addon_id", addonID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateAddOnRequest)
 	var out AddOn
@@ -199,9 +203,10 @@ func (a *AddOns) Archive(ctx context.Context, addonID string, opts ...RequestOpt
 	req := newRequest(http.MethodPost, "/api/v1/addons/{addon_id}/archive", opts)
 	req.SetPathParam("addon_id", addonID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -211,9 +216,10 @@ func (a *AddOns) Unarchive(ctx context.Context, addonID string, opts ...RequestO
 	req := newRequest(http.MethodPost, "/api/v1/addons/{addon_id}/unarchive", opts)
 	req.SetPathParam("addon_id", addonID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

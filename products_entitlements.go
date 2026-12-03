@@ -17,9 +17,10 @@ func (a *ProductsEntitlements) List(ctx context.Context, productID string, opts 
 	req := newRequest(http.MethodGet, "/api/v1/products/{product_id}/entitlements", opts)
 	req.SetPathParam("product_id", productID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out ResolvedEntitlementListResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -41,10 +42,11 @@ func (a *ProductsEntitlements) Create(ctx context.Context, productID string, cre
 	req := newRequest(http.MethodPost, "/api/v1/products/{product_id}/entitlements", opts)
 	req.SetPathParam("product_id", productID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createEntitlementsRequest)
 	var out EntitlementListResponse

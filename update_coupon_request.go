@@ -6,9 +6,17 @@ import "encoding/json"
 
 // UpdateCouponRequest is the UpdateCouponRequest object of the Meteroid API.
 type UpdateCouponRequest struct {
+	// Makes it last forever instead of a number of months. Not with `duration_months`.
+	ClearDurationMonths *bool `json:"clear_duration_months,omitempty"`
+
 	Description *Nullable[string] `json:"description,omitempty"`
 
 	Discount *Nullable[CouponDiscount] `json:"discount,omitempty"`
+
+	// 1 to 120: applies to billing periods starting within this many months of the first paid
+	// period (see `Coupon.duration_months`). Not on a coupon counting invoices or a credit.
+	// Existing redemptions keep the months they were made with.
+	DurationMonths *Nullable[int32] `json:"duration_months,omitempty"`
 
 	PlanIDs *Nullable[[]PlanID] `json:"plan_ids,omitempty"`
 
@@ -27,7 +35,7 @@ func (v *UpdateCouponRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "description", "discount", "plan_ids")
+	v.ExtraFields = extraFields(fields, "clear_duration_months", "description", "discount", "duration_months", "plan_ids")
 	return nil
 }
 

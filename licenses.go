@@ -25,12 +25,15 @@ type Licenses struct {
 }
 
 // List licenses
+//
+// Plan feature.
 func (a *Licenses) List(ctx context.Context, options *LicensesListOptions, opts ...RequestOption) (*LicenseListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/licenses", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.CustomerID != nil {
 		req.SetQueryParam("customer_id", *options.CustomerID)
@@ -52,18 +55,21 @@ func (a *Licenses) List(ctx context.Context, options *LicensesListOptions, opts 
 //
 // # Issue a license
 //
+// Plan feature.
+//
 // Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
 // license is pending until their installation activates it with the returned one-time code.
 // Offline, it is returned signed at once, for an installation that can't reach the server.
 func (a *Licenses) Create(ctx context.Context, issueLicenseRequest IssueLicenseRequest, opts ...RequestOption) (*IssueLicenseResponse, error) {
 	req := newRequest(http.MethodPost, "/api/v1/licenses", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(issueLicenseRequest)
 	var out IssueLicenseResponse
@@ -75,14 +81,17 @@ func (a *Licenses) Create(ctx context.Context, issueLicenseRequest IssueLicenseR
 
 // Retrieve sends GET /api/v1/licenses/{license_id}.
 //
-// Get a license
+// # Get a license
+//
+// Plan feature.
 func (a *Licenses) Retrieve(ctx context.Context, licenseID string, opts ...RequestOption) (*License, error) {
 	req := newRequest(http.MethodGet, "/api/v1/licenses/{license_id}", opts)
 	req.SetPathParam("license_id", licenseID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out License
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -95,14 +104,17 @@ func (a *Licenses) Retrieve(ctx context.Context, licenseID string, opts ...Reque
 //
 // # Get a license's activation code
 //
+// Plan feature.
+//
 // Available until the license is activated or revoked; for an ephemeral license, until revoked.
 func (a *Licenses) RetrieveActivationCode(ctx context.Context, licenseID string, opts ...RequestOption) (*LicenseActivationCode, error) {
 	req := newRequest(http.MethodGet, "/api/v1/licenses/{license_id}/activation-code", opts)
 	req.SetPathParam("license_id", licenseID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out LicenseActivationCode
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -115,18 +127,21 @@ func (a *Licenses) RetrieveActivationCode(ctx context.Context, licenseID string,
 //
 // # Issue an offline license
 //
+// Plan feature.
+//
 // Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
 // renew an offline license before it expires. Given an instance id, binds the license to it.
 func (a *Licenses) Offline(ctx context.Context, licenseID string, issueOfflineLicenseRequest IssueOfflineLicenseRequest, opts ...RequestOption) (*OfflineLicense, error) {
 	req := newRequest(http.MethodPost, "/api/v1/licenses/{license_id}/offline", opts)
 	req.SetPathParam("license_id", licenseID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(issueOfflineLicenseRequest)
 	var out OfflineLicense
@@ -137,13 +152,16 @@ func (a *Licenses) Offline(ctx context.Context, licenseID string, issueOfflineLi
 }
 
 // Revoke a license
+//
+// Plan feature.
 func (a *Licenses) Revoke(ctx context.Context, licenseID string, revokeLicenseRequest RevokeLicenseRequest, opts ...RequestOption) (*License, error) {
 	req := newRequest(http.MethodPost, "/api/v1/licenses/{license_id}/revoke", opts)
 	req.SetPathParam("license_id", licenseID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(revokeLicenseRequest)
 	var out License
@@ -157,13 +175,16 @@ func (a *Licenses) Revoke(ctx context.Context, licenseID string, revokeLicenseRe
 //
 // # Get the licensing signing keys
 //
+// Plan feature.
+//
 // The keys licenses are signed with, and the public endpoints installations talk to.
 func (a *Licenses) ListLicensingSigningKeys(ctx context.Context, opts ...RequestOption) (*LicenseSigningKeysResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/licensing/signing-keys", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out LicenseSigningKeysResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {

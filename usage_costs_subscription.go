@@ -4,6 +4,7 @@ package meteroid
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 )
@@ -34,21 +35,25 @@ type UsageCostsSubscription struct {
 //
 // # List a subscription's usage costs over time
 //
+// Beta: this operation may change in a minor release.
+//
 // The subscription's usage of one billable metric and what it costs, as for a customer but
-// counting only the events the subscription bills (see its usage filter) and only its own billing
-// periods. The range is at most 93 days.
+// counting only the events the subscription bills (for a subscription for a resource, those
+// attributed to it) and only its own billing periods. The range is at most 93 days.
 //
 // Beta: the request and response shapes of this endpoint may change before general availability.
 func (a *UsageCostsSubscription) ListCosts(ctx context.Context, subscriptionID string, metric string, granularity ListSubscriptionUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsSubscriptionListCostsOptions, opts ...RequestOption) (*UsageCostListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/usage/subscription/{subscription_id}/costs", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetQueryParam("metric", metric)
 	if options != nil && options.GroupBy != nil {
@@ -64,25 +69,19 @@ func (a *UsageCostsSubscription) ListCosts(ctx context.Context, subscriptionID s
 	return &out, nil
 }
 
-// ListEvents sends GET /api/v1/usage/subscription/{subscription_id}/events.
-//
-// # List a subscription's usage events with their cost
-//
-// The events of one billable metric that the subscription bills, oldest first: with a usage
-// filter, only the customer's events matching it; without, those no other subscription's filter
-// claims. Costs are as for the customer's events. The range is at most 93 days.
-//
-// Beta: the request and response shapes of this endpoint may change before general availability.
-func (a *UsageCostsSubscription) ListEvents(ctx context.Context, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions, opts ...RequestOption) (*UsageEventListResponse, error) {
+// fetchListEvents sends GET /api/v1/usage/subscription/{subscription_id}/events and decodes the response, for [UsageCostsSubscription.ListEvents].
+func (a *UsageCostsSubscription) fetchListEvents(ctx context.Context, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions, opts ...RequestOption) (*UsageEventListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/usage/subscription/{subscription_id}/events", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetQueryParam("metric", metric)
 	req.SetQueryParam("from", formatTime(from))
@@ -98,4 +97,86 @@ func (a *UsageCostsSubscription) ListEvents(ctx context.Context, subscriptionID 
 		return nil, err
 	}
 	return &out, nil
+}
+
+// UsageCostsSubscriptionListEventsPage is a page of [UsageCostsSubscription.ListEvents]. It embeds the
+// decoded [UsageEventListResponse], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded UsageEventListResponse.
+type UsageCostsSubscriptionListEventsPage struct {
+	UsageEventListResponse
+
+	// Items holds the items of this page.
+	Items []UsageEvent
+
+	next func(ctx context.Context) (*UsageCostsSubscriptionListEventsPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *UsageCostsSubscriptionListEventsPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *UsageCostsSubscriptionListEventsPage) NextPage(ctx context.Context) (*UsageCostsSubscriptionListEventsPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
+	}
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the UsageEventListResponse of the page, as received.
+func (p UsageCostsSubscriptionListEventsPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.UsageEventListResponse)
+}
+
+func (p *UsageCostsSubscriptionListEventsPage) pageItems() []UsageEvent { return p.Items }
+
+// ListEvents sends GET /api/v1/usage/subscription/{subscription_id}/events and returns the first page of results.
+//
+// # List a subscription's usage events with their cost
+//
+// Beta: this operation may change in a minor release.
+//
+// The events of one billable metric that the subscription bills, oldest first: with a usage
+// filter, only the customer's events matching it; without, those no other subscription's filter
+// claims. Costs are as for the customer's events. The range is at most 93 days.
+//
+// Beta: the request and response shapes of this endpoint may change before general availability.
+//
+// [UsageCostsSubscription.ListEventsAutoPaging] iterates over every item instead.
+func (a *UsageCostsSubscription) ListEvents(ctx context.Context, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions, opts ...RequestOption) (*UsageCostsSubscriptionListEventsPage, error) {
+	var params UsageCostsSubscriptionListEventsOptions
+	if options != nil {
+		params = *options
+	}
+	resp, err := a.fetchListEvents(ctx, subscriptionID, metric, from, to, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &UsageCostsSubscriptionListEventsPage{UsageEventListResponse: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.Cursor != nil && *params.Cursor == next) {
+		return page, nil
+	}
+	params.Cursor = &next
+
+	page.next = func(ctx context.Context) (*UsageCostsSubscriptionListEventsPage, error) {
+		return a.ListEvents(ctx, subscriptionID, metric, from, to, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListEventsAutoPaging iterates over every item of [UsageCostsSubscription.ListEvents], fetching
+// further pages on demand.
+func (a *UsageCostsSubscription) ListEventsAutoPaging(ctx context.Context, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions, opts ...RequestOption) *AutoPager[UsageEvent] {
+	return newAutoPager[UsageEvent](ctx, func(ctx context.Context) (*UsageCostsSubscriptionListEventsPage, error) {
+		return a.ListEvents(ctx, subscriptionID, metric, from, to, options, opts...)
+	})
 }

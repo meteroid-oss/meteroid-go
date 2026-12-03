@@ -16,11 +16,16 @@ type Connect struct {
 //
 // # List connected accounts
 //
+// Plan feature.
+//
 // List all connected accounts for this platform.
 func (a *Connect) ListConnectedAccounts(ctx context.Context, opts ...RequestOption) (*ConnectedAccountsResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/connected-accounts", opts)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out ConnectedAccountsResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -33,12 +38,19 @@ func (a *Connect) ListConnectedAccounts(ctx context.Context, opts ...RequestOpti
 //
 // # Create connected account
 //
+// Plan feature.
+//
 // Create a new pending connected account (Express flow). Returns the
 // account and an onboarding link for the user to complete setup.
 func (a *Connect) CreateConnectedAccount(ctx context.Context, createConnectedAccountRequest CreateConnectedAccountRequest, opts ...RequestOption) (*CreateConnectedAccountResponse, error) {
 	req := newRequest(http.MethodPost, "/api/v1/connected-accounts", opts)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createConnectedAccountRequest)
 	var out CreateConnectedAccountResponse
@@ -52,12 +64,18 @@ func (a *Connect) CreateConnectedAccount(ctx context.Context, createConnectedAcc
 //
 // # Get connected account
 //
+// Plan feature.
+//
 // Retrieve a connected account by ID.
 func (a *Connect) RetrieveConnectedAccount(ctx context.Context, id string, opts ...RequestOption) (*ConnectedAccount, error) {
 	req := newRequest(http.MethodGet, "/api/v1/connected-accounts/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out ConnectedAccount
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -70,12 +88,18 @@ func (a *Connect) RetrieveConnectedAccount(ctx context.Context, id string, opts 
 //
 // # Disconnect account
 //
+// Plan feature.
+//
 // Revoke a connected account. All associated tokens are invalidated.
 func (a *Connect) DisconnectAccount(ctx context.Context, id string, opts ...RequestOption) error {
 	req := newRequest(http.MethodDelete, "/api/v1/connected-accounts/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -84,13 +108,19 @@ func (a *Connect) DisconnectAccount(ctx context.Context, id string, opts ...Requ
 //
 // # Create onboarding link
 //
+// Plan feature.
+//
 // Generate a new onboarding link for a connected account. Any existing
 // unused link is invalidated. The link expires after a configured duration.
 func (a *Connect) CreateOnboardingLink(ctx context.Context, id string, createOnboardingLinkRequest CreateOnboardingLinkRequest, opts ...RequestOption) (*OnboardingLinkResponse, error) {
 	req := newRequest(http.MethodPost, "/api/v1/connected-accounts/{id}/onboarding", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createOnboardingLinkRequest)
 	var out OnboardingLinkResponse

@@ -10,7 +10,8 @@ type CustomerEventData struct {
 
 	BillingEmail *string `json:"billing_email,omitempty"`
 
-	Currency string `json:"currency"`
+	// Absent until the customer's first subscription, invoice or wallet credit.
+	Currency *string `json:"currency,omitempty"`
 
 	// User-defined custom property values, keyed by definition key.
 	CustomProperties json.RawMessage `json:"custom_properties"`
@@ -34,7 +35,7 @@ func (v *CustomerEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CustomerEventData", "currency", "customer_id", "invoicing_emails", "name")
+	fields, err := objectFields(data, "CustomerEventData", "customer_id", "invoicing_emails", "name")
 	if err != nil {
 		return err
 	}

@@ -3,4 +3,6 @@
 package meteroid
 
 // CustomPropertyDefinitionID is the CustomPropertyDefinitionId string of the Meteroid API.
+//
+// An id in its prefixed form, `cpd_` and base62.
 type CustomPropertyDefinitionID = string

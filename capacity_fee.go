@@ -6,6 +6,9 @@ import "encoding/json"
 
 // CapacityFee is the CapacityFee object of the Meteroid API.
 type CapacityFee struct {
+	// Set when the overage is priced in a credit unit: `overage_rate` is then a number of
+	// credits, drawn from the customer's balance in that unit before anything is billed in
+	// money. Taken from the plan; read-only here.
 	CreditUnit *FeeCreditUnit `json:"credit_unit,omitempty"`
 
 	Included int64 `json:"included"`

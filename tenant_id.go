@@ -3,4 +3,6 @@
 package meteroid
 
 // TenantID is the TenantId string of the Meteroid API.
+//
+// An id in its prefixed form, `ten_` and base62.
 type TenantID = string

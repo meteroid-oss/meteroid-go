@@ -20,13 +20,16 @@ type LedgerEntry struct {
 	// The credit on account after this entry, whatever it applies to.
 	BalanceAfter int64 `json:"balance_after"`
 
+	// The share of its grant's cost this entry moved, signed like `amount`: for credit applied
+	// to an invoice it is recognized revenue, for expired credit breakage, for a reversal a
+	// refund. Absent when the grant has no cost.
 	Cost *CreditCost `json:"cost,omitempty"`
 
 	// The grant the credit moved in or out of.
 	CreditGrantID string `json:"credit_grant_id"`
 
 	// The credit note that gave the credit back or took it back.
-	CreditNoteID *string `json:"credit_note_id,omitempty"`
+	CreditNoteID *string `json:"credit_note_id"`
 
 	// The credit unit (its code) the amounts are in; absent for a currency.
 	CreditUnit *string `json:"credit_unit,omitempty"`
@@ -34,6 +37,7 @@ type LedgerEntry struct {
 	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
 	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
 
+	// Absent in a credit unit ledger.
 	Currency *Currency `json:"currency,omitempty"`
 
 	// When the movement took effect; the ledger is ordered by it.
@@ -44,7 +48,7 @@ type LedgerEntry struct {
 	ID string `json:"id"`
 
 	// The invoice the credit was applied to, bought on, or given back by.
-	InvoiceID *string `json:"invoice_id,omitempty"`
+	InvoiceID *string `json:"invoice_id"`
 
 	// Why the credit moved, as shown on the ledger.
 	Reason string `json:"reason"`
@@ -63,7 +67,7 @@ type LedgerEntry struct {
 
 	// The subscription the moved credit's grant belongs to; null when it pays any of the
 	// customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
+	SubscriptionID *string `json:"subscription_id"`
 
 	// What moved the credit.
 	Type LedgerEntryType `json:"type"`

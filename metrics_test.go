@@ -9,25 +9,25 @@ import (
 )
 
 func TestMetrics_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"aggregation_type":"COUNT","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_78","name":"sample"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"aggregation_type":"COUNT","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_25","name":"sample"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
 	call(t, client.Metrics().List, nil)
 	expect(t, requests, "GET /api/v1/metrics")
 }
 
 func TestMetrics_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"aggregation_type":"LATEST","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_40","name":"sample","product_family_id":"product_family_id_90"}`)
-	call(t, client.Metrics().Create, decode[meteroid.CreateMetricRequest](t, `{"aggregation_type":"LATEST","code":"sample","name":"sample","product_family_id":"product_family_id_13"}`))
+	client, requests := mock(200, "application/json", `{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}`)
+	call(t, client.Metrics().Create, decode[meteroid.CreateMetricRequest](t, `{"aggregation_type":"LATEST","code":"sample","name":"sample","product_family_id":"product_family_id_40"}`))
 	expect(t, requests, "POST /api/v1/metrics")
 }
 
 func TestMetrics_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"aggregation_type":"LATEST","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_40","name":"sample","product_family_id":"product_family_id_90"}`)
+	client, requests := mock(200, "application/json", `{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}`)
 	call(t, client.Metrics().Retrieve, "metric_id")
 	expect(t, requests, "GET /api/v1/metrics/metric_id")
 }
 
 func TestMetrics_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"aggregation_type":"LATEST","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_40","name":"sample","product_family_id":"product_family_id_90"}`)
+	client, requests := mock(200, "application/json", `{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}`)
 	call(t, client.Metrics().Update, "metric_id", decode[meteroid.UpdateMetricRequest](t, `{}`))
 	expect(t, requests, "PATCH /api/v1/metrics/metric_id")
 }

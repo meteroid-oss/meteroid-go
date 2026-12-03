@@ -33,9 +33,11 @@ type CustomProperties struct {
 func (a *CustomProperties) fetchListCustomPropertyDefinitions(ctx context.Context, options *CustomPropertiesListCustomPropertyDefinitionsOptions, opts ...RequestOption) (*CustomPropertyDefinitionListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/custom-property-definitions", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.EntityType != nil {
 		req.SetQueryParam("entity_type", formatValue(*options.EntityType))
@@ -134,15 +136,18 @@ func (a *CustomProperties) ListCustomPropertyDefinitionsAutoPaging(ctx context.C
 
 // CreateCustomPropertyDefinition sends POST /api/v1/custom-property-definitions.
 //
-// Create a custom property definition
+// # Create a custom property definition
+//
+// Plan feature.
 func (a *CustomProperties) CreateCustomPropertyDefinition(ctx context.Context, customPropertyDefinitionCreateRequest CustomPropertyDefinitionCreateRequest, opts ...RequestOption) (*CustomPropertyDefinition, error) {
 	req := newRequest(http.MethodPost, "/api/v1/custom-property-definitions", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(customPropertyDefinitionCreateRequest)
 	var out CustomPropertyDefinition
@@ -159,9 +164,11 @@ func (a *CustomProperties) RetrieveCustomPropertyDefinition(ctx context.Context,
 	req := newRequest(http.MethodGet, "/api/v1/custom-property-definitions/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out CustomPropertyDefinition
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -172,15 +179,18 @@ func (a *CustomProperties) RetrieveCustomPropertyDefinition(ctx context.Context,
 
 // UpdateCustomPropertyDefinition sends PUT /api/v1/custom-property-definitions/{id}.
 //
-// Update a custom property definition
+// # Update a custom property definition
+//
+// Plan feature.
 func (a *CustomProperties) UpdateCustomPropertyDefinition(ctx context.Context, id string, customPropertyDefinitionUpdateRequest CustomPropertyDefinitionUpdateRequest, opts ...RequestOption) (*CustomPropertyDefinition, error) {
 	req := newRequest(http.MethodPut, "/api/v1/custom-property-definitions/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(customPropertyDefinitionUpdateRequest)
 	var out CustomPropertyDefinition
@@ -194,15 +204,18 @@ func (a *CustomProperties) UpdateCustomPropertyDefinition(ctx context.Context, i
 //
 // # Archive a custom property definition
 //
+// Plan feature.
+//
 // Soft-deletes the definition. Existing property values on entities are preserved; the definition
 // simply stops being enforced on new writes.
 func (a *CustomProperties) ArchiveDefinition(ctx context.Context, id string, opts ...RequestOption) (*CustomPropertyDefinition, error) {
 	req := newRequest(http.MethodDelete, "/api/v1/custom-property-definitions/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out CustomPropertyDefinition
 	if err := a.client.execute(ctx, req, &out); err != nil {

@@ -41,9 +41,11 @@ type CreditNotes struct {
 func (a *CreditNotes) fetchList(ctx context.Context, options *CreditNotesListOptions, opts ...RequestOption) (*CreditNoteListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/credit-notes", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.CustomerID != nil {
 		req.SetQueryParam("customer_id", formatValue(*options.CustomerID))
@@ -156,10 +158,12 @@ func (a *CreditNotes) Retrieve(ctx context.Context, creditNoteID string, opts ..
 	req := newRequest(http.MethodGet, "/api/v1/credit-notes/{credit_note_id}", opts)
 	req.SetPathParam("credit_note_id", creditNoteID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out CreditNote
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -180,11 +184,13 @@ func (a *CreditNotes) UpdateCustomProperties(ctx context.Context, creditNoteID s
 	req := newRequest(http.MethodPatch, "/api/v1/credit-notes/{credit_note_id}/custom-properties", opts)
 	req.SetPathParam("credit_note_id", creditNoteID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(creditNoteCustomPropertiesRequest)
 	var out CreditNote
@@ -195,14 +201,19 @@ func (a *CreditNotes) UpdateCustomProperties(ctx context.Context, creditNoteID s
 }
 
 // Download sends GET /api/v1/credit-notes/{credit_note_id}/download.
-func (a *CreditNotes) Download(ctx context.Context, creditNoteID string, opts ...RequestOption) ([]byte, error) {
+//
+// It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
+// and close it.
+func (a *CreditNotes) Download(ctx context.Context, creditNoteID string, opts ...RequestOption) (*BinaryResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/credit-notes/{credit_note_id}/download", opts)
 	req.SetPathParam("credit_note_id", creditNoteID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.executeBinary(ctx, req)
 }
@@ -213,14 +224,19 @@ func (a *CreditNotes) Download(ctx context.Context, creditNoteID string, opts ..
 //
 // Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
 // Factur-X the same XML is also embedded in the PDF.
-func (a *CreditNotes) DownloadXML(ctx context.Context, creditNoteID string, opts ...RequestOption) ([]byte, error) {
+//
+// It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
+// and close it.
+func (a *CreditNotes) DownloadXML(ctx context.Context, creditNoteID string, opts ...RequestOption) (*BinaryResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/credit-notes/{credit_note_id}/xml", opts)
 	req.SetPathParam("credit_note_id", creditNoteID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.executeBinary(ctx, req)
 }

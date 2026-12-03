@@ -10,7 +10,9 @@ type CreateProductRequest struct {
 
 	Description *string `json:"description,omitempty"`
 
-	FeeStructure ProductFeeStructure `json:"fee_structure"`
+	// Kept and shown back while the product's charges don't bill it one way; billing reads the
+	// charges' own structure.
+	FeeStructure *ProductFeeStructure `json:"fee_structure,omitempty"`
 
 	Name string `json:"name"`
 
@@ -27,7 +29,7 @@ func (v *CreateProductRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreateProductRequest", "fee_structure", "name", "product_family_id")
+	fields, err := objectFields(data, "CreateProductRequest", "name", "product_family_id")
 	if err != nil {
 		return err
 	}

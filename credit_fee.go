@@ -15,8 +15,11 @@ type CreditFee struct {
 	// credits of `credit_unit` when set.
 	CreditAmount string `json:"credit_amount"`
 
+	// The credit unit the pack grants; absent grants the subscription currency.
 	CreditUnit *CreditPackUnit `json:"credit_unit,omitempty"`
 
+	// How long the granted credit stays spendable; absent never expires. DAY and MONTH run from
+	// payment; BILLING_PERIOD ends with the invoiced period.
 	Expiry *CreditPackExpiry `json:"expiry,omitempty"`
 
 	// When true, billed and granted once, on the subscription's first invoice, instead of every
@@ -26,6 +29,7 @@ type CreditFee struct {
 	// Packs billed and granted each time.
 	Quantity int32 `json:"quantity"`
 
+	// Included packs only: unspent credit carried once into a new grant when it expires.
 	Rollover *CreditPackRollover `json:"rollover,omitempty"`
 
 	// Encodes as "CREDIT" when left empty.

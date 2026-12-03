@@ -17,6 +17,7 @@ type Wallet struct {
 	// RFC 3339 timestamp.
 	AsOf *time.Time `json:"as_of,omitempty"`
 
+	// Automatic top-up of the credit that applies to ALL charges; absent when never set.
 	AutoTopUp *AutoTopUp `json:"auto_top_up,omitempty"`
 
 	// What the customer has left: `credit_on_account` minus the part of `unbilled_usage` that
@@ -44,6 +45,7 @@ type Wallet struct {
 	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
 	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
 
+	// Absent for a credit unit wallet.
 	Currency *Currency `json:"currency,omitempty"`
 
 	// Ascending, distinct, at most 5. `wallet.balance_low` fires once when `balance` falls below
@@ -76,6 +78,7 @@ type Wallet struct {
 	// own `unit_price`. Absent: the list price applies.
 	UnitPrice *string `json:"unit_price,omitempty"`
 
+	// The currency of `unit_price`: the customer's currency when it was set. Absent with it.
 	UnitPriceCurrency *Currency `json:"unit_price_currency,omitempty"`
 
 	// Credit granted that takes effect later.

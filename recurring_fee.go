@@ -8,6 +8,9 @@ import "encoding/json"
 type RecurringFee struct {
 	BillingType BillingTypeEnum `json:"billing_type"`
 
+	// Tiered, volume or package pricing of the quantity; `rate` per unit when absent.
+	Model *UsagePricingModel `json:"model,omitempty"`
+
 	Quantity int32 `json:"quantity"`
 
 	Rate string `json:"rate"`
@@ -30,7 +33,7 @@ func (v *RecurringFee) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "billing_type", "quantity", "rate", "type")
+	v.ExtraFields = extraFields(fields, "billing_type", "model", "quantity", "rate", "type")
 	return nil
 }
 

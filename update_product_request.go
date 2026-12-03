@@ -8,6 +8,7 @@ import "encoding/json"
 type UpdateProductRequest struct {
 	Description *Nullable[string] `json:"description,omitempty"`
 
+	// Ignored: the charges using the product own how it is billed.
 	FeeStructure *Nullable[ProductFeeStructure] `json:"fee_structure,omitempty"`
 
 	Name *Nullable[string] `json:"name,omitempty"`

@@ -78,12 +78,12 @@ func (u SubscriptionAddOnCustomization) MarshalJSON() ([]byte, error) {
 		if u.PriceOverride == nil {
 			return nil, &UnionError{Union: "SubscriptionAddOnCustomization", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.PriceOverride)
+		return marshalUnionVariant("type", "PRICE_OVERRIDE", u.PriceOverride)
 	case SubscriptionAddOnCustomizationParameterization:
 		if u.Parameterization == nil {
 			return nil, &UnionError{Union: "SubscriptionAddOnCustomization", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Parameterization)
+		return marshalUnionVariant("type", "PARAMETERIZATION", u.Parameterization)
 	}
 
 	if len(u.raw) > 0 {

@@ -59,6 +59,7 @@ type Subscription struct {
 	// Payment terms in days (0 = due on issue)
 	NetTerms int32 `json:"net_terms"`
 
+	// Payment methods configuration (Online, BankTransfer, or External)
 	PaymentMethodsConfig *PaymentMethodsConfig `json:"payment_methods_config,omitempty"`
 
 	// Billing period (monthly, annual, etc.)
@@ -70,11 +71,17 @@ type Subscription struct {
 
 	PlanName string `json:"plan_name"`
 
+	// The plan option it bought; absent for a subscription made before plan options.
+	PlanOptionID *PlanOptionID `json:"plan_option_id,omitempty"`
+
 	PlanVersion int32 `json:"plan_version"`
 
 	PlanVersionID PlanVersionID `json:"plan_version_id"`
 
 	PurchaseOrder *string `json:"purchase_order,omitempty"`
+
+	// The stored resource it is for, fixed once active; absent for the whole customer.
+	ResourceID *ResourceID `json:"resource_id,omitempty"`
 
 	// When the subscription contract starts (benefits apply from this date)
 	StartDate Date `json:"start_date"`
@@ -87,11 +94,14 @@ type Subscription struct {
 	// Trial duration in days
 	TrialDuration *int32 `json:"trial_duration,omitempty"`
 
+	// Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
+	// (the key as `property`, its key value as `value`).
 	UsageFilter *UsageFilter `json:"usage_filter,omitempty"`
 
-	// When the current usage filter, or its removal, started to apply: the start of the usage
-	// neither this subscription nor the customer's others had invoiced when it was set.
+	// Deprecated: with `usage_filter`, the start date.
 	// RFC 3339 timestamp.
+	//
+	// Deprecated: this field is deprecated in the Meteroid API.
 	UsageFilterEffectiveFrom *time.Time `json:"usage_filter_effective_from,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -109,7 +119,7 @@ func (v *Subscription) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "activated_at", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "charge_automatically", "created_at", "currency", "current_period_end", "current_period_start", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "id", "invoice_memo", "mrr_cents", "net_terms", "payment_methods_config", "period", "plan_description", "plan_id", "plan_name", "plan_version", "plan_version_id", "purchase_order", "start_date", "status", "tax_inclusive", "trial_duration", "usage_filter", "usage_filter_effective_from")
+	v.ExtraFields = extraFields(fields, "activated_at", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "charge_automatically", "created_at", "currency", "current_period_end", "current_period_start", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "id", "invoice_memo", "mrr_cents", "net_terms", "payment_methods_config", "period", "plan_description", "plan_id", "plan_name", "plan_option_id", "plan_version", "plan_version_id", "purchase_order", "resource_id", "start_date", "status", "tax_inclusive", "trial_duration", "usage_filter", "usage_filter_effective_from")
 	return nil
 }
 

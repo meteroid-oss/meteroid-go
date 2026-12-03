@@ -16,6 +16,9 @@ type Plan struct {
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
+	// What usage does once the credit it draws on runs out. Absent on a draft whose rule was not
+	// chosen yet: publishing sets the default (`pause` when the version grants credit or prices
+	// usage in a credit unit, `invoice` otherwise).
 	CreditExhaustedRule *CreditExhaustedRule `json:"credit_exhausted_rule,omitempty"`
 
 	Currency Currency `json:"currency"`
@@ -29,11 +32,18 @@ type Plan struct {
 	// Subscriptions to this plan are issued a software license automatically.
 	IssuesLicense *bool `json:"issues_license,omitempty"`
 
+	// Plan-level minimum commitment. When a billing period's charges in scope, before discounts,
+	// total less than `minimum_commitment.amount`, the invoice that closes the period adds a
+	// "Minimum commitment" true-up line for the difference. A partial period is prorated by day.
 	MinimumCommitment *MinimumCommitment `json:"minimum_commitment,omitempty"`
 
 	Name string `json:"name"`
 
 	NetTerms int32 `json:"net_terms"`
+
+	// What a buyer picks when buying the plan, e.g. "Annual"; the first is the default. Pass an
+	// option's `alias` as `option` when creating a subscription or a checkout session.
+	Options []PlanOption `json:"options,omitempty"`
 
 	PeriodStartDay *int32 `json:"period_start_day,omitempty"`
 
@@ -44,6 +54,10 @@ type Plan struct {
 	ProductFamily ProductFamily `json:"product_family"`
 
 	SelfServiceRank *int32 `json:"self_service_rank,omitempty"`
+
+	// The resource type its subscriptions are for; absent for the customer. A mismatch at
+	// subscription creation is a warning, never a refusal.
+	SoldForResourceTypeID *ResourceTypeID `json:"sold_for_resource_type_id,omitempty"`
 
 	Status PlanStatusEnum `json:"status"`
 
@@ -74,7 +88,7 @@ func (v *Plan) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "available_parameters", "billing_cycles", "created_at", "credit_exhausted_rule", "currency", "description", "entitlements", "id", "issues_license", "minimum_commitment", "name", "net_terms", "period_start_day", "plan_type", "price_components", "product_family", "self_service_rank", "status", "tax_inclusive", "trial", "version", "version_id")
+	v.ExtraFields = extraFields(fields, "available_parameters", "billing_cycles", "created_at", "credit_exhausted_rule", "currency", "description", "entitlements", "id", "issues_license", "minimum_commitment", "name", "net_terms", "options", "period_start_day", "plan_type", "price_components", "product_family", "self_service_rank", "sold_for_resource_type_id", "status", "tax_inclusive", "trial", "version", "version_id")
 	return nil
 }
 

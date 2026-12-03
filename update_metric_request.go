@@ -6,6 +6,11 @@ import "encoding/json"
 
 // UpdateMetricRequest is the UpdateMetricRequest object of the Meteroid API.
 type UpdateMetricRequest struct {
+	// Absent = unchanged. Refused with 400 once a subscription for a resource prices the metric
+	// and is not terminated, or has an invoice that is not void, a draft included: create a new
+	// metric instead. Otherwise the customers' drafts are recomputed; finalized invoices stay.
+	AttributedTo *Nullable[AttributedTo] `json:"attributed_to,omitempty"`
+
 	Description *Nullable[string] `json:"description,omitempty"`
 
 	// Absent = leave filters untouched; present (even empty) = replace them.
@@ -43,7 +48,7 @@ func (v *UpdateMetricRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "description", "filters", "name", "segmentation_matrix", "unit_conversion", "unit_plural", "unit_singular", "usage_breakdown_key")
+	v.ExtraFields = extraFields(fields, "attributed_to", "description", "filters", "name", "segmentation_matrix", "unit_conversion", "unit_plural", "unit_singular", "usage_breakdown_key")
 	return nil
 }
 

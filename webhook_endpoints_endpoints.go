@@ -30,8 +30,9 @@ type WebhookEndpointsEndpoints struct {
 func (a *WebhookEndpointsEndpoints) List(ctx context.Context, opts ...RequestOption) (*WebhookEndpointListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/webhooks/endpoints", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out WebhookEndpointListResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -46,10 +47,11 @@ func (a *WebhookEndpointsEndpoints) List(ctx context.Context, opts ...RequestOpt
 func (a *WebhookEndpointsEndpoints) Create(ctx context.Context, createWebhookEndpointRequest CreateWebhookEndpointRequest, opts ...RequestOption) (*CreatedWebhookEndpoint, error) {
 	req := newRequest(http.MethodPost, "/api/v1/webhooks/endpoints", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createWebhookEndpointRequest)
 	var out CreatedWebhookEndpoint
@@ -66,9 +68,10 @@ func (a *WebhookEndpointsEndpoints) Retrieve(ctx context.Context, endpointID str
 	req := newRequest(http.MethodGet, "/api/v1/webhooks/endpoints/{endpoint_id}", opts)
 	req.SetPathParam("endpoint_id", endpointID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out WebhookEndpoint
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -84,9 +87,10 @@ func (a *WebhookEndpointsEndpoints) Delete(ctx context.Context, endpointID strin
 	req := newRequest(http.MethodDelete, "/api/v1/webhooks/endpoints/{endpoint_id}", opts)
 	req.SetPathParam("endpoint_id", endpointID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -99,10 +103,11 @@ func (a *WebhookEndpointsEndpoints) Update(ctx context.Context, endpointID strin
 	req := newRequest(http.MethodPatch, "/api/v1/webhooks/endpoints/{endpoint_id}", opts)
 	req.SetPathParam("endpoint_id", endpointID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateWebhookEndpointRequest)
 	var out WebhookEndpoint
@@ -117,9 +122,10 @@ func (a *WebhookEndpointsEndpoints) fetchListDeliveries(ctx context.Context, end
 	req := newRequest(http.MethodGet, "/api/v1/webhooks/endpoints/{endpoint_id}/deliveries", opts)
 	req.SetPathParam("endpoint_id", endpointID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Status != nil {
 		req.SetQueryParam("status", formatValue(*options.Status))
@@ -221,9 +227,10 @@ func (a *WebhookEndpointsEndpoints) RotateSecret(ctx context.Context, endpointID
 	req := newRequest(http.MethodPost, "/api/v1/webhooks/endpoints/{endpoint_id}/rotate-secret", opts)
 	req.SetPathParam("endpoint_id", endpointID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out WebhookEndpointSecret
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -239,9 +246,10 @@ func (a *WebhookEndpointsEndpoints) RetrieveSecret(ctx context.Context, endpoint
 	req := newRequest(http.MethodGet, "/api/v1/webhooks/endpoints/{endpoint_id}/secret", opts)
 	req.SetPathParam("endpoint_id", endpointID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out WebhookEndpointSecret
 	if err := a.client.execute(ctx, req, &out); err != nil {

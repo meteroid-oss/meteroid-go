@@ -10,6 +10,9 @@ import "encoding/json"
 type UsagePlanFee struct {
 	Cadence BillingPeriodEnum `json:"cadence"`
 
+	// Prices the usage in a credit unit: `pricing` amounts are then numbers of credits, drawn
+	// from the customer's balance in that unit before anything is billed in money. Absent prices
+	// the usage in the plan currency. A replacement (`PUT`) must send it again to keep it.
 	CreditUnit *PlanFeeCreditUnit `json:"credit_unit,omitempty"`
 
 	MetricID BillableMetricID `json:"metric_id"`

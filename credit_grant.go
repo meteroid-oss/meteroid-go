@@ -30,6 +30,9 @@ type CreditGrant struct {
 	// the same expiry, scope and priority.
 	BonusGrantID *string `json:"bonus_grant_id,omitempty"`
 
+	// What the whole grant was paid, net of tax: zero for promotional or included credit. A
+	// PAID grant created through the API without an invoice ("Paid outside Meteroid") carries
+	// the cost it was given. Absent for credit granted before costs were recorded.
 	Cost *CreditCost `json:"cost,omitempty"`
 
 	// `cost` per one major unit of credit, in major units of the cost currency (e.g. "0.008"),
@@ -41,7 +44,7 @@ type CreditGrant struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// The credit note that gave the credit back.
-	CreditNoteID *string `json:"credit_note_id,omitempty"`
+	CreditNoteID *string `json:"credit_note_id"`
 
 	// The credit unit (its code) the amounts are in; absent for a currency.
 	CreditUnit *string `json:"credit_unit,omitempty"`
@@ -49,6 +52,7 @@ type CreditGrant struct {
 	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
 	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
 
+	// Absent when the grant is in a credit unit.
 	Currency *Currency `json:"currency,omitempty"`
 
 	// When the credit became spendable.
@@ -71,7 +75,7 @@ type CreditGrant struct {
 	ID string `json:"id"`
 
 	// The invoice that sold the credit, or whose void or negative total gave it back.
-	InvoiceID *string `json:"invoice_id,omitempty"`
+	InvoiceID *string `json:"invoice_id"`
 
 	// The group the grant is shown in: INCLUDED, PREPAID, BONUS or ACCOUNT_BALANCE.
 	Kind CreditGrantKind `json:"kind"`
@@ -102,7 +106,7 @@ type CreditGrant struct {
 	// The subscription the grant belongs to (`sub_…`): it pays only that subscription's
 	// charges, and lapses when the subscription ends. Null when it pays any of the customer's
 	// subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
+	SubscriptionID *string `json:"subscription_id"`
 
 	// PAID or PROMOTIONAL: whether it applies after or before tax.
 	Type CreditGrantType `json:"type"`

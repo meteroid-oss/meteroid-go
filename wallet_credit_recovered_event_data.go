@@ -12,6 +12,7 @@ type WalletCreditRecoveredEventData struct {
 	// `PAYMENT_REFUNDED` or `CREDIT_NOTE_REFUNDED`.
 	Cause string `json:"cause"`
 
+	// The refund credit note behind the loss; absent for a reversed payment.
 	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
 
 	// Spent credit an earlier `wallet.credit_unrecovered` reported that is backed again, in
@@ -33,8 +34,11 @@ type WalletCreditRecoveredEventData struct {
 
 	CustomerID CustomerID `json:"customer_id"`
 
+	// The invoice whose money bought the credit; absent for a payment no invoice took.
 	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
 
+	// The payment whose reinstatement recovered it, if one did; always set when `invoice_id`
+	// is absent.
 	PaymentID *PaymentTransactionID `json:"payment_id,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

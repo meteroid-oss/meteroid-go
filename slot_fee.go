@@ -12,11 +12,15 @@ type SlotFee struct {
 
 	MinSlots *int32 `json:"min_slots,omitempty"`
 
+	// Tiered, volume or package pricing of the seat count; per seat at `unit_rate` when absent.
+	Model *UsagePricingModel `json:"model,omitempty"`
+
 	// Encodes as "SLOT" when left empty.
 	Type string `json:"type"`
 
 	Unit string `json:"unit"`
 
+	// The price of each seat, or of the first tier or package when `model` prices the count.
 	UnitRate string `json:"unit_rate"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -34,7 +38,7 @@ func (v *SlotFee) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "initial_slots", "max_slots", "min_slots", "type", "unit", "unit_rate")
+	v.ExtraFields = extraFields(fields, "initial_slots", "max_slots", "min_slots", "model", "type", "unit", "unit_rate")
 	return nil
 }
 

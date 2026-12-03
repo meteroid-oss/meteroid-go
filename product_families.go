@@ -32,7 +32,12 @@ type ProductFamilies struct {
 func (a *ProductFamilies) fetchList(ctx context.Context, options *ProductFamiliesListOptions, opts ...RequestOption) (*ProductFamilyListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/product_families", opts)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.OrderBy != nil {
 		req.SetQueryParam("order_by", *options.OrderBy)
@@ -129,7 +134,12 @@ func (a *ProductFamilies) ListAutoPaging(ctx context.Context, options *ProductFa
 func (a *ProductFamilies) Create(ctx context.Context, productFamilyCreateRequest ProductFamilyCreateRequest, opts ...RequestOption) (*ProductFamily, error) {
 	req := newRequest(http.MethodPost, "/api/v1/product_families", opts)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(productFamilyCreateRequest)
 	var out ProductFamily
@@ -148,7 +158,12 @@ func (a *ProductFamilies) Retrieve(ctx context.Context, idOrAlias string, opts .
 	req := newRequest(http.MethodGet, "/api/v1/product_families/{id_or_alias}", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out ProductFamily
 	if err := a.client.execute(ctx, req, &out); err != nil {

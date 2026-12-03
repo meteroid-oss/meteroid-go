@@ -46,7 +46,7 @@ type AutoTopUp struct {
 	MonthlyCap *int64 `json:"monthly_cap,omitempty"`
 
 	// Absent charges the customer's default payment method.
-	PaymentMethodID *string `json:"payment_method_id,omitempty"`
+	PaymentMethodID *string `json:"payment_method_id"`
 
 	// ACTIVE, DISABLED (terms kept) or SUSPENDED after repeated failed charges.
 	Status AutoTopUpStatus `json:"status"`

@@ -37,9 +37,11 @@ type Subscriptions struct {
 func (a *Subscriptions) fetchList(ctx context.Context, options *SubscriptionsListOptions, opts ...RequestOption) (*SubscriptionListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/subscriptions", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.CustomerID != nil {
 		req.SetQueryParam("customer_id", *options.CustomerID)
@@ -146,10 +148,12 @@ func (a *Subscriptions) ListAutoPaging(ctx context.Context, options *Subscriptio
 func (a *Subscriptions) Create(ctx context.Context, subscriptionCreateRequest SubscriptionCreateRequest, opts ...RequestOption) (*SubscriptionDetails, error) {
 	req := newRequest(http.MethodPost, "/api/v1/subscriptions", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(subscriptionCreateRequest)
 	var out SubscriptionDetails
@@ -168,10 +172,12 @@ func (a *Subscriptions) Retrieve(ctx context.Context, subscriptionID string, opt
 	req := newRequest(http.MethodGet, "/api/v1/subscriptions/{subscription_id}", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out SubscriptionDetails
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -185,11 +191,13 @@ func (a *Subscriptions) Update(ctx context.Context, subscriptionID string, subsc
 	req := newRequest(http.MethodPatch, "/api/v1/subscriptions/{subscription_id}", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(subscriptionUpdateRequest)
 	var out SubscriptionUpdateResponse
@@ -206,10 +214,12 @@ func (a *Subscriptions) Cancel(ctx context.Context, subscriptionID string, cance
 	req := newRequest(http.MethodPost, "/api/v1/subscriptions/{subscription_id}/cancel", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(cancelSubscriptionRequest)
 	var out CancelSubscriptionResponse
@@ -226,9 +236,10 @@ func (a *Subscriptions) ListEntitlements(ctx context.Context, subscriptionID str
 	req := newRequest(http.MethodGet, "/api/v1/subscriptions/{subscription_id}/entitlements", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out EffectiveEntitlementListResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -247,10 +258,12 @@ func (a *Subscriptions) RetrieveSummary(ctx context.Context, subscriptionID stri
 	req := newRequest(http.MethodGet, "/api/v1/subscriptions/{subscription_id}/summary", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Subscription
 	if err := a.client.execute(ctx, req, &out); err != nil {

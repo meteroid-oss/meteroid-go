@@ -3,4 +3,6 @@
 package meteroid
 
 // PriceComponentID is the PriceComponentId string of the Meteroid API.
+//
+// An id in its prefixed form, `price_` and base62.
 type PriceComponentID = string

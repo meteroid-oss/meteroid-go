@@ -31,9 +31,11 @@ func (a *CreditUnits) Prices() *CreditUnitsPrices {
 func (a *CreditUnits) List(ctx context.Context, options *CreditUnitsListOptions, opts ...RequestOption) (*CreditUnitListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/credit-units", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.IncludeArchived != nil {
 		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
@@ -53,11 +55,13 @@ func (a *CreditUnits) List(ctx context.Context, options *CreditUnitsListOptions,
 func (a *CreditUnits) Create(ctx context.Context, creditUnitCreateRequest CreditUnitCreateRequest, opts ...RequestOption) (*CreditUnit, error) {
 	req := newRequest(http.MethodPost, "/api/v1/credit-units", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(creditUnitCreateRequest)
 	var out CreditUnit
@@ -76,10 +80,12 @@ func (a *CreditUnits) Retrieve(ctx context.Context, id string, opts ...RequestOp
 	req := newRequest(http.MethodGet, "/api/v1/credit-units/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out CreditUnit
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -97,12 +103,14 @@ func (a *CreditUnits) Update(ctx context.Context, id string, creditUnitUpdateReq
 	req := newRequest(http.MethodPatch, "/api/v1/credit-units/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(creditUnitUpdateRequest)
 	var out CreditUnit

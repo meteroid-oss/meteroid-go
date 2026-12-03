@@ -21,6 +21,7 @@ type SubscriptionEvent struct {
 	// Present on `subscription.cancelled` when a reason was supplied.
 	CancellationReason *string `json:"cancellation_reason,omitempty"`
 
+	// Present on `subscription.updated`: which mutation fired the event.
 	ChangeType *SubscriptionUpdateType `json:"change_type,omitempty"`
 
 	ChargeAutomatically bool `json:"charge_automatically"`
@@ -48,6 +49,9 @@ type SubscriptionEvent struct {
 	MrrCents int64 `json:"mrr_cents"`
 
 	NetTerms int32 `json:"net_terms"`
+
+	// Present on `subscription.created` when no request for this subscription alone created it.
+	Origin *SubscriptionOrigin `json:"origin,omitempty"`
 
 	Period BillingPeriodEnum `json:"period"`
 
@@ -87,7 +91,7 @@ func (v *SubscriptionEvent) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "activated_at", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "cancellation_reason", "change_type", "charge_automatically", "created_at", "currency", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "invoice_memo", "invoice_threshold", "mrr_cents", "net_terms", "period", "plan_name", "purchase_order", "start_date", "status", "subscription_id", "trial_duration", "version", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "activated_at", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "cancellation_reason", "change_type", "charge_automatically", "created_at", "currency", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "invoice_memo", "invoice_threshold", "mrr_cents", "net_terms", "origin", "period", "plan_name", "purchase_order", "start_date", "status", "subscription_id", "trial_duration", "version", "id", "timestamp", "type")
 	return nil
 }
 

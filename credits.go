@@ -44,11 +44,13 @@ func (a *Credits) fetchListCustomerCreditLedger(ctx context.Context, idOrAlias s
 	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/credit-ledger", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Currency != nil {
 		req.SetQueryParam("currency", formatValue(*options.Currency))
@@ -161,12 +163,14 @@ func (a *Credits) CreateCustomerTopUp(ctx context.Context, idOrAlias string, ide
 	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/top-ups", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
 	req.SetJSONBody(createTopUpRequest)

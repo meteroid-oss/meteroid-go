@@ -17,9 +17,10 @@ func (a *AddOnsEntitlements) List(ctx context.Context, addonID string, opts ...R
 	req := newRequest(http.MethodGet, "/api/v1/addons/{addon_id}/entitlements", opts)
 	req.SetPathParam("addon_id", addonID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out ResolvedEntitlementListResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -35,10 +36,11 @@ func (a *AddOnsEntitlements) Create(ctx context.Context, addonID string, createE
 	req := newRequest(http.MethodPost, "/api/v1/addons/{addon_id}/entitlements", opts)
 	req.SetPathParam("addon_id", addonID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createEntitlementsRequest)
 	var out EntitlementListResponse

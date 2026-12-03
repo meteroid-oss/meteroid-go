@@ -102,27 +102,27 @@ func (u ResetPeriod) MarshalJSON() ([]byte, error) {
 		if u.BillingCycle == nil {
 			return nil, &UnionError{Union: "ResetPeriod", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.BillingCycle)
+		return marshalUnionVariant("type", "BILLING_CYCLE", u.BillingCycle)
 	case ResetPeriodCalendar:
 		if u.Calendar == nil {
 			return nil, &UnionError{Union: "ResetPeriod", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Calendar)
+		return marshalUnionVariant("type", "CALENDAR", u.Calendar)
 	case ResetPeriodFixedWindow:
 		if u.FixedWindow == nil {
 			return nil, &UnionError{Union: "ResetPeriod", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.FixedWindow)
+		return marshalUnionVariant("type", "FIXED_WINDOW", u.FixedWindow)
 	case ResetPeriodSlidingWindow:
 		if u.SlidingWindow == nil {
 			return nil, &UnionError{Union: "ResetPeriod", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.SlidingWindow)
+		return marshalUnionVariant("type", "SLIDING_WINDOW", u.SlidingWindow)
 	case ResetPeriodNever:
 		if u.Never == nil {
 			return nil, &UnionError{Union: "ResetPeriod", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Never)
+		return marshalUnionVariant("type", "NEVER", u.Never)
 	}
 
 	if len(u.raw) > 0 {

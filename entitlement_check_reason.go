@@ -17,6 +17,10 @@ const (
 	EntitlementCheckReasonBudgetExceeded      EntitlementCheckReason = "BUDGET_EXCEEDED"
 	EntitlementCheckReasonInsufficientBalance EntitlementCheckReason = "INSUFFICIENT_BALANCE"
 	EntitlementCheckReasonTooManyGroups       EntitlementCheckReason = "TOO_MANY_GROUPS"
+	EntitlementCheckReasonResourceRequired    EntitlementCheckReason = "RESOURCE_REQUIRED"
+	EntitlementCheckReasonNotSubscribed       EntitlementCheckReason = "NOT_SUBSCRIBED"
+	EntitlementCheckReasonMetricNotFound      EntitlementCheckReason = "METRIC_NOT_FOUND"
+	EntitlementCheckReasonUsageUnavailable    EntitlementCheckReason = "USAGE_UNAVAILABLE"
 )
 
 // AllEntitlementCheckReasonValues lists every EntitlementCheckReason value known to this SDK version.
@@ -28,6 +32,10 @@ var AllEntitlementCheckReasonValues = []EntitlementCheckReason{
 	EntitlementCheckReasonBudgetExceeded,
 	EntitlementCheckReasonInsufficientBalance,
 	EntitlementCheckReasonTooManyGroups,
+	EntitlementCheckReasonResourceRequired,
+	EntitlementCheckReasonNotSubscribed,
+	EntitlementCheckReasonMetricNotFound,
+	EntitlementCheckReasonUsageUnavailable,
 }
 
 // String returns the wire representation of the value.

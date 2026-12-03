@@ -3,4 +3,6 @@
 package meteroid
 
 // ScheduledEventID is the ScheduledEventId string of the Meteroid API.
+//
+// An id in its prefixed form, `sev_` and base62.
 type ScheduledEventID = string

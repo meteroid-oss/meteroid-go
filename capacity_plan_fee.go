@@ -10,6 +10,9 @@ import "encoding/json"
 type CapacityPlanFee struct {
 	Cadence BillingPeriodEnum `json:"cadence"`
 
+	// Prices the overage in a credit unit: `per_unit_overage` is then a number of credits, drawn
+	// from the customer's balance in that unit before anything is billed in money. Absent prices
+	// the overage in the plan currency. A replacement (`PUT`) must send it again to keep it.
 	CreditUnit *PlanFeeCreditUnit `json:"credit_unit,omitempty"`
 
 	MetricID BillableMetricID `json:"metric_id"`

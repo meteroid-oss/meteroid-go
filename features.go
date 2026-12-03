@@ -36,8 +36,9 @@ type Features struct {
 func (a *Features) fetchList(ctx context.Context, options *FeaturesListOptions, opts ...RequestOption) (*FeatureListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/features", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && len(options.Statuses) > 0 {
 		for _, item := range options.Statuses {
@@ -139,10 +140,12 @@ func (a *Features) ListAutoPaging(ctx context.Context, options *FeaturesListOpti
 func (a *Features) Create(ctx context.Context, createFeatureRequest CreateFeatureRequest, opts ...RequestOption) (*Feature, error) {
 	req := newRequest(http.MethodPost, "/api/v1/features", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createFeatureRequest)
 	var out Feature
@@ -159,9 +162,10 @@ func (a *Features) Retrieve(ctx context.Context, idOrCode string, opts ...Reques
 	req := newRequest(http.MethodGet, "/api/v1/features/{id_or_code}", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Feature
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -172,15 +176,17 @@ func (a *Features) Retrieve(ctx context.Context, idOrCode string, opts ...Reques
 
 // Update a feature
 //
-// Partially update feature fields. Code, feature type and product are immutable.
+// Partially update feature fields. Code, kind and product are immutable. Changing the level moves
+// the rows on the feature's level with it.
 func (a *Features) Update(ctx context.Context, idOrCode string, updateFeatureRequest UpdateFeatureRequest, opts ...RequestOption) (*Feature, error) {
 	req := newRequest(http.MethodPatch, "/api/v1/features/{id_or_code}", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateFeatureRequest)
 	var out Feature
@@ -198,9 +204,10 @@ func (a *Features) Archive(ctx context.Context, idOrCode string, opts ...Request
 	req := newRequest(http.MethodPost, "/api/v1/features/{id_or_code}/archive", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -213,10 +220,11 @@ func (a *Features) Unarchive(ctx context.Context, idOrCode string, opts ...Reque
 	req := newRequest(http.MethodPost, "/api/v1/features/{id_or_code}/unarchive", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

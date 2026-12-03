@@ -86,17 +86,17 @@ func (u FeatureType) MarshalJSON() ([]byte, error) {
 		if u.Boolean == nil {
 			return nil, &UnionError{Union: "FeatureType", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Boolean)
+		return marshalUnionVariant("type", "BOOLEAN", u.Boolean)
 	case FeatureTypeMetered:
 		if u.Metered == nil {
 			return nil, &UnionError{Union: "FeatureType", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Metered)
+		return marshalUnionVariant("type", "METERED", u.Metered)
 	case FeatureTypeConfig:
 		if u.Config == nil {
 			return nil, &UnionError{Union: "FeatureType", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Config)
+		return marshalUnionVariant("type", "CONFIG", u.Config)
 	}
 
 	if len(u.raw) > 0 {

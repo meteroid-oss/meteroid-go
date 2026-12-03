@@ -8,6 +8,10 @@ import "encoding/json"
 type EffectiveEntitlementListResponse struct {
 	Data RequiredSlice[EffectiveEntitlement] `json:"data"`
 
+	// New: `usage_unavailable` when metering could not answer for an entitlement's usage, whose
+	// `consumed` is then absent.
+	Warnings RequiredSlice[string] `json:"warnings"`
+
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
 	ExtraFields map[string]json.RawMessage `json:"-"`
@@ -19,11 +23,11 @@ func (v *EffectiveEntitlementListResponse) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "EffectiveEntitlementListResponse", "data")
+	fields, err := objectFields(data, "EffectiveEntitlementListResponse", "data", "warnings")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "data")
+	v.ExtraFields = extraFields(fields, "data", "warnings")
 	return nil
 }
 

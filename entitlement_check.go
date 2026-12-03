@@ -9,25 +9,35 @@ import (
 
 // EntitlementCheck is the EntitlementCheck object of the Meteroid API.
 //
-// Whether a customer may consume more of a feature now.
+// Whether a customer may consume more of a feature now. Every level on the path must allow.
 type EntitlementCheck struct {
-	// When the usage behind the answer was measured.
+	Allowed bool `json:"allowed"`
+
+	// When the answer was given; while usage cannot be read, when the usage that answered was last
+	// counted.
 	// RFC 3339 timestamp.
 	AsOf time.Time `json:"as_of"`
 
-	// Always false: the answer reflects usage up to `as_of`.
+	AttributesIgnored RequiredSlice[string] `json:"attributes_ignored"`
+
+	// True when the usage was read when checking.
 	Exact bool `json:"exact"`
 
 	Feature EntitlementCheckFeature `json:"feature"`
 
+	// Same as `allowed`.
 	HasAccess bool `json:"has_access"`
 
-	// The entitlement allows overage (`ALLOW`) and the requested units go beyond its limit:
-	// access is granted, and the overage is billed.
+	// `resource_omitted`: customer subscriptions answered while resource ones include the feature.
+	Hint *string `json:"hint,omitempty"`
+
+	// A limit that allows overage is exceeded by the request: access is granted, and billed.
 	InOverage bool `json:"in_overage"`
 
-	// Age of that usage, in milliseconds.
+	// Deprecated: always 0.
 	LagMs int64 `json:"lag_ms"`
+
+	Levels RequiredSlice[EntitlementLevelState] `json:"levels"`
 
 	Limit *string `json:"limit,omitempty"`
 
@@ -35,30 +45,34 @@ type EntitlementCheck struct {
 	// `used`, `limit` and `remaining`.
 	Limits RequiredSlice[EntitlementCheckLimit] `json:"limits"`
 
-	// True when a hard limit is within 5% of being reached, reached, or refuses the request.
-	// While true, check before every request with its actual `requested`, and do not cache an
-	// answer that grants access.
+	// True when a level is within 5% of its hard limit or past it (used against the limit). While
+	// true, check before every request and do not cache an answer that grants access.
 	NearLimit bool `json:"near_limit"`
 
+	// The current period of the limit's usage; absent for a limit counted by your app.
 	Period *EntitlementCheckPeriod `json:"period,omitempty"`
 
 	Reason EntitlementCheckReason `json:"reason"`
 
-	// Units left before the limit, grace excluded: 0 while `has_access` is true when usage is
-	// within the grace allowance.
+	ReasonType *EntitlementCheckReasonType `json:"reason_type,omitempty"`
+
+	// Units left before the limit, grace excluded; for a limit counted from a credit balance, the
+	// balance (`requested` is in credits).
 	Remaining *string `json:"remaining,omitempty"`
 
-	// When to check again, in milliseconds. After a refusal by a limit whose period ends within
-	// 24 hours: the time until it ends (a smaller `requested` may still be allowed sooner);
-	// absent after a refusal by a sliding window, whose usage leaves it gradually. While
-	// `near_limit` is true and access is granted: 1000.
+	// When to check again, in milliseconds.
 	RetryAfterMs *int64 `json:"retry_after_ms,omitempty"`
 
-	// `used`, `limit`, `remaining` and `period` report the entitlement's limit. Absent when the
-	// entitlement has no limit.
+	UsageSource UsageSource `json:"usage_source"`
+
+	// `used`, `limit`, `remaining` and `period` report the level that denies, else the feature's
+	// own. Absent without a limit.
 	Used *string `json:"used,omitempty"`
 
+	// The value of a `VALUE` feature.
 	Value *ConfigValue `json:"value,omitempty"`
+
+	Warnings RequiredSlice[string] `json:"warnings"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -71,11 +85,11 @@ func (v *EntitlementCheck) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "EntitlementCheck", "as_of", "exact", "feature", "has_access", "in_overage", "lag_ms", "limits", "near_limit", "reason")
+	fields, err := objectFields(data, "EntitlementCheck", "allowed", "as_of", "attributes_ignored", "exact", "feature", "has_access", "in_overage", "lag_ms", "levels", "limits", "near_limit", "reason", "usage_source", "warnings")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "as_of", "exact", "feature", "has_access", "in_overage", "lag_ms", "limit", "limits", "near_limit", "period", "reason", "remaining", "retry_after_ms", "used", "value")
+	v.ExtraFields = extraFields(fields, "allowed", "as_of", "attributes_ignored", "exact", "feature", "has_access", "hint", "in_overage", "lag_ms", "levels", "limit", "limits", "near_limit", "period", "reason", "reason_type", "remaining", "retry_after_ms", "usage_source", "used", "value", "warnings")
 	return nil
 }
 

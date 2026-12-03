@@ -9,6 +9,7 @@ import (
 
 // InvoiceEventData is the InvoiceEventData object of the Meteroid API.
 type InvoiceEventData struct {
+	// Set on `invoice.consolidated`: the parent invoice this one was merged into.
 	ConsolidatedIntoInvoiceID *InvoiceID `json:"consolidated_into_invoice_id,omitempty"`
 
 	// RFC 3339 timestamp.
@@ -26,6 +27,8 @@ type InvoiceEventData struct {
 	// Absent while the invoice is a draft — the number is assigned at finalization.
 	InvoiceNumber *string `json:"invoice_number,omitempty"`
 
+	// Set on a corrective invoice: the cancelled invoice this one replaces
+	// ("cancels and replaces"). The original is credited in full by a credit note.
 	ParentInvoiceID *InvoiceID `json:"parent_invoice_id,omitempty"`
 
 	// On `invoice.paid`: true when finalized credit notes, not a payment, settled the invoice's

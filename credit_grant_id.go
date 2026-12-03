@@ -3,4 +3,6 @@
 package meteroid
 
 // CreditGrantID is the CreditGrantId string of the Meteroid API.
+//
+// An id in its prefixed form, `cgr_` and base62.
 type CreditGrantID = string

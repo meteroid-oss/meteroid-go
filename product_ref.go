@@ -78,12 +78,12 @@ func (u ProductRef) MarshalJSON() ([]byte, error) {
 		if u.Existing == nil {
 			return nil, &UnionError{Union: "ProductRef", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Existing)
+		return marshalUnionVariant("type", "EXISTING", u.Existing)
 	case ProductRefNew:
 		if u.New == nil {
 			return nil, &UnionError{Union: "ProductRef", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.New)
+		return marshalUnionVariant("type", "NEW", u.New)
 	}
 
 	if len(u.raw) > 0 {

@@ -10,6 +10,9 @@ import "encoding/json"
 type EffectiveEntitlement struct {
 	Feature FeatureRef `json:"feature"`
 
+	// On a subscription's entitlements, when another subscription decides the value.
+	OwnGrant *SubscriptionGrant `json:"own_grant,omitempty"`
+
 	Value EffectiveEntitlementValue `json:"value"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -27,7 +30,7 @@ func (v *EffectiveEntitlement) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "feature", "value")
+	v.ExtraFields = extraFields(fields, "feature", "own_grant", "value")
 	return nil
 }
 

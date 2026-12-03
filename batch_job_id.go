@@ -3,4 +3,6 @@
 package meteroid
 
 // BatchJobID is the BatchJobId string of the Meteroid API.
+//
+// An id in its prefixed form, `bjob_` and base62.
 type BatchJobID = string

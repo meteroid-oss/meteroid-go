@@ -12,6 +12,9 @@ type ReplacePlanRequest struct {
 
 	Components RequiredSlice[PriceComponentInput] `json:"components"`
 
+	// What usage does once the credit it draws on runs out. Omitted, the version takes the
+	// default when it is published: `pause` when it grants credit or prices usage in a credit
+	// unit, `invoice` otherwise.
 	CreditExhaustedRule *CreditExhaustedRule `json:"credit_exhausted_rule,omitempty"`
 
 	Currency string `json:"currency"`
@@ -23,6 +26,10 @@ type ReplacePlanRequest struct {
 	// attached to whichever version the call produces.
 	Entitlements []EntitlementSpecRequest `json:"entitlements,omitempty"`
 
+	// Optional plan-level period minimum commitment. Component scope must reference names
+	// that exist in `components` (matched by name, not by ID, since component IDs are
+	// assigned by the server). Use `MinimumCommitmentInput` so the client can express
+	// scope by component name.
 	MinimumCommitment *MinimumCommitmentInput `json:"minimum_commitment,omitempty"`
 
 	Name string `json:"name"`

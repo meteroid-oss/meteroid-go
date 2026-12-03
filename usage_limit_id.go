@@ -3,4 +3,6 @@
 package meteroid
 
 // UsageLimitID is the UsageLimitId string of the Meteroid API.
+//
+// An id in its prefixed form, `ulim_` and base62.
 type UsageLimitID = string

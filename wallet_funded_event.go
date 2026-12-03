@@ -21,6 +21,7 @@ type WalletFundedEvent struct {
 	// The grant the credit entered.
 	CreditGrantID CreditGrantID `json:"credit_grant_id"`
 
+	// The credit note that gave the credit back.
 	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
 
 	// The credit unit (its code) the amounts are in; absent for a currency.
@@ -37,6 +38,7 @@ type WalletFundedEvent struct {
 	// PAID or PROMOTIONAL: whether the credit applies after or before tax.
 	GrantType CreditGrantType `json:"grant_type"`
 
+	// The invoice that bought the credit, or whose void gave it back.
 	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
 
 	// The credit ledger entry recording the movement.

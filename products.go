@@ -39,8 +39,9 @@ func (a *Products) Entitlements() *ProductsEntitlements {
 func (a *Products) fetchList(ctx context.Context, options *ProductsListOptions, opts ...RequestOption) (*ProductListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/products", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.ProductFamilyID != nil {
 		req.SetQueryParam("product_family_id", formatValue(*options.ProductFamilyID))
@@ -140,9 +141,10 @@ func (a *Products) ListAutoPaging(ctx context.Context, options *ProductsListOpti
 func (a *Products) Create(ctx context.Context, createProductRequest CreateProductRequest, opts ...RequestOption) (*Product, error) {
 	req := newRequest(http.MethodPost, "/api/v1/products", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createProductRequest)
 	var out Product
@@ -159,9 +161,10 @@ func (a *Products) Retrieve(ctx context.Context, productID string, opts ...Reque
 	req := newRequest(http.MethodGet, "/api/v1/products/{product_id}", opts)
 	req.SetPathParam("product_id", productID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Product
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -172,15 +175,17 @@ func (a *Products) Retrieve(ctx context.Context, productID string, opts ...Reque
 
 // Update a product
 //
-// Partially update product fields. The fee_type is immutable and cannot be changed.
+// Partially update product fields. A `fee_structure` is ignored: the charges using the product
+// own how it is billed.
 func (a *Products) Update(ctx context.Context, productID string, updateProductRequest UpdateProductRequest, opts ...RequestOption) (*Product, error) {
 	req := newRequest(http.MethodPatch, "/api/v1/products/{product_id}", opts)
 	req.SetPathParam("product_id", productID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateProductRequest)
 	var out Product
@@ -195,9 +200,10 @@ func (a *Products) Archive(ctx context.Context, productID string, opts ...Reques
 	req := newRequest(http.MethodPost, "/api/v1/products/{product_id}/archive", opts)
 	req.SetPathParam("product_id", productID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -207,9 +213,10 @@ func (a *Products) Unarchive(ctx context.Context, productID string, opts ...Requ
 	req := newRequest(http.MethodPost, "/api/v1/products/{product_id}/unarchive", opts)
 	req.SetPathParam("product_id", productID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

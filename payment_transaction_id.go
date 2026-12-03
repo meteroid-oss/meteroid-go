@@ -3,4 +3,6 @@
 package meteroid
 
 // PaymentTransactionID is the PaymentTransactionId string of the Meteroid API.
+//
+// An id in its prefixed form, `pay_` and base62.
 type PaymentTransactionID = string

@@ -35,11 +35,21 @@ type CheckoutSession struct {
 
 	ID CheckoutSessionID `json:"id"`
 
+	// With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+	// to its resource's type, so its subscription would bill none of their usage.
+	MetricsNotAttributed []string `json:"metrics_not_attributed,omitempty"`
+
 	NetTerms *int32 `json:"net_terms,omitempty"`
+
+	// The alias of the plan option bought.
+	Option *string `json:"option,omitempty"`
 
 	PaymentMethodsConfig *PaymentMethodsConfig `json:"payment_methods_config,omitempty"`
 
 	PlanVersionID PlanVersionID `json:"plan_version_id"`
+
+	// The stored resource the subscription is for; absent for the customer.
+	ResourceID *string `json:"resource_id,omitempty"`
 
 	Status CheckoutSessionStatus `json:"status"`
 
@@ -48,6 +58,11 @@ type CheckoutSession struct {
 	SuccessURL *string `json:"success_url,omitempty"`
 
 	TrialDurationDays *int32 `json:"trial_duration_days,omitempty"`
+
+	// On creation, what its subscription would be accepted with: `plan_sold_for_mismatch` (the
+	// plan is sold for another target), `metric_not_attributed` (its resource would never bill
+	// some metrics it prices, listed in `metrics_not_attributed`).
+	Warnings []string `json:"warnings,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -64,7 +79,7 @@ func (v *CheckoutSession) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "billing_day_anchor", "billing_start_date", "cancel_url", "checkout_type", "checkout_url", "completed_at", "coupon_code", "created_at", "customer_id", "expires_at", "id", "net_terms", "payment_methods_config", "plan_version_id", "status", "subscription_id", "success_url", "trial_duration_days")
+	v.ExtraFields = extraFields(fields, "billing_day_anchor", "billing_start_date", "cancel_url", "checkout_type", "checkout_url", "completed_at", "coupon_code", "created_at", "customer_id", "expires_at", "id", "metrics_not_attributed", "net_terms", "option", "payment_methods_config", "plan_version_id", "resource_id", "status", "subscription_id", "success_url", "trial_duration_days", "warnings")
 	return nil
 }
 

@@ -3,4 +3,6 @@
 package meteroid
 
 // AppliedCouponID is the AppliedCouponId string of the Meteroid API.
+//
+// An id in its prefixed form, `sub_cou_` and base62.
 type AppliedCouponID = string

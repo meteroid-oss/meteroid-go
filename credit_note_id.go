@@ -3,4 +3,6 @@
 package meteroid
 
 // CreditNoteID is the CreditNoteId string of the Meteroid API.
+//
+// An id in its prefixed form, `crn_` and base62.
 type CreditNoteID = string

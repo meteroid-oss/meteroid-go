@@ -10,15 +10,28 @@ import (
 // ChecksCheckEntitlementOptions carries the optional query and header parameters of
 // [Checks.CheckEntitlement]. Leave a field nil to omit it.
 type ChecksCheckEntitlementOptions struct {
-	// Units the customer is about to consume. Defaults to 1.
+	// Units about to be consumed. Defaults to 1. `0` asks whether the customer is still within
+	// the limit: refused once usage is already past a limit that refuses, as a credit balance
+	// below 0 is.
 	Requested *string
 
-	// The subscription (`sub_…`) the usage belongs to: only its own budgets and the customer-wide
-	// ones apply. Without it, a budget on one subscription refuses only once every subscription
-	// charging the feature's metric is refused by its own budget.
+	// Limits counted by your app: replaces the stored count for this request. Server key only.
+	CurrentCount *string
+
+	// Adds how each level's value was built. Server key only.
+	Explain *bool
+
+	// Deprecated: also applies that subscription's credit at zero, as before.
+	// The subscription deciding the feature still answers for its value.
 	SubscriptionID *string
 
-	// The group to check, as `group[<property>]=<value>`: required when the entitlement is grouped
+	// At most one resource, as `resources[<key>]=<value>`
+	Resources map[string]string
+
+	// Asserted attributes, as `attributes[<type>.<attribute>]=<value>`
+	Attributes map[string]string
+
+	// No longer supported: limits are not grouped, and a check sending `group[<property>]` is refused with 400
 	Group map[string]string
 }
 
@@ -31,20 +44,17 @@ type Checks struct {
 //
 // # Check customer entitlement
 //
-// Whether the customer may consume `requested` more of a feature right now, given their
-// entitlement, the hard budgets that count the feature's usage, and their prepaid credit.
-// Boolean features answer from their enabled state; config features grant access and return
-// their `value`. An `ALLOW` limit never refuses: `in_overage` tells when the requested units go
-// beyond it. Sliding windows send no threshold webhooks. Pass the group as
-// `group[<property>]=<value>`: it is required when the entitlement is grouped. Pass
-// `subscription_id` when the usage belongs to one subscription, so that a hard budget on another
-// subscription does not refuse it.
+// Beta: this operation may change in a minor release.
 //
-// The answer reflects usage up to `as_of`: typically less than a minute old, and less than 10
-// seconds old once `near_limit` is true. A hard limit can therefore be exceeded by the usage of
-// those few seconds. While `near_limit` is true, check before every request with its actual
-// `requested` and do not cache the answer; `retry_after_ms` says when to check again. Use the
-// check to gate access, not to bill.
+// Plan feature.
+//
+// Whether the customer may consume `requested` more of a feature right now, at every level of
+// the path: the customer, and the resource named by `resources[<key>]=<value>`, with asserted
+// attributes as `attributes[<type>.<attribute>]=<value>`. Each level answers from its own value
+// and usage, and all must allow. A limit that allows overage never refuses: `in_overage` tells
+// when the request goes beyond it. Usage that cannot be read refuses a limit that denies with
+// `USAGE_UNAVAILABLE` (`reason_type: unavailable`), and warns `usage_unavailable`. `explain` and
+// `current_count` take a server key.
 //
 // Beta: the request and response shapes of this endpoint may change before general availability.
 func (a *Checks) CheckEntitlement(ctx context.Context, idOrAlias string, featureIDOrCode string, options *ChecksCheckEntitlementOptions, opts ...RequestOption) (*EntitlementCheck, error) {
@@ -52,18 +62,31 @@ func (a *Checks) CheckEntitlement(ctx context.Context, idOrAlias string, feature
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.SetPathParam("feature_id_or_code", featureIDOrCode)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
-		"503": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Requested != nil {
 		req.SetQueryParam("requested", *options.Requested)
 	}
+	if options != nil && options.CurrentCount != nil {
+		req.SetQueryParam("current_count", *options.CurrentCount)
+	}
+	if options != nil && options.Explain != nil {
+		req.SetQueryParam("explain", formatBool(*options.Explain))
+	}
 	if options != nil && options.SubscriptionID != nil {
 		req.SetQueryParam("subscription_id", *options.SubscriptionID)
+	}
+	if options != nil && options.Resources != nil {
+		req.AddStructuredQueryParam("resources", options.Resources, queryDeepObject)
+	}
+	if options != nil && options.Attributes != nil {
+		req.AddStructuredQueryParam("attributes", options.Attributes, queryDeepObject)
 	}
 	if options != nil && options.Group != nil {
 		req.AddStructuredQueryParam("group", options.Group, queryDeepObject)

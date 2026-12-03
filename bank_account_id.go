@@ -3,4 +3,6 @@
 package meteroid
 
 // BankAccountID is the BankAccountId string of the Meteroid API.
+//
+// An id in its prefixed form, `ba_` and base62.
 type BankAccountID = string

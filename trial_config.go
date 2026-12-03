@@ -5,9 +5,15 @@ package meteroid
 import "encoding/json"
 
 // TrialConfig is the TrialConfig object of the Meteroid API.
+//
+// The plan's trial, the same on every version: a create or replace sets it at once (a replace
+// sent without one removes it), a read shows the plan's trial whatever version it reads.
 type TrialConfig struct {
 	DurationDays int32 `json:"duration_days"`
 
+	// Nothing is billed during it: `true` for every trial written now. A trial recorded billed
+	// before reads `false`, accepted back unchanged on a replace; any other `false` is refused
+	// (`422`).
 	IsFree bool `json:"is_free"`
 
 	TrialingPlanID *PlanID `json:"trialing_plan_id,omitempty"`

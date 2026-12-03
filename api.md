@@ -6,7 +6,7 @@ resource. Each method also takes trailing `...RequestOption`s, such as `WithMaxR
 `WithTimeout`, `WithHeader` or `WithResponseInto`, for that call. Models and option structs are
 in the `meteroid` package.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Budgets](#budgets) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
 
 ## Add ons
 
@@ -43,18 +43,6 @@ in the `meteroid` package.
 | `client.BatchJobs().ListFailures(ctx, batchJobID string, options *BatchJobsListFailuresOptions) (*BatchJobsListFailuresPage, error)` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](batch_job_failures_response.go) page of [`BatchJobItemFailureResponse`](batch_job_item_failure_response.go) |
 | `client.BatchJobs().ListFailuresAutoPaging(ctx, batchJobID string, options *BatchJobsListFailuresOptions) *AutoPager[BatchJobItemFailureResponse]` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | every [`BatchJobItemFailureResponse`](batch_job_item_failure_response.go) |
 
-## Budgets
-
-[`client.Budgets()`](budgets.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.Budgets().List(ctx, idOrAlias string, options *BudgetsListOptions) (*BudgetsListPage, error)` | `GET /api/v1/customers/{id_or_alias}/budgets` | [`BudgetListResponse`](budget_list_response.go) page of [`Budget`](budget.go) |
-| `client.Budgets().ListAutoPaging(ctx, idOrAlias string, options *BudgetsListOptions) *AutoPager[Budget]` | `GET /api/v1/customers/{id_or_alias}/budgets` | every [`Budget`](budget.go) |
-| `client.Budgets().Create(ctx, idOrAlias string, idempotencyKey string, createBudgetRequest CreateBudgetRequest) (*Budget, error)` | `POST /api/v1/customers/{id_or_alias}/budgets` | [`Budget`](budget.go) |
-| `client.Budgets().Update(ctx, idOrAlias string, budgetID string, idempotencyKey string, patchBudgetRequest PatchBudgetRequest) (*Budget, error)` | `PATCH /api/v1/customers/{id_or_alias}/budgets/{budget_id}` | [`Budget`](budget.go) |
-| `client.Budgets().Archive(ctx, idOrAlias string, budgetID string, idempotencyKey string) (*Budget, error)` | `POST /api/v1/customers/{id_or_alias}/budgets/{budget_id}/archive` | [`Budget`](budget.go) |
-
 ## Checkout sessions
 
 [`client.CheckoutSessions()`](checkout_sessions.go)
@@ -72,7 +60,7 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Checks().CheckEntitlement(ctx, idOrAlias string, featureIDOrCode string, options *ChecksCheckEntitlementOptions) (*EntitlementCheck, error)` | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](entitlement_check.go) |
+| `client.Checks().CheckEntitlement(ctx, idOrAlias string, featureIDOrCode string, options *ChecksCheckEntitlementOptions) (*EntitlementCheck, error)` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](entitlement_check.go) |
 
 ## Connect
 
@@ -112,8 +100,8 @@ in the `meteroid` package.
 | `client.CreditNotes().ListAutoPaging(ctx, options *CreditNotesListOptions) *AutoPager[CreditNote]` | `GET /api/v1/credit-notes` | every [`CreditNote`](credit_note.go) |
 | `client.CreditNotes().Retrieve(ctx, creditNoteID string) (*CreditNote, error)` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](credit_note.go) |
 | `client.CreditNotes().UpdateCustomProperties(ctx, creditNoteID string, creditNoteCustomPropertiesRequest CreditNoteCustomPropertiesRequest) (*CreditNote, error)` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](credit_note.go) |
-| `client.CreditNotes().Download(ctx, creditNoteID string) ([]byte, error)` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes |
-| `client.CreditNotes().DownloadXML(ctx, creditNoteID string) ([]byte, error)` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes |
+| `client.CreditNotes().Download(ctx, creditNoteID string) (*BinaryResponse, error)` | `GET /api/v1/credit-notes/{credit_note_id}/download` | streamed bytes |
+| `client.CreditNotes().DownloadXML(ctx, creditNoteID string) (*BinaryResponse, error)` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | streamed bytes |
 
 ## Credit units
 
@@ -192,7 +180,7 @@ in the `meteroid` package.
 | `client.Customers().Replace(ctx, idOrAlias string, customerUpdateRequest CustomerUpdateRequest) (*Customer, error)` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](customer.go) |
 | `client.Customers().Archive(ctx, idOrAlias string) error` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
 | `client.Customers().Update(ctx, idOrAlias string, customerPatchRequest CustomerPatchRequest) (*Customer, error)` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](customer.go) |
-| `client.Customers().ListEntitlements(ctx, idOrAlias string) (*EffectiveEntitlementListResponse, error)` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EffectiveEntitlementListResponse`](effective_entitlement_list_response.go) |
+| `client.Customers().ListEntitlements(ctx, idOrAlias string, options *CustomersListEntitlementsOptions) (*EntitlementSnapshot, error)` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](entitlement_snapshot.go) |
 | `client.Customers().CreatePortalToken(ctx, idOrAlias string, customerPortalTokenRequest CustomerPortalTokenRequest) (*CustomerPortalTokenResponse, error)` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](customer_portal_token_response.go) |
 | `client.Customers().Unarchive(ctx, idOrAlias string) error` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
 
@@ -240,11 +228,11 @@ in the `meteroid` package.
 | `client.Invoices().ListAutoPaging(ctx, options *InvoicesListOptions) *AutoPager[Invoice]` | `GET /api/v1/invoices` | every [`Invoice`](invoice.go) |
 | `client.Invoices().Retrieve(ctx, invoiceID string) (*Invoice, error)` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](invoice.go) |
 | `client.Invoices().UpdateCustomProperties(ctx, invoiceID string, invoiceCustomPropertiesRequest InvoiceCustomPropertiesRequest) (*Invoice, error)` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](invoice.go) |
-| `client.Invoices().Download(ctx, invoiceID string) ([]byte, error)` | `GET /api/v1/invoices/{invoice_id}/download` | bytes |
+| `client.Invoices().Download(ctx, invoiceID string) (*BinaryResponse, error)` | `GET /api/v1/invoices/{invoice_id}/download` | streamed bytes |
 | `client.Invoices().MarkPaid(ctx, invoiceID string, idempotencyKey string, recordInvoicePaymentRequest RecordInvoicePaymentRequest) (*Transaction, error)` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](transaction.go) |
 | `client.Invoices().MarkUncollectible(ctx, invoiceID string, idempotencyKey string) error` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
 | `client.Invoices().Refresh(ctx, invoiceID string) (*Invoice, error)` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](invoice.go) |
-| `client.Invoices().DownloadXML(ctx, invoiceID string) ([]byte, error)` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes |
+| `client.Invoices().DownloadXML(ctx, invoiceID string) (*BinaryResponse, error)` | `GET /api/v1/invoices/{invoice_id}/xml` | streamed bytes |
 
 ### Invoices payments
 
@@ -414,8 +402,9 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.UsageCosts().Customer().ListCosts(ctx, customerID string, metric string, granularity ListCustomerUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsCustomerListCostsOptions) (*UsageCostListResponse, error)` | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](usage_cost_list_response.go) |
-| `client.UsageCosts().Customer().ListEvents(ctx, customerID string, metric string, from time.Time, to time.Time, options *UsageCostsCustomerListEventsOptions) (*UsageEventListResponse, error)` | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](usage_event_list_response.go) |
+| `client.UsageCosts().Customer().ListCosts(ctx, customerID string, metric string, granularity ListCustomerUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsCustomerListCostsOptions) (*UsageCostListResponse, error)` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](usage_cost_list_response.go) |
+| `client.UsageCosts().Customer().ListEvents(ctx, customerID string, metric string, from time.Time, to time.Time, options *UsageCostsCustomerListEventsOptions) (*UsageCostsCustomerListEventsPage, error)` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](usage_event_list_response.go) page of [`UsageEvent`](usage_event.go) |
+| `client.UsageCosts().Customer().ListEventsAutoPaging(ctx, customerID string, metric string, from time.Time, to time.Time, options *UsageCostsCustomerListEventsOptions) *AutoPager[UsageEvent]` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | every [`UsageEvent`](usage_event.go) |
 
 ### Usage costs subscription
 
@@ -423,8 +412,9 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.UsageCosts().Subscription().ListCosts(ctx, subscriptionID string, metric string, granularity ListSubscriptionUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsSubscriptionListCostsOptions) (*UsageCostListResponse, error)` | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](usage_cost_list_response.go) |
-| `client.UsageCosts().Subscription().ListEvents(ctx, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions) (*UsageEventListResponse, error)` | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](usage_event_list_response.go) |
+| `client.UsageCosts().Subscription().ListCosts(ctx, subscriptionID string, metric string, granularity ListSubscriptionUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsSubscriptionListCostsOptions) (*UsageCostListResponse, error)` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](usage_cost_list_response.go) |
+| `client.UsageCosts().Subscription().ListEvents(ctx, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions) (*UsageCostsSubscriptionListEventsPage, error)` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](usage_event_list_response.go) page of [`UsageEvent`](usage_event.go) |
+| `client.UsageCosts().Subscription().ListEventsAutoPaging(ctx, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions) *AutoPager[UsageEvent]` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | every [`UsageEvent`](usage_event.go) |
 
 ## Webhook endpoints
 
