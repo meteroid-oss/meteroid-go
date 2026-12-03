@@ -12,6 +12,9 @@ type PatchPlanRequest struct {
 
 	SelfServiceRank *Nullable[int32] `json:"self_service_rank,omitempty"`
 
+	// "Sold for": the resource type its subscriptions are for, `null` for the customer.
+	SoldForResourceTypeID *Nullable[string] `json:"sold_for_resource_type_id,omitempty"`
+
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
 	ExtraFields map[string]json.RawMessage `json:"-"`
@@ -27,7 +30,7 @@ func (v *PatchPlanRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "description", "name", "self_service_rank")
+	v.ExtraFields = extraFields(fields, "description", "name", "self_service_rank", "sold_for_resource_type_id")
 	return nil
 }
 

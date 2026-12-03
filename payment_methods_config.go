@@ -88,17 +88,17 @@ func (u PaymentMethodsConfig) MarshalJSON() ([]byte, error) {
 		if u.Online == nil {
 			return nil, &UnionError{Union: "PaymentMethodsConfig", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Online)
+		return marshalUnionVariant("type", "online", u.Online)
 	case PaymentMethodsConfigBankTransfer:
 		if u.BankTransfer == nil {
 			return nil, &UnionError{Union: "PaymentMethodsConfig", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.BankTransfer)
+		return marshalUnionVariant("type", "bank_transfer", u.BankTransfer)
 	case PaymentMethodsConfigExternal:
 		if u.External == nil {
 			return nil, &UnionError{Union: "PaymentMethodsConfig", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.External)
+		return marshalUnionVariant("type", "external", u.External)
 	}
 
 	if len(u.raw) > 0 {

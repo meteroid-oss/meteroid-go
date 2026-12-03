@@ -10,6 +10,8 @@ type CreateMetricRequest struct {
 
 	AggregationType BillingMetricAggregateEnum `json:"aggregation_type"`
 
+	AttributedTo *AttributedTo `json:"attributed_to,omitempty"`
+
 	Code string `json:"code"`
 
 	Description *string `json:"description,omitempty"`
@@ -59,7 +61,7 @@ func (v *CreateMetricRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "aggregation_key", "aggregation_type", "code", "description", "filters", "name", "product_family_id", "product_id", "segmentation_matrix", "unit_conversion", "unit_plural", "unit_singular", "usage_breakdown_key", "usage_group_key")
+	v.ExtraFields = extraFields(fields, "aggregation_key", "aggregation_type", "attributed_to", "code", "description", "filters", "name", "product_family_id", "product_id", "segmentation_matrix", "unit_conversion", "unit_plural", "unit_singular", "usage_breakdown_key", "usage_group_key")
 	return nil
 }
 

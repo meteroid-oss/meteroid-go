@@ -15,6 +15,7 @@ type WalletCreditUnrecoveredEvent struct {
 	// `CREDIT_NOTE_REFUNDED`.
 	Cause string `json:"cause"`
 
+	// The refund credit note that caused the loss; absent for a reversed payment.
 	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
 
 	// Unspent credit taken back from the wallet at the same time, in minor units.
@@ -40,8 +41,12 @@ type WalletCreditUnrecoveredEvent struct {
 
 	CustomerID CustomerID `json:"customer_id"`
 
+	// The invoice whose money bought the credit; absent for a payment no invoice took (a
+	// plan-change payment kept as credit).
 	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
 
+	// The payment whose reversal or reinstatement moved the loss; always set when `invoice_id`
+	// is absent.
 	PaymentID *PaymentTransactionID `json:"payment_id,omitempty"`
 
 	ID EventID `json:"id"`

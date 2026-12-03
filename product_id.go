@@ -3,4 +3,6 @@
 package meteroid
 
 // ProductID is the ProductId string of the Meteroid API.
+//
+// An id in its prefixed form, `prd_` and base62.
 type ProductID = string

@@ -26,10 +26,11 @@ func (a *WebhookEndpoints) ResendWebhookDelivery(ctx context.Context, deliveryID
 	req := newRequest(http.MethodPost, "/api/v1/webhooks/deliveries/{delivery_id}/resend", opts)
 	req.SetPathParam("delivery_id", deliveryID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out WebhookDelivery
 	if err := a.client.execute(ctx, req, &out); err != nil {

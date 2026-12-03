@@ -6,12 +6,27 @@ import "encoding/json"
 
 // UpdateFeatureRequest is the UpdateFeatureRequest object of the Meteroid API.
 //
-// Partial update. Code, feature type and product are immutable.
+// Partial update. Code, kind and product are immutable.
 type UpdateFeatureRequest struct {
 	// Omit to leave unchanged; send `null` to clear.
 	Description *Nullable[string] `json:"description,omitempty"`
 
+	// Numbers only.
+	HigherIsBetter *Nullable[bool] `json:"higher_is_better,omitempty"`
+
+	// Moves the rows on the feature's level with it. `null`: the customer.
+	Level *Nullable[string] `json:"level,omitempty"`
+
 	Name *Nullable[string] `json:"name,omitempty"`
+
+	Policy *Nullable[FeaturePolicy] `json:"policy,omitempty"`
+
+	// Selects only. An option a row still uses can't be removed.
+	SelectOptions *Nullable[[]string] `json:"select_options,omitempty"`
+
+	SelectOrdered *Nullable[bool] `json:"select_ordered,omitempty"`
+
+	Unit *Nullable[string] `json:"unit,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -28,7 +43,7 @@ func (v *UpdateFeatureRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "description", "name")
+	v.ExtraFields = extraFields(fields, "description", "higher_is_better", "level", "name", "policy", "select_options", "select_ordered", "unit")
 	return nil
 }
 

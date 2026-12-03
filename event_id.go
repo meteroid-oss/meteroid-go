@@ -3,4 +3,6 @@
 package meteroid
 
 // EventID is the EventId string of the Meteroid API.
+//
+// An id in its prefixed form, `evt_` and base62.
 type EventID = string

@@ -86,17 +86,17 @@ func (u MetricSegmentationMatrix) MarshalJSON() ([]byte, error) {
 		if u.Single == nil {
 			return nil, &UnionError{Union: "MetricSegmentationMatrix", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Single)
+		return marshalUnionVariant("type", "SINGLE", u.Single)
 	case MetricSegmentationMatrixDouble:
 		if u.Double == nil {
 			return nil, &UnionError{Union: "MetricSegmentationMatrix", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Double)
+		return marshalUnionVariant("type", "DOUBLE", u.Double)
 	case MetricSegmentationMatrixLinked:
 		if u.Linked == nil {
 			return nil, &UnionError{Union: "MetricSegmentationMatrix", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Linked)
+		return marshalUnionVariant("type", "LINKED", u.Linked)
 	}
 
 	if len(u.raw) > 0 {

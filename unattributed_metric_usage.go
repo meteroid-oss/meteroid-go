@@ -9,8 +9,8 @@ import (
 
 // UnattributedMetricUsage is the UnattributedMetricUsage object of the Meteroid API.
 //
-// A metric's usage over `[from, until)` that no subscription bills: it matches none of the
-// usage filters of the subscriptions pricing the metric, and none of them bills without one.
+// A metric's usage over `[from, until)` that no subscription bills: only subscriptions for
+// resources price the metric, and the usage is attributed to none of their resources.
 type UnattributedMetricUsage struct {
 	// RFC 3339 timestamp.
 	From time.Time `json:"from"`

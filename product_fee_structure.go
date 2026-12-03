@@ -118,37 +118,37 @@ func (u ProductFeeStructure) MarshalJSON() ([]byte, error) {
 		if u.Rate == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Rate)
+		return marshalUnionVariant("type", "RATE", u.Rate)
 	case ProductFeeStructureSlot:
 		if u.Slot == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Slot)
+		return marshalUnionVariant("type", "SLOT", u.Slot)
 	case ProductFeeStructureCapacity:
 		if u.Capacity == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Capacity)
+		return marshalUnionVariant("type", "CAPACITY", u.Capacity)
 	case ProductFeeStructureUsage:
 		if u.Usage == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Usage)
+		return marshalUnionVariant("type", "USAGE", u.Usage)
 	case ProductFeeStructureExtraRecurring:
 		if u.ExtraRecurring == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.ExtraRecurring)
+		return marshalUnionVariant("type", "EXTRA_RECURRING", u.ExtraRecurring)
 	case ProductFeeStructureOneTime:
 		if u.OneTime == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.OneTime)
+		return marshalUnionVariant("type", "ONE_TIME", u.OneTime)
 	case ProductFeeStructureCredit:
 		if u.Credit == nil {
 			return nil, &UnionError{Union: "ProductFeeStructure", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Credit)
+		return marshalUnionVariant("type", "CREDIT", u.Credit)
 	}
 
 	if len(u.raw) > 0 {

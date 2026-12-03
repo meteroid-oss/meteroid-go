@@ -5,6 +5,11 @@ package meteroid
 import "encoding/json"
 
 // MatrixPricing is the MatrixPricing object of the Meteroid API.
+//
+// Rates by dimension a matrix can hold: per unit, one or two dimensions, each key of exact
+// values, `*` only as the second for a cell of one dimension. Returned for such rates, as before
+// DIMENSION_RATES; other rates are returned as DIMENSION_RATES. Deprecated as input: read as
+// DIMENSION_RATES of exact values.
 type MatrixPricing struct {
 	Rates RequiredSlice[MatrixRow] `json:"rates"`
 

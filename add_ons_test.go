@@ -16,7 +16,7 @@ func TestAddOns_List(t *testing.T) {
 
 func TestAddOns_Create(t *testing.T) {
 	client, requests := mock(200, "application/json", `{"created_at":"2024-03-15T10:30:45.123+02:00","id":"add_on_id_90","name":"sample","price_id":"price_id_99","product_id":"product_id_90","self_serviceable":false}`)
-	call(t, client.AddOns().Create, decode[meteroid.CreateAddOnRequest](t, `{"name":"sample","price_id":"price_id_44","product_id":"product_id_47"}`))
+	call(t, client.AddOns().Create, decode[meteroid.CreateAddOnRequest](t, `{"name":"sample","price_id":"price_id_47","product_id":"product_id_90"}`))
 	expect(t, requests, "POST /api/v1/addons")
 }
 

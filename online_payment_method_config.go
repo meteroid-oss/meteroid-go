@@ -6,6 +6,7 @@ import "encoding/json"
 
 // OnlinePaymentMethodConfig is the OnlinePaymentMethodConfig object of the Meteroid API.
 type OnlinePaymentMethodConfig struct {
+	// If None, inherits all online providers from invoicing entity.
 	Config *OnlineMethodsConfig `json:"config,omitempty"`
 
 	// Encodes as "online" when left empty.

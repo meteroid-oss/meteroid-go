@@ -15,19 +15,39 @@ type Feature struct {
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
+	// The feature's default rows, the lowest tier.
+	Defaults RequiredSlice[Entitlement] `json:"defaults"`
+
 	Description *string `json:"description,omitempty"`
 
+	// Deprecated: the first of `defaults`.
 	Entitlement *Entitlement `json:"entitlement,omitempty"`
 
-	FeatureType FeatureType `json:"feature_type"`
+	// Deprecated: read `kind`; absent for a limit counted by your app or from a credit balance.
+	// Removed once every client reads `kind`.
+	FeatureType *FeatureType `json:"feature_type,omitempty"`
 
 	ID FeatureID `json:"id"`
 
+	Kind FeatureKind `json:"kind"`
+
+	// The resource type the feature applies per; absent: the customer.
+	Level *string `json:"level,omitempty"`
+
+	Limit *FeatureLimitSpec `json:"limit,omitempty"`
+
 	Name string `json:"name"`
 
+	Policy *FeaturePolicy `json:"policy,omitempty"`
+
+	// Product this feature belongs to.
 	Product *EntitlementProductRef `json:"product,omitempty"`
 
 	Status FeatureStatus `json:"status"`
+
+	Unit *string `json:"unit,omitempty"`
+
+	Value *FeatureValueSpec `json:"value,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -40,11 +60,11 @@ func (v *Feature) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Feature", "code", "created_at", "feature_type", "id", "name", "status")
+	fields, err := objectFields(data, "Feature", "code", "created_at", "defaults", "id", "kind", "name", "status")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "code", "created_at", "description", "entitlement", "feature_type", "id", "name", "product", "status")
+	v.ExtraFields = extraFields(fields, "code", "created_at", "defaults", "description", "entitlement", "feature_type", "id", "kind", "level", "limit", "name", "policy", "product", "status", "unit", "value")
 	return nil
 }
 

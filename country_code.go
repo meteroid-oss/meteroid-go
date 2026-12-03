@@ -3,4 +3,6 @@
 package meteroid
 
 // CountryCode is the CountryCode string of the Meteroid API.
+//
+// A country, as its ISO 3166-1 alpha-2 code.
 type CountryCode = string

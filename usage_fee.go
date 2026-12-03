@@ -6,6 +6,9 @@ import "encoding/json"
 
 // UsageFee is the UsageFee object of the Meteroid API.
 type UsageFee struct {
+	// Set when the usage is priced in a credit unit: the model's amounts are then numbers of
+	// credits, drawn from the customer's balance in that unit before anything is billed in
+	// money. Taken from the plan; read-only here.
 	CreditUnit *FeeCreditUnit `json:"credit_unit,omitempty"`
 
 	MetricID BillableMetricID `json:"metric_id"`

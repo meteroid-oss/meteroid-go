@@ -97,22 +97,22 @@ func (u ConfigValue) MarshalJSON() ([]byte, error) {
 		if u.Number == nil {
 			return nil, &UnionError{Union: "ConfigValue", Discriminator: string(u.Kind), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("kind", string(u.Kind), u.Number)
+		return marshalUnionVariant("kind", "NUMBER", u.Number)
 	case ConfigValueBoolean:
 		if u.Boolean == nil {
 			return nil, &UnionError{Union: "ConfigValue", Discriminator: string(u.Kind), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("kind", string(u.Kind), u.Boolean)
+		return marshalUnionVariant("kind", "BOOLEAN", u.Boolean)
 	case ConfigValueText:
 		if u.Text == nil {
 			return nil, &UnionError{Union: "ConfigValue", Discriminator: string(u.Kind), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("kind", string(u.Kind), u.Text)
+		return marshalUnionVariant("kind", "TEXT", u.Text)
 	case ConfigValueJSON:
 		if u.JSON == nil {
 			return nil, &UnionError{Union: "ConfigValue", Discriminator: string(u.Kind), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("kind", string(u.Kind), u.JSON)
+		return marshalUnionVariant("kind", "JSON", u.JSON)
 	}
 
 	if len(u.raw) > 0 {

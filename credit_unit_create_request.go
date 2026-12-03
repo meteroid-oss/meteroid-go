@@ -8,7 +8,7 @@ import "encoding/json"
 //
 // A new credit unit.
 type CreditUnitCreateRequest struct {
-	// Immutable once created: 4 to 16 characters, A-Z/0-9/_, starting with a letter. Never an
+	// Immutable once created: 4 to 64 characters, A-Z/0-9/_, starting with a letter. Never an
 	// ISO currency code (those are always 3 letters).
 	Code string `json:"code"`
 

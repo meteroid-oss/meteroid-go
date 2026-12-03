@@ -110,32 +110,32 @@ func (u Pricing) MarshalJSON() ([]byte, error) {
 		if u.Rate == nil {
 			return nil, &UnionError{Union: "Pricing", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Rate)
+		return marshalUnionVariant("type", "RATE", u.Rate)
 	case PricingSlot:
 		if u.Slot == nil {
 			return nil, &UnionError{Union: "Pricing", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Slot)
+		return marshalUnionVariant("type", "SLOT", u.Slot)
 	case PricingCapacity:
 		if u.Capacity == nil {
 			return nil, &UnionError{Union: "Pricing", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Capacity)
+		return marshalUnionVariant("type", "CAPACITY", u.Capacity)
 	case PricingUsage:
 		if u.Usage == nil {
 			return nil, &UnionError{Union: "Pricing", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Usage)
+		return marshalUnionVariant("type", "USAGE", u.Usage)
 	case PricingExtraRecurring:
 		if u.ExtraRecurring == nil {
 			return nil, &UnionError{Union: "Pricing", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.ExtraRecurring)
+		return marshalUnionVariant("type", "EXTRA_RECURRING", u.ExtraRecurring)
 	case PricingOneTime:
 		if u.OneTime == nil {
 			return nil, &UnionError{Union: "Pricing", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.OneTime)
+		return marshalUnionVariant("type", "ONE_TIME", u.OneTime)
 	}
 
 	if len(u.raw) > 0 {

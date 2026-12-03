@@ -3,4 +3,6 @@
 package meteroid
 
 // QuoteID is the QuoteId string of the Meteroid API.
+//
+// An id in its prefixed form, `quo_` and base62.
 type QuoteID = string

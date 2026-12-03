@@ -3,4 +3,6 @@
 package meteroid
 
 // OrganizationID is the OrganizationId string of the Meteroid API.
+//
+// An id in its prefixed form, `org_` and base62.
 type OrganizationID = string

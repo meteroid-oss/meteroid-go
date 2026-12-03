@@ -9,7 +9,7 @@ import (
 )
 
 func TestEntitlements_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_0","id":"entitlement_id_79","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":true}}`)
+	client, requests := mock(200, "application/json", `{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"SET","feature_id":"feature_id_47","id":"entitlement_id_90","level":"TYPE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}`)
 	call(t, client.Entitlements().Retrieve, "entitlement_id")
 	expect(t, requests, "GET /api/v1/entitlements/entitlement_id")
 }
@@ -21,7 +21,7 @@ func TestEntitlements_Delete(t *testing.T) {
 }
 
 func TestEntitlements_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_0","id":"entitlement_id_79","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":true}}`)
+	client, requests := mock(200, "application/json", `{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"SET","feature_id":"feature_id_47","id":"entitlement_id_90","level":"TYPE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}`)
 	call(t, client.Entitlements().Update, "entitlement_id", decode[meteroid.UpdateEntitlementRequest](t, `{}`))
 	expect(t, requests, "PATCH /api/v1/entitlements/entitlement_id")
 }

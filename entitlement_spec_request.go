@@ -2,13 +2,36 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // EntitlementSpecRequest is the EntitlementSpecRequest object of the Meteroid API.
 //
-// One entitlement to create: which feature, and the value granted by the entity.
+// One row to create. `effect` defaults to the source's: Set to for defaults, plans,
+// subscriptions and customer overrides, Add (several instances) or Raise to for add-ons.
 type EntitlementSpecRequest struct {
+	Condition map[string][]string `json:"condition,omitempty"`
+
+	Effect *EntitlementEffect `json:"effect,omitempty"`
+
 	FeatureID FeatureID `json:"feature_id"`
+
+	Level *EntitlementLevel `json:"level,omitempty"`
+
+	LevelTypeID *string `json:"level_type_id,omitempty"`
+
+	// Set to rows only.
+	PolicyOverride *FeaturePolicy `json:"policy_override,omitempty"`
+
+	Reason *string `json:"reason,omitempty"`
+
+	// RFC 3339 timestamp.
+	ValidFrom *time.Time `json:"valid_from,omitempty"`
+
+	// RFC 3339 timestamp.
+	ValidUntil *time.Time `json:"valid_until,omitempty"`
 
 	Value EntitlementValue `json:"value"`
 
@@ -27,7 +50,7 @@ func (v *EntitlementSpecRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "feature_id", "value")
+	v.ExtraFields = extraFields(fields, "condition", "effect", "feature_id", "level", "level_type_id", "policy_override", "reason", "valid_from", "valid_until", "value")
 	return nil
 }
 

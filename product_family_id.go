@@ -3,4 +3,6 @@
 package meteroid
 
 // ProductFamilyID is the ProductFamilyId string of the Meteroid API.
+//
+// An id in its prefixed form, `pf_` and base62.
 type ProductFamilyID = string

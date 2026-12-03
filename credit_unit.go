@@ -32,7 +32,7 @@ type CreditUnit struct {
 
 	// The product sales of this unit are booked under: their tax category and accounting code.
 	// The unit can be sold (top-ups) only once it is set.
-	ProductID *string `json:"product_id,omitempty"`
+	ProductID *string `json:"product_id"`
 
 	// Short display symbol, e.g. "cr".
 	Symbol *string `json:"symbol,omitempty"`

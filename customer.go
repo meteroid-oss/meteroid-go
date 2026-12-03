@@ -18,6 +18,8 @@ type Customer struct {
 
 	ConnectedAccountID *string `json:"connected_account_id,omitempty"`
 
+	// The customer's currency; the tenant's reporting currency until its first subscription,
+	// invoice or wallet credit sets one.
 	Currency Currency `json:"currency"`
 
 	// User-defined custom property values, keyed by definition `key`.
@@ -26,6 +28,9 @@ type Customer struct {
 	CustomTaxes RequiredSlice[CustomTaxRate] `json:"custom_taxes"`
 
 	CustomerType *CustomerType `json:"customer_type,omitempty"`
+
+	// BT-49 — where the buyer receives e-invoices.
+	ElectronicAddress *ElectronicAddress `json:"electronic_address,omitempty"`
 
 	FirstName *string `json:"first_name,omitempty"`
 
@@ -72,7 +77,7 @@ func (v *Customer) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "connected_account_id", "currency", "custom_properties", "custom_taxes", "customer_type", "first_name", "id", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
+	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "connected_account_id", "currency", "custom_properties", "custom_taxes", "customer_type", "electronic_address", "first_name", "id", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
 	return nil
 }
 

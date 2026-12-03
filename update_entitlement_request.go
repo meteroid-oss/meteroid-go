@@ -2,10 +2,31 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // UpdateEntitlementRequest is the UpdateEntitlementRequest object of the Meteroid API.
+//
+// An omitted field keeps its stored value; `null` clears it. Owner, feature, level and resource
+// stay: delete the row and create another to change them.
 type UpdateEntitlementRequest struct {
+	Condition *Nullable[map[string][]string] `json:"condition,omitempty"`
+
+	Effect *Nullable[EntitlementEffect] `json:"effect,omitempty"`
+
+	PolicyOverride *Nullable[FeaturePolicy] `json:"policy_override,omitempty"`
+
+	Reason *Nullable[string] `json:"reason,omitempty"`
+
+	// RFC 3339 timestamp.
+	ValidFrom *Nullable[time.Time] `json:"valid_from,omitempty"`
+
+	// RFC 3339 timestamp.
+	ValidUntil *Nullable[time.Time] `json:"valid_until,omitempty"`
+
+	// Must match the feature's kind.
 	Value *Nullable[EntitlementValue] `json:"value,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -23,7 +44,7 @@ func (v *UpdateEntitlementRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "value")
+	v.ExtraFields = extraFields(fields, "condition", "effect", "policy_override", "reason", "valid_from", "valid_until", "value")
 	return nil
 }
 

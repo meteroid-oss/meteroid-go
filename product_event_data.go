@@ -14,7 +14,9 @@ type ProductEventData struct {
 
 	Description *string `json:"description,omitempty"`
 
-	FeeType ProductFeeTypeEnum `json:"fee_type"`
+	// As REST v1 shows the product: its charges' fee type when they bill it one way, else the
+	// one it kept; unset otherwise.
+	FeeType *ProductFeeTypeEnum `json:"fee_type,omitempty"`
 
 	Name string `json:"name"`
 
@@ -33,7 +35,7 @@ func (v *ProductEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "ProductEventData", "created_at", "fee_type", "name", "product_family_id", "product_id")
+	fields, err := objectFields(data, "ProductEventData", "created_at", "name", "product_family_id", "product_id")
 	if err != nil {
 		return err
 	}

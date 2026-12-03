@@ -78,12 +78,12 @@ func (u MinimumCommitmentInputScope) MarshalJSON() ([]byte, error) {
 		if u.AllComponents == nil {
 			return nil, &UnionError{Union: "MinimumCommitmentInputScope", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.AllComponents)
+		return marshalUnionVariant("type", "all_components", u.AllComponents)
 	case MinimumCommitmentInputScopeComponents:
 		if u.Components == nil {
 			return nil, &UnionError{Union: "MinimumCommitmentInputScope", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Components)
+		return marshalUnionVariant("type", "components", u.Components)
 	}
 
 	if len(u.raw) > 0 {

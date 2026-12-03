@@ -12,6 +12,8 @@ type UsageCostRow struct {
 	// RFC 3339 timestamp.
 	BucketStart time.Time `json:"bucket_start"`
 
+	// Rounded to the currency's minor unit so that the rows of a billing period add up to the
+	// invoiced amount. Absent when the metric's aggregation cannot be priced per bucket.
 	Cost *UsageCost `json:"cost,omitempty"`
 
 	// False when the price depends on the whole period's usage (tiered, volume, package,

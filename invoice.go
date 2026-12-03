@@ -26,6 +26,7 @@ type Invoice struct {
 	// `amount_due = total + carried_balance - applied_credits - paid`.
 	CarriedBalance *int64 `json:"carried_balance,omitempty"`
 
+	// Set on a cancelled invoice that has been reissued: the corrective invoice replacing it.
 	ChildInvoiceID *InvoiceID `json:"child_invoice_id,omitempty"`
 
 	Coupons RequiredSlice[CouponLineItem] `json:"coupons"`
@@ -44,6 +45,7 @@ type Invoice struct {
 
 	DueDate *Date `json:"due_date,omitempty"`
 
+	// Absent when the invoicing entity had not opted in to e-invoicing.
 	EinvoicingStatus *EInvoicingStatus `json:"einvoicing_status,omitempty"`
 
 	// RFC 3339 timestamp.
@@ -69,6 +71,8 @@ type Invoice struct {
 	// RFC 3339 timestamp.
 	PaidAt *time.Time `json:"paid_at,omitempty"`
 
+	// Set on a corrective invoice: the cancelled invoice this one replaces
+	// ("cancels and replaces"). The original is credited in full by a credit note.
 	ParentInvoiceID *InvoiceID `json:"parent_invoice_id,omitempty"`
 
 	// When a dispute or chargeback first took money still lost on this invoice's payments. The
@@ -98,6 +102,7 @@ type Invoice struct {
 
 	Subtotal int64 `json:"subtotal"`
 
+	// The part of `subtotal` billing no metered usage.
 	SubtotalRecurring int64 `json:"subtotal_recurring"`
 
 	TaxAmount int64 `json:"tax_amount"`

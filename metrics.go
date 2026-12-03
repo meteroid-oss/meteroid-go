@@ -35,8 +35,9 @@ type Metrics struct {
 func (a *Metrics) fetchList(ctx context.Context, options *MetricsListOptions, opts ...RequestOption) (*MetricListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/metrics", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.ProductFamilyID != nil {
 		req.SetQueryParam("product_family_id", formatValue(*options.ProductFamilyID))
@@ -136,10 +137,11 @@ func (a *Metrics) ListAutoPaging(ctx context.Context, options *MetricsListOption
 func (a *Metrics) Create(ctx context.Context, createMetricRequest CreateMetricRequest, opts ...RequestOption) (*Metric, error) {
 	req := newRequest(http.MethodPost, "/api/v1/metrics", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createMetricRequest)
 	var out Metric
@@ -156,9 +158,10 @@ func (a *Metrics) Retrieve(ctx context.Context, metricID string, opts ...Request
 	req := newRequest(http.MethodGet, "/api/v1/metrics/{metric_id}", opts)
 	req.SetPathParam("metric_id", metricID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Metric
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -174,11 +177,13 @@ func (a *Metrics) Update(ctx context.Context, metricID string, updateMetricReque
 	req := newRequest(http.MethodPatch, "/api/v1/metrics/{metric_id}", opts)
 	req.SetPathParam("metric_id", metricID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateMetricRequest)
 	var out Metric
@@ -193,9 +198,10 @@ func (a *Metrics) Archive(ctx context.Context, metricID string, opts ...RequestO
 	req := newRequest(http.MethodPost, "/api/v1/metrics/{metric_id}/archive", opts)
 	req.SetPathParam("metric_id", metricID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -205,9 +211,10 @@ func (a *Metrics) Unarchive(ctx context.Context, metricID string, opts ...Reques
 	req := newRequest(http.MethodPost, "/api/v1/metrics/{metric_id}/unarchive", opts)
 	req.SetPathParam("metric_id", metricID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

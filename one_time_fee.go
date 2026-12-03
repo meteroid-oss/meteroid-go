@@ -6,6 +6,9 @@ import "encoding/json"
 
 // OneTimeFee is the OneTimeFee object of the Meteroid API.
 type OneTimeFee struct {
+	// Tiered, volume or package pricing of the quantity; `rate` per unit when absent.
+	Model *UsagePricingModel `json:"model,omitempty"`
+
 	Quantity int32 `json:"quantity"`
 
 	Rate string `json:"rate"`
@@ -28,7 +31,7 @@ func (v *OneTimeFee) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "quantity", "rate", "type")
+	v.ExtraFields = extraFields(fields, "model", "quantity", "rate", "type")
 	return nil
 }
 

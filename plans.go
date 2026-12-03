@@ -56,9 +56,10 @@ func (a *Plans) ListPlanVersionEntitlements(ctx context.Context, planVersionID s
 	req := newRequest(http.MethodGet, "/api/v1/plan-versions/{plan_version_id}/entitlements", opts)
 	req.SetPathParam("plan_version_id", planVersionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out ResolvedEntitlementListResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -76,10 +77,12 @@ func (a *Plans) CreatePlanVersionEntitlement(ctx context.Context, planVersionID 
 	req := newRequest(http.MethodPost, "/api/v1/plan-versions/{plan_version_id}/entitlements", opts)
 	req.SetPathParam("plan_version_id", planVersionID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createEntitlementsRequest)
 	var out EntitlementListResponse
@@ -93,8 +96,9 @@ func (a *Plans) CreatePlanVersionEntitlement(ctx context.Context, planVersionID 
 func (a *Plans) fetchList(ctx context.Context, options *PlansListOptions, opts ...RequestOption) (*PlanListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/plans", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.ProductFamilyID != nil {
 		req.SetQueryParam("product_family_id", formatValue(*options.ProductFamilyID))
@@ -207,10 +211,12 @@ func (a *Plans) ListAutoPaging(ctx context.Context, options *PlansListOptions, o
 func (a *Plans) Create(ctx context.Context, createPlanRequest CreatePlanRequest, opts ...RequestOption) (*Plan, error) {
 	req := newRequest(http.MethodPost, "/api/v1/plans", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"422":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createPlanRequest)
 	var out Plan
@@ -230,9 +236,10 @@ func (a *Plans) Retrieve(ctx context.Context, planID string, options *PlansRetri
 	req := newRequest(http.MethodGet, "/api/v1/plans/{plan_id}", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Version != nil {
 		req.SetQueryParam("version", *options.Version)
@@ -255,11 +262,13 @@ func (a *Plans) Replace(ctx context.Context, planID string, replacePlanRequest R
 	req := newRequest(http.MethodPut, "/api/v1/plans/{plan_id}", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"422":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(replacePlanRequest)
 	var out Plan
@@ -271,16 +280,17 @@ func (a *Plans) Replace(ctx context.Context, planID string, replacePlanRequest R
 
 // Update plan metadata
 //
-// Partially update plan-level fields (name, description, self_service_rank).
+// Partially update plan-level fields (name, description, self_service_rank, sold for).
 // Does not modify version-level configuration or components.
 func (a *Plans) Update(ctx context.Context, planID string, patchPlanRequest PatchPlanRequest, opts ...RequestOption) (*Plan, error) {
 	req := newRequest(http.MethodPatch, "/api/v1/plans/{plan_id}", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(patchPlanRequest)
 	var out Plan
@@ -295,9 +305,10 @@ func (a *Plans) Archive(ctx context.Context, planID string, opts ...RequestOptio
 	req := newRequest(http.MethodPost, "/api/v1/plans/{plan_id}/archive", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -309,10 +320,11 @@ func (a *Plans) Publish(ctx context.Context, planID string, opts ...RequestOptio
 	req := newRequest(http.MethodPost, "/api/v1/plans/{plan_id}/publish", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Plan
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -326,9 +338,10 @@ func (a *Plans) Unarchive(ctx context.Context, planID string, opts ...RequestOpt
 	req := newRequest(http.MethodPost, "/api/v1/plans/{plan_id}/unarchive", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

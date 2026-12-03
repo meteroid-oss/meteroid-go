@@ -9,6 +9,9 @@ import (
 
 // UsageEvent is the UsageEvent object of the Meteroid API.
 type UsageEvent struct {
+	// The event's cost at the price in force, unrounded. Present for per-unit and matrix pricing
+	// only: absent for tiered, volume, package and capacity pricing, whose price depends on the
+	// whole period's usage, and for a metric whose unit conversion rounds.
 	Cost *UsageCost `json:"cost,omitempty"`
 
 	ID string `json:"id"`

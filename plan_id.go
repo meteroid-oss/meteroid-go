@@ -3,4 +3,6 @@
 package meteroid
 
 // PlanID is the PlanId string of the Meteroid API.
+//
+// An id in its prefixed form, `plan_` and base62.
 type PlanID = string

@@ -30,6 +30,7 @@ type WalletCheck struct {
 	// Decimal places of `credit_unit`: `balance` is in integers of 10^-precision credit.
 	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
 
+	// Absent when a credit unit was checked.
 	Currency *Currency `json:"currency,omitempty"`
 
 	// Always false: `balance` may lag usage by a few seconds (see `as_of`), and the answer is

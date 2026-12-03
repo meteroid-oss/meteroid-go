@@ -16,6 +16,8 @@ type MetricSummary struct {
 	// RFC 3339 timestamp.
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	AttributedTo AttributedTo `json:"attributed_to"`
+
 	Code string `json:"code"`
 
 	// RFC 3339 timestamp.
@@ -44,11 +46,11 @@ func (v *MetricSummary) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "MetricSummary", "aggregation_type", "code", "created_at", "id", "name")
+	fields, err := objectFields(data, "MetricSummary", "aggregation_type", "attributed_to", "code", "created_at", "id", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "aggregation_key", "aggregation_type", "archived_at", "code", "created_at", "description", "id", "name", "unit_plural", "unit_singular")
+	v.ExtraFields = extraFields(fields, "aggregation_key", "aggregation_type", "archived_at", "attributed_to", "code", "created_at", "description", "id", "name", "unit_plural", "unit_singular")
 	return nil
 }
 

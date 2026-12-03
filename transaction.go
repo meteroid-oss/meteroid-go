@@ -27,6 +27,7 @@ type Transaction struct {
 	// before). Never applied to the invoice or credit: contest it with the provider.
 	AmountReversedExcess *int64 `json:"amount_reversed_excess,omitempty"`
 
+	// Set on a REFUND drawn against a finalized Refund credit note.
 	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
 
 	Currency string `json:"currency"`
@@ -35,6 +36,7 @@ type Transaction struct {
 
 	ID PaymentTransactionID `json:"id"`
 
+	// Set on a REFUND: the settled payment the money is given back from.
 	ParentTransactionID *PaymentTransactionID `json:"parent_transaction_id,omitempty"`
 
 	PaymentMethodID *CustomerPaymentMethodID `json:"payment_method_id,omitempty"`

@@ -26,10 +26,12 @@ func (a *CreditUnitsPrices) List(ctx context.Context, id string, options *Credit
 	req := newRequest(http.MethodGet, "/api/v1/credit-units/{id}/prices", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.IncludeArchived != nil {
 		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
@@ -53,12 +55,14 @@ func (a *CreditUnitsPrices) Update(ctx context.Context, id string, currency stri
 	req.SetPathParam("id", id)
 	req.SetPathParam("currency", currency)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(creditUnitPriceSetRequest)
 	var out CreditUnitPrice
@@ -79,10 +83,12 @@ func (a *CreditUnitsPrices) Archive(ctx context.Context, id string, currency str
 	req.SetPathParam("id", id)
 	req.SetPathParam("currency", currency)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out CreditUnitPrice
 	if err := a.client.execute(ctx, req, &out); err != nil {

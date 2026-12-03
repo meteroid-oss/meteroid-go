@@ -30,11 +30,12 @@ func (a *PlansVersions) UpdateMinimum(ctx context.Context, planVersionID string,
 	req := newRequest(http.MethodPut, "/api/v1/plans/versions/{plan_version_id}/minimum", opts)
 	req.SetPathParam("plan_version_id", planVersionID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(minimumCommitment)
 	var out MinimumCommitment
@@ -51,9 +52,10 @@ func (a *PlansVersions) DeleteMinimum(ctx context.Context, planVersionID string,
 	req := newRequest(http.MethodDelete, "/api/v1/plans/versions/{plan_version_id}/minimum", opts)
 	req.SetPathParam("plan_version_id", planVersionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -63,9 +65,10 @@ func (a *PlansVersions) fetchList(ctx context.Context, planID string, options *P
 	req := newRequest(http.MethodGet, "/api/v1/plans/{plan_id}/versions", opts)
 	req.SetPathParam("plan_id", planID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.Page != nil {
 		req.SetQueryParam("page", formatInt(int64(*options.Page)))

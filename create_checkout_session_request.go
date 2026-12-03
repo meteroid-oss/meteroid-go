@@ -47,11 +47,20 @@ type CreateCheckoutSessionRequest struct {
 
 	NetTerms *int32 `json:"net_terms,omitempty"`
 
+	// The plan option bought, by alias (e.g. `annual`, as the plan names it) or id; one the plan
+	// sells in the customer's currency, else refused with 400. Defaults to the plan's default
+	// option sold in that currency.
+	Option *string `json:"option,omitempty"`
+
+	// Payment methods configuration. If not specified, inherits from the invoicing entity.
 	PaymentMethodsConfig *PaymentMethodsConfig `json:"payment_methods_config,omitempty"`
 
 	PlanVersionID PlanVersionID `json:"plan_version_id"`
 
 	PurchaseOrder *string `json:"purchase_order,omitempty"`
+
+	// One of the customer's stored resources the subscription is for; omit for the customer.
+	ResourceID *string `json:"resource_id,omitempty"`
 
 	// Absolute http(s) URL the customer is sent to after a successful checkout.
 	// `checkout_session_id` is appended as a query parameter. Without it the customer stays on
@@ -75,7 +84,7 @@ func (v *CreateCheckoutSessionRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "add_ons", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "cancel_url", "charge_automatically", "components", "coupon_code", "coupon_ids", "customer_id", "end_date", "expires_in_hours", "invoice_memo", "invoice_threshold", "metadata", "net_terms", "payment_methods_config", "plan_version_id", "purchase_order", "success_url", "trial_duration_days")
+	v.ExtraFields = extraFields(fields, "add_ons", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "cancel_url", "charge_automatically", "components", "coupon_code", "coupon_ids", "customer_id", "end_date", "expires_in_hours", "invoice_memo", "invoice_threshold", "metadata", "net_terms", "option", "payment_methods_config", "plan_version_id", "purchase_order", "resource_id", "success_url", "trial_duration_days")
 	return nil
 }
 

@@ -14,14 +14,22 @@ type Product struct {
 
 	Catalog bool `json:"catalog"`
 
+	// The color token of its icon.
+	Color *string `json:"color,omitempty"`
+
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
 	Description *string `json:"description,omitempty"`
 
-	FeeStructure ProductFeeStructure `json:"fee_structure"`
+	FeeStructure *ProductFeeStructure `json:"fee_structure,omitempty"`
 
-	FeeType ProductFeeTypeEnum `json:"fee_type"`
+	// How the product's charges bill it, when they all bill it one way; else the structure it
+	// was created with (or had before charges owned theirs); absent otherwise.
+	FeeType *ProductFeeTypeEnum `json:"fee_type,omitempty"`
+
+	// The icon the dashboard draws the product with, a lucide name.
+	Icon *string `json:"icon,omitempty"`
 
 	ID ProductID `json:"id"`
 
@@ -40,11 +48,11 @@ func (v *Product) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Product", "catalog", "created_at", "fee_structure", "fee_type", "id", "name", "product_family_id")
+	fields, err := objectFields(data, "Product", "catalog", "created_at", "id", "name", "product_family_id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived_at", "catalog", "created_at", "description", "fee_structure", "fee_type", "id", "name", "product_family_id")
+	v.ExtraFields = extraFields(fields, "archived_at", "catalog", "color", "created_at", "description", "fee_structure", "fee_type", "icon", "id", "name", "product_family_id")
 	return nil
 }
 

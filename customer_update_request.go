@@ -16,14 +16,21 @@ type CustomerUpdateRequest struct {
 	// public bodies). Required by XRechnung.
 	BuyerReference *string `json:"buyer_reference,omitempty"`
 
-	Currency Currency `json:"currency"`
+	// Omit to keep the stored value. Fixed once the customer has a live subscription, a
+	// finalized invoice or credits in it; never removed.
+	Currency *Currency `json:"currency,omitempty"`
 
 	// User-defined custom property values (full replace). Omit to leave unchanged.
 	CustomProperties json.RawMessage `json:"custom_properties,omitempty"`
 
 	CustomTaxes RequiredSlice[CustomTaxRate] `json:"custom_taxes"`
 
+	// `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
+	// Omit to keep the stored type — a full replace never silently reclassifies a customer.
 	CustomerType *CustomerType `json:"customer_type,omitempty"`
+
+	// BT-49 — where the buyer receives e-invoices. A full replace: omit it to clear it.
+	ElectronicAddress *ElectronicAddress `json:"electronic_address,omitempty"`
 
 	// Free-text legal exemption mention surfaced on exempt invoices.
 	ExemptionReason *string `json:"exemption_reason,omitempty"`
@@ -72,11 +79,11 @@ func (v *CustomerUpdateRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CustomerUpdateRequest", "currency", "custom_taxes", "invoicing_emails", "invoicing_entity_id")
+	fields, err := objectFields(data, "CustomerUpdateRequest", "custom_taxes", "invoicing_emails", "invoicing_entity_id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "currency", "custom_properties", "custom_taxes", "customer_type", "exemption_reason", "first_name", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "is_tax_exempt", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
+	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "currency", "custom_properties", "custom_taxes", "customer_type", "electronic_address", "exemption_reason", "first_name", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "is_tax_exempt", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
 	return nil
 }
 

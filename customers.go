@@ -22,7 +22,18 @@ type CustomersListOptions struct {
 
 	Search *string
 
+	// Flattened into the list's query, a value reads as text: parsed from it.
 	Archived *bool
+}
+
+// CustomersListEntitlementsOptions carries the optional query and header parameters of
+// [Customers.ListEntitlements]. Leave a field nil to omit it.
+type CustomersListEntitlementsOptions struct {
+	// At most one resource, as `resources[<key>]=<value>`
+	Resources map[string]string
+
+	// The `ETag` of a previous answer
+	IfNoneMatch *string
 }
 
 // Customers groups the customers operations of the Meteroid API.
@@ -34,9 +45,11 @@ type Customers struct {
 func (a *Customers) fetchList(ctx context.Context, options *CustomersListOptions, opts ...RequestOption) (*CustomerListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/customers", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.OrderBy != nil {
 		req.SetQueryParam("order_by", *options.OrderBy)
@@ -136,11 +149,13 @@ func (a *Customers) ListAutoPaging(ctx context.Context, options *CustomersListOp
 func (a *Customers) Create(ctx context.Context, customerCreateRequest CustomerCreateRequest, opts ...RequestOption) (*Customer, error) {
 	req := newRequest(http.MethodPost, "/api/v1/customers", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(customerCreateRequest)
 	var out Customer
@@ -159,10 +174,12 @@ func (a *Customers) Retrieve(ctx context.Context, idOrAlias string, opts ...Requ
 	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Customer
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -178,11 +195,13 @@ func (a *Customers) Replace(ctx context.Context, idOrAlias string, customerUpdat
 	req := newRequest(http.MethodPut, "/api/v1/customers/{id_or_alias}", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(customerUpdateRequest)
 	var out Customer
@@ -199,10 +218,12 @@ func (a *Customers) Archive(ctx context.Context, idOrAlias string, opts ...Reque
 	req := newRequest(http.MethodDelete, "/api/v1/customers/{id_or_alias}", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
@@ -216,11 +237,13 @@ func (a *Customers) Update(ctx context.Context, idOrAlias string, customerPatchR
 	req := newRequest(http.MethodPatch, "/api/v1/customers/{id_or_alias}", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(customerPatchRequest)
 	var out Customer
@@ -232,16 +255,29 @@ func (a *Customers) Update(ctx context.Context, idOrAlias string, customerPatchR
 
 // ListEntitlements sends GET /api/v1/customers/{id_or_alias}/entitlements.
 //
-// List customer entitlements
-func (a *Customers) ListEntitlements(ctx context.Context, idOrAlias string, opts ...RequestOption) (*EffectiveEntitlementListResponse, error) {
+// # List customer entitlements
+//
+// Every feature with a row in force, with its levels: the customer, and the resource named by
+// `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
+// back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
+// has no `used`, and the warning `usage_unavailable`.
+func (a *Customers) ListEntitlements(ctx context.Context, idOrAlias string, options *CustomersListEntitlementsOptions, opts ...RequestOption) (*EntitlementSnapshot, error) {
 	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/entitlements", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
-	var out EffectiveEntitlementListResponse
+	if options != nil && options.Resources != nil {
+		req.AddStructuredQueryParam("resources", options.Resources, queryDeepObject)
+	}
+	if options != nil && options.IfNoneMatch != nil {
+		req.SetHeader("If-None-Match", *options.IfNoneMatch)
+	}
+	var out EntitlementSnapshot
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -259,11 +295,13 @@ func (a *Customers) CreatePortalToken(ctx context.Context, idOrAlias string, cus
 	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/portal-token", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(customerPortalTokenRequest)
 	var out CustomerPortalTokenResponse
@@ -280,10 +318,12 @@ func (a *Customers) Unarchive(ctx context.Context, idOrAlias string, opts ...Req
 	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/unarchive", opts)
 	req.SetPathParam("id_or_alias", idOrAlias)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }

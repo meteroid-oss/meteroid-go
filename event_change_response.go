@@ -8,6 +8,9 @@ import (
 )
 
 // EventChangeResponse is the EventChangeResponse object of the Meteroid API.
+//
+// A change to an event, queued: metering applies it asynchronously, in order with the event's
+// other copies.
 type EventChangeResponse struct {
 	// RFC 3339 stamp of the queued change, with nanoseconds. Changes to the same event resolve by
 	// this stamp: the latest wins.

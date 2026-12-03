@@ -6,8 +6,9 @@ import "encoding/json"
 
 // MetricUsage is the MetricUsage object of the Meteroid API.
 type MetricUsage struct {
-	// Beta: what the metric's usage adds so far to the subscription's next invoice, per currency
-	// or credit unit; empty while it bills nothing, as during a free trial or once cancelled.
+	// Beta: what the metric's usage adds so far to the subscription's next invoice, before
+	// discounts and credits, per currency or credit unit; empty while it bills nothing, as during
+	// a free trial or once cancelled.
 	Costs []UsageCost `json:"costs,omitempty"`
 
 	GroupedUsage RequiredSlice[GroupedUsage] `json:"grouped_usage"`

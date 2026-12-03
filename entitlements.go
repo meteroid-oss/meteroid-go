@@ -19,9 +19,10 @@ func (a *Entitlements) Retrieve(ctx context.Context, entitlementID string, opts 
 	req := newRequest(http.MethodGet, "/api/v1/entitlements/{entitlement_id}", opts)
 	req.SetPathParam("entitlement_id", entitlementID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Entitlement
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -31,28 +32,35 @@ func (a *Entitlements) Retrieve(ctx context.Context, entitlementID string, opts 
 }
 
 // Delete an entitlement
+//
+// Revokes the row; its history stays readable.
 func (a *Entitlements) Delete(ctx context.Context, entitlementID string, opts ...RequestOption) error {
 	req := newRequest(http.MethodDelete, "/api/v1/entitlements/{entitlement_id}", opts)
 	req.SetPathParam("entitlement_id", entitlementID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.execute(ctx, req, nil)
 }
 
 // Update an entitlement
 //
-// The new value must match the feature's declared type.
+// Revokes the row and writes a successor under the same id, carrying the changes; the history
+// keeps both. The new value must match the feature's kind.
 func (a *Entitlements) Update(ctx context.Context, entitlementID string, updateEntitlementRequest UpdateEntitlementRequest, opts ...RequestOption) (*Entitlement, error) {
 	req := newRequest(http.MethodPatch, "/api/v1/entitlements/{entitlement_id}", opts)
 	req.SetPathParam("entitlement_id", entitlementID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(updateEntitlementRequest)
 	var out Entitlement

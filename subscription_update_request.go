@@ -22,11 +22,18 @@ type SubscriptionUpdateRequest struct {
 	// Payment terms in days (0 = due on issue)
 	NetTerms *Nullable[int32] `json:"net_terms,omitempty"`
 
+	// Payment methods configuration (Online, BankTransfer, or External)
 	PaymentMethodsConfig *Nullable[PaymentMethodsConfig] `json:"payment_methods_config,omitempty"`
 
 	// Purchase order number
 	PurchaseOrder *Nullable[string] `json:"purchase_order,omitempty"`
 
+	// Omit to leave the resource unchanged; `null` subscribes for the whole customer. Only
+	// before the subscription is active.
+	ResourceID *Nullable[string] `json:"resource_id,omitempty"`
+
+	// Deprecated, use `resource_id`: the resource as a filter, as on create; `null` for the
+	// whole customer. Only changed before the subscription is active.
 	UsageFilter *Nullable[UsageFilter] `json:"usage_filter,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -44,7 +51,7 @@ func (v *SubscriptionUpdateRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "auto_advance_invoices", "charge_automatically", "custom_properties", "invoice_memo", "net_terms", "payment_methods_config", "purchase_order", "usage_filter")
+	v.ExtraFields = extraFields(fields, "auto_advance_invoices", "charge_automatically", "custom_properties", "invoice_memo", "net_terms", "payment_methods_config", "purchase_order", "resource_id", "usage_filter")
 	return nil
 }
 

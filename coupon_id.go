@@ -3,4 +3,6 @@
 package meteroid
 
 // CouponID is the CouponId string of the Meteroid API.
+//
+// An id in its prefixed form, `cou_` and base62.
 type CouponID = string

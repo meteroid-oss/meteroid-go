@@ -3,4 +3,6 @@
 package meteroid
 
 // LicenseID is the LicenseId string of the Meteroid API.
+//
+// An id in its prefixed form, `lic_` and base62.
 type LicenseID = string

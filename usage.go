@@ -46,10 +46,12 @@ func (a *Usage) RetrieveSubscription(ctx context.Context, subscriptionID string,
 	req := newRequest(http.MethodGet, "/api/v1/usage/subscription/{subscription_id}", opts)
 	req.SetPathParam("subscription_id", subscriptionID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.StartDate != nil {
 		req.SetQueryParam("start_date", (*options.StartDate).String())
@@ -75,9 +77,11 @@ func (a *Usage) RetrieveSubscription(ctx context.Context, subscriptionID string,
 func (a *Usage) RetrieveSummary(ctx context.Context, startDate Date, endDate Date, options *UsageRetrieveSummaryOptions, opts ...RequestOption) (*UsageResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/usage/summary", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetQueryParam("start_date", startDate.String())
 	req.SetQueryParam("end_date", endDate.String())

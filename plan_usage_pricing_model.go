@@ -27,6 +27,14 @@ type PlanUsagePricingModel struct {
 	Package *PackagePlanPricing `json:"-"`
 	// Matrix is set when Type is PlanUsagePricingModelMatrix.
 	Matrix *MatrixPlanPricing `json:"-"`
+	// RateCard is set when Type is PlanUsagePricingModelRateCard.
+	RateCard *RateCardPlanPricing `json:"-"`
+	// DimensionRates is set when Type is PlanUsagePricingModelDimensionRates.
+	DimensionRates *DimensionRatesPlanPricing `json:"-"`
+	// Percentage is set when Type is PlanUsagePricingModelPercentage.
+	Percentage *PercentagePricing `json:"-"`
+	// Dynamic is set when Type is PlanUsagePricingModelDynamicValue.
+	Dynamic *PlanUsagePricingModelDynamic `json:"-"`
 
 	// raw keeps the payload of a variant this SDK version does not know about, so
 	// that decoding and re-encoding an unknown variant preserves every field and
@@ -41,11 +49,15 @@ type PlanUsagePricingModelType string
 
 // Discriminator values for PlanUsagePricingModel.
 const (
-	PlanUsagePricingModelPerUnit PlanUsagePricingModelType = "PER_UNIT"
-	PlanUsagePricingModelTiered  PlanUsagePricingModelType = "TIERED"
-	PlanUsagePricingModelVolume  PlanUsagePricingModelType = "VOLUME"
-	PlanUsagePricingModelPackage PlanUsagePricingModelType = "PACKAGE"
-	PlanUsagePricingModelMatrix  PlanUsagePricingModelType = "MATRIX"
+	PlanUsagePricingModelPerUnit        PlanUsagePricingModelType = "PER_UNIT"
+	PlanUsagePricingModelTiered         PlanUsagePricingModelType = "TIERED"
+	PlanUsagePricingModelVolume         PlanUsagePricingModelType = "VOLUME"
+	PlanUsagePricingModelPackage        PlanUsagePricingModelType = "PACKAGE"
+	PlanUsagePricingModelMatrix         PlanUsagePricingModelType = "MATRIX"
+	PlanUsagePricingModelRateCard       PlanUsagePricingModelType = "RATE_CARD"
+	PlanUsagePricingModelDimensionRates PlanUsagePricingModelType = "DIMENSION_RATES"
+	PlanUsagePricingModelPercentage     PlanUsagePricingModelType = "PERCENTAGE"
+	PlanUsagePricingModelDynamicValue   PlanUsagePricingModelType = "DYNAMIC"
 )
 
 // NewPlanUsagePricingModelPerUnit builds a PlanUsagePricingModel holding the PER_UNIT variant.
@@ -73,13 +85,33 @@ func NewPlanUsagePricingModelMatrix(value MatrixPlanPricing) PlanUsagePricingMod
 	return PlanUsagePricingModel{Type: PlanUsagePricingModelMatrix, Matrix: &value}
 }
 
+// NewPlanUsagePricingModelRateCard builds a PlanUsagePricingModel holding the RATE_CARD variant.
+func NewPlanUsagePricingModelRateCard(value RateCardPlanPricing) PlanUsagePricingModel {
+	return PlanUsagePricingModel{Type: PlanUsagePricingModelRateCard, RateCard: &value}
+}
+
+// NewPlanUsagePricingModelDimensionRates builds a PlanUsagePricingModel holding the DIMENSION_RATES variant.
+func NewPlanUsagePricingModelDimensionRates(value DimensionRatesPlanPricing) PlanUsagePricingModel {
+	return PlanUsagePricingModel{Type: PlanUsagePricingModelDimensionRates, DimensionRates: &value}
+}
+
+// NewPlanUsagePricingModelPercentage builds a PlanUsagePricingModel holding the PERCENTAGE variant.
+func NewPlanUsagePricingModelPercentage(value PercentagePricing) PlanUsagePricingModel {
+	return PlanUsagePricingModel{Type: PlanUsagePricingModelPercentage, Percentage: &value}
+}
+
+// NewPlanUsagePricingModelDynamic builds a PlanUsagePricingModel holding the DYNAMIC variant.
+func NewPlanUsagePricingModelDynamic(value PlanUsagePricingModelDynamic) PlanUsagePricingModel {
+	return PlanUsagePricingModel{Type: PlanUsagePricingModelDynamicValue, Dynamic: &value}
+}
+
 // IsKnown reports whether Type is one of the variants this SDK version
 // knows about, i.e. one of the PlanUsagePricingModel* constants. It is false for a
 // variant added to the API later, whose payload is then only available from
 // [PlanUsagePricingModel.Raw].
 func (u PlanUsagePricingModel) IsKnown() bool {
 	switch u.Type {
-	case PlanUsagePricingModelPerUnit, PlanUsagePricingModelTiered, PlanUsagePricingModelVolume, PlanUsagePricingModelPackage, PlanUsagePricingModelMatrix:
+	case PlanUsagePricingModelPerUnit, PlanUsagePricingModelTiered, PlanUsagePricingModelVolume, PlanUsagePricingModelPackage, PlanUsagePricingModelMatrix, PlanUsagePricingModelRateCard, PlanUsagePricingModelDimensionRates, PlanUsagePricingModelPercentage, PlanUsagePricingModelDynamicValue:
 		return true
 	}
 	return false
@@ -102,27 +134,47 @@ func (u PlanUsagePricingModel) MarshalJSON() ([]byte, error) {
 		if u.PerUnit == nil {
 			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.PerUnit)
+		return marshalUnionVariant("type", "PER_UNIT", u.PerUnit)
 	case PlanUsagePricingModelTiered:
 		if u.Tiered == nil {
 			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Tiered)
+		return marshalUnionVariant("type", "TIERED", u.Tiered)
 	case PlanUsagePricingModelVolume:
 		if u.Volume == nil {
 			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Volume)
+		return marshalUnionVariant("type", "VOLUME", u.Volume)
 	case PlanUsagePricingModelPackage:
 		if u.Package == nil {
 			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Package)
+		return marshalUnionVariant("type", "PACKAGE", u.Package)
 	case PlanUsagePricingModelMatrix:
 		if u.Matrix == nil {
 			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Matrix)
+		return marshalUnionVariant("type", "MATRIX", u.Matrix)
+	case PlanUsagePricingModelRateCard:
+		if u.RateCard == nil {
+			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "RATE_CARD", u.RateCard)
+	case PlanUsagePricingModelDimensionRates:
+		if u.DimensionRates == nil {
+			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "DIMENSION_RATES", u.DimensionRates)
+	case PlanUsagePricingModelPercentage:
+		if u.Percentage == nil {
+			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "PERCENTAGE", u.Percentage)
+	case PlanUsagePricingModelDynamicValue:
+		if u.Dynamic == nil {
+			return nil, &UnionError{Union: "PlanUsagePricingModel", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "DYNAMIC", u.Dynamic)
 	}
 
 	if len(u.raw) > 0 {
@@ -165,6 +217,18 @@ func (u *PlanUsagePricingModel) UnmarshalJSON(data []byte) error {
 	case PlanUsagePricingModelMatrix:
 		u.Matrix = new(MatrixPlanPricing)
 		return json.Unmarshal(data, u.Matrix)
+	case PlanUsagePricingModelRateCard:
+		u.RateCard = new(RateCardPlanPricing)
+		return json.Unmarshal(data, u.RateCard)
+	case PlanUsagePricingModelDimensionRates:
+		u.DimensionRates = new(DimensionRatesPlanPricing)
+		return json.Unmarshal(data, u.DimensionRates)
+	case PlanUsagePricingModelPercentage:
+		u.Percentage = new(PercentagePricing)
+		return json.Unmarshal(data, u.Percentage)
+	case PlanUsagePricingModelDynamicValue:
+		u.Dynamic = new(PlanUsagePricingModelDynamic)
+		return json.Unmarshal(data, u.Dynamic)
 	default:
 		u.raw = append(json.RawMessage(nil), data...)
 		return nil

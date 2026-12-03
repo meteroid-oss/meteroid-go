@@ -20,10 +20,10 @@ type CreditExhaustedRule struct {
 	// CreditExhaustedRule* constants.
 	Type CreditExhaustedRuleType `json:"type"`
 
-	// Invoice is set when Type is CreditExhaustedRuleInvoice.
-	Invoice *CreditExhaustedRuleInvoiceVariant `json:"-"`
-	// Pause is set when Type is CreditExhaustedRulePause.
-	Pause *CreditExhaustedRulePauseVariant `json:"-"`
+	// Invoice is set when Type is CreditExhaustedRuleInvoiceValue.
+	Invoice *CreditExhaustedRuleInvoice `json:"-"`
+	// Pause is set when Type is CreditExhaustedRulePauseValue.
+	Pause *CreditExhaustedRulePause `json:"-"`
 	// InvoiceUpTo is set when Type is CreditExhaustedRuleInvoiceUpTo.
 	InvoiceUpTo *CreditCaps `json:"-"`
 
@@ -40,19 +40,19 @@ type CreditExhaustedRuleType string
 
 // Discriminator values for CreditExhaustedRule.
 const (
-	CreditExhaustedRuleInvoice     CreditExhaustedRuleType = "invoice"
-	CreditExhaustedRulePause       CreditExhaustedRuleType = "pause"
-	CreditExhaustedRuleInvoiceUpTo CreditExhaustedRuleType = "invoice_up_to"
+	CreditExhaustedRuleInvoiceValue CreditExhaustedRuleType = "invoice"
+	CreditExhaustedRulePauseValue   CreditExhaustedRuleType = "pause"
+	CreditExhaustedRuleInvoiceUpTo  CreditExhaustedRuleType = "invoice_up_to"
 )
 
 // NewCreditExhaustedRuleInvoice builds a CreditExhaustedRule holding the invoice variant.
-func NewCreditExhaustedRuleInvoice(value CreditExhaustedRuleInvoiceVariant) CreditExhaustedRule {
-	return CreditExhaustedRule{Type: CreditExhaustedRuleInvoice, Invoice: &value}
+func NewCreditExhaustedRuleInvoice(value CreditExhaustedRuleInvoice) CreditExhaustedRule {
+	return CreditExhaustedRule{Type: CreditExhaustedRuleInvoiceValue, Invoice: &value}
 }
 
 // NewCreditExhaustedRulePause builds a CreditExhaustedRule holding the pause variant.
-func NewCreditExhaustedRulePause(value CreditExhaustedRulePauseVariant) CreditExhaustedRule {
-	return CreditExhaustedRule{Type: CreditExhaustedRulePause, Pause: &value}
+func NewCreditExhaustedRulePause(value CreditExhaustedRulePause) CreditExhaustedRule {
+	return CreditExhaustedRule{Type: CreditExhaustedRulePauseValue, Pause: &value}
 }
 
 // NewCreditExhaustedRuleInvoiceUpTo builds a CreditExhaustedRule holding the invoice_up_to variant.
@@ -66,7 +66,7 @@ func NewCreditExhaustedRuleInvoiceUpTo(value CreditCaps) CreditExhaustedRule {
 // [CreditExhaustedRule.Raw].
 func (u CreditExhaustedRule) IsKnown() bool {
 	switch u.Type {
-	case CreditExhaustedRuleInvoice, CreditExhaustedRulePause, CreditExhaustedRuleInvoiceUpTo:
+	case CreditExhaustedRuleInvoiceValue, CreditExhaustedRulePauseValue, CreditExhaustedRuleInvoiceUpTo:
 		return true
 	}
 	return false
@@ -85,21 +85,21 @@ func (u CreditExhaustedRule) Raw() json.RawMessage {
 // MarshalJSON implements json.Marshaler.
 func (u CreditExhaustedRule) MarshalJSON() ([]byte, error) {
 	switch u.Type {
-	case CreditExhaustedRuleInvoice:
+	case CreditExhaustedRuleInvoiceValue:
 		if u.Invoice == nil {
 			return nil, &UnionError{Union: "CreditExhaustedRule", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Invoice)
-	case CreditExhaustedRulePause:
+		return marshalUnionVariant("type", "invoice", u.Invoice)
+	case CreditExhaustedRulePauseValue:
 		if u.Pause == nil {
 			return nil, &UnionError{Union: "CreditExhaustedRule", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Pause)
+		return marshalUnionVariant("type", "pause", u.Pause)
 	case CreditExhaustedRuleInvoiceUpTo:
 		if u.InvoiceUpTo == nil {
 			return nil, &UnionError{Union: "CreditExhaustedRule", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.InvoiceUpTo)
+		return marshalUnionVariant("type", "invoice_up_to", u.InvoiceUpTo)
 	}
 
 	if len(u.raw) > 0 {
@@ -127,11 +127,11 @@ func (u *CreditExhaustedRule) UnmarshalJSON(data []byte) error {
 
 	*u = CreditExhaustedRule{Type: tag.Type}
 	switch tag.Type {
-	case CreditExhaustedRuleInvoice:
-		u.Invoice = new(CreditExhaustedRuleInvoiceVariant)
+	case CreditExhaustedRuleInvoiceValue:
+		u.Invoice = new(CreditExhaustedRuleInvoice)
 		return json.Unmarshal(data, u.Invoice)
-	case CreditExhaustedRulePause:
-		u.Pause = new(CreditExhaustedRulePauseVariant)
+	case CreditExhaustedRulePauseValue:
+		u.Pause = new(CreditExhaustedRulePause)
 		return json.Unmarshal(data, u.Pause)
 	case CreditExhaustedRuleInvoiceUpTo:
 		u.InvoiceUpTo = new(CreditCaps)

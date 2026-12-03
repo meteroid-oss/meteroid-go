@@ -3,4 +3,6 @@
 package meteroid
 
 // ConnectedAccountID is the ConnectedAccountId string of the Meteroid API.
+//
+// An id in its prefixed form, `cacc_` and base62.
 type ConnectedAccountID = string

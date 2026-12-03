@@ -3,4 +3,6 @@
 package meteroid
 
 // CustomerPaymentMethodID is the CustomerPaymentMethodId string of the Meteroid API.
+//
+// An id in its prefixed form, `pm_` and base62.
 type CustomerPaymentMethodID = string

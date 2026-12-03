@@ -25,10 +25,10 @@ type TopUpResponse struct {
 	Currency Currency `json:"currency"`
 
 	// The invoice documenting the purchase.
-	InvoiceID *string `json:"invoice_id,omitempty"`
+	InvoiceID *string `json:"invoice_id"`
 
 	// The charge made on the payment method; absent until a charge is made.
-	PaymentTransactionID *string `json:"payment_transaction_id,omitempty"`
+	PaymentTransactionID *string `json:"payment_transaction_id"`
 
 	// SUCCEEDED once paid; otherwise what the payment is waiting for.
 	Status TopUpStatus `json:"status"`

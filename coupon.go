@@ -27,6 +27,11 @@ type Coupon struct {
 
 	Discount CouponDiscount `json:"discount"`
 
+	// Applies to billing periods starting within this many months of the first paid period: one
+	// whose service period (not invoice date) starts before that start plus these months. A free
+	// trial counts none; redemptions keep theirs. Neither this nor `recurring_value`: forever.
+	DurationMonths *int32 `json:"duration_months,omitempty"`
+
 	// RFC 3339 timestamp.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
@@ -34,6 +39,7 @@ type Coupon struct {
 
 	PlanIDs RequiredSlice[PlanID] `json:"plan_ids"`
 
+	// Invoices it discounts on a subscription, for coupons made before `duration_months`.
 	RecurringValue *int32 `json:"recurring_value,omitempty"`
 
 	RedemptionCount int32 `json:"redemption_count"`
@@ -57,7 +63,7 @@ func (v *Coupon) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived_at", "code", "created_at", "description", "disabled", "discount", "expires_at", "id", "plan_ids", "recurring_value", "redemption_count", "redemption_limit", "reusable")
+	v.ExtraFields = extraFields(fields, "archived_at", "code", "created_at", "description", "disabled", "discount", "duration_months", "expires_at", "id", "plan_ids", "recurring_value", "redemption_count", "redemption_limit", "reusable")
 	return nil
 }
 

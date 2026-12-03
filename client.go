@@ -61,11 +61,6 @@ func (c *Client) BatchJobs() *BatchJobs {
 	return &BatchJobs{client: c}
 }
 
-// Budgets returns the budgets API.
-func (c *Client) Budgets() *Budgets {
-	return &Budgets{client: c}
-}
-
 // CheckoutSessions returns the checkout sessions API.
 func (c *Client) CheckoutSessions() *CheckoutSessions {
 	return &CheckoutSessions{client: c}

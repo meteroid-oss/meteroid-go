@@ -10,14 +10,22 @@ type ErrorCode string
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	ErrorCodeBadRequest          ErrorCode = "BAD_REQUEST"
-	ErrorCodeNotFound            ErrorCode = "NOT_FOUND"
-	ErrorCodeConflict            ErrorCode = "CONFLICT"
-	ErrorCodeForbidden           ErrorCode = "FORBIDDEN"
-	ErrorCodeUnauthorized        ErrorCode = "UNAUTHORIZED"
-	ErrorCodeTokenExpired        ErrorCode = "TOKEN_EXPIRED"
-	ErrorCodeTooManyRequests     ErrorCode = "TOO_MANY_REQUESTS"
-	ErrorCodeInternalServerError ErrorCode = "INTERNAL_SERVER_ERROR"
+	ErrorCodeBadRequest                   ErrorCode = "BAD_REQUEST"
+	ErrorCodeNotFound                     ErrorCode = "NOT_FOUND"
+	ErrorCodeConflict                     ErrorCode = "CONFLICT"
+	ErrorCodeForbidden                    ErrorCode = "FORBIDDEN"
+	ErrorCodeUnauthorized                 ErrorCode = "UNAUTHORIZED"
+	ErrorCodeTokenExpired                 ErrorCode = "TOKEN_EXPIRED"
+	ErrorCodeTooManyRequests              ErrorCode = "TOO_MANY_REQUESTS"
+	ErrorCodeInternalServerError          ErrorCode = "INTERNAL_SERVER_ERROR"
+	ErrorCodeResourceRequired             ErrorCode = "RESOURCE_REQUIRED"
+	ErrorCodeNotSubscribed                ErrorCode = "NOT_SUBSCRIBED"
+	ErrorCodeResourceTypeArchived         ErrorCode = "RESOURCE_TYPE_ARCHIVED"
+	ErrorCodeResourceLimitReached         ErrorCode = "RESOURCE_LIMIT_REACHED"
+	ErrorCodeResourceHierarchyUnsupported ErrorCode = "RESOURCE_HIERARCHY_UNSUPPORTED"
+	ErrorCodeIdempotencyKeyReused         ErrorCode = "IDEMPOTENCY_KEY_REUSED"
+	ErrorCodeStaleSet                     ErrorCode = "STALE_SET"
+	ErrorCodeResourceKeyClash             ErrorCode = "RESOURCE_KEY_CLASH"
 )
 
 // AllErrorCodeValues lists every ErrorCode value known to this SDK version.
@@ -30,6 +38,14 @@ var AllErrorCodeValues = []ErrorCode{
 	ErrorCodeTokenExpired,
 	ErrorCodeTooManyRequests,
 	ErrorCodeInternalServerError,
+	ErrorCodeResourceRequired,
+	ErrorCodeNotSubscribed,
+	ErrorCodeResourceTypeArchived,
+	ErrorCodeResourceLimitReached,
+	ErrorCodeResourceHierarchyUnsupported,
+	ErrorCodeIdempotencyKeyReused,
+	ErrorCodeStaleSet,
+	ErrorCodeResourceKeyClash,
 }
 
 // String returns the wire representation of the value.

@@ -118,37 +118,37 @@ func (u SubscriptionFee) MarshalJSON() ([]byte, error) {
 		if u.Rate == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Rate)
+		return marshalUnionVariant("type", "RATE", u.Rate)
 	case SubscriptionFeeOneTime:
 		if u.OneTime == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.OneTime)
+		return marshalUnionVariant("type", "ONE_TIME", u.OneTime)
 	case SubscriptionFeeRecurring:
 		if u.Recurring == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Recurring)
+		return marshalUnionVariant("type", "RECURRING", u.Recurring)
 	case SubscriptionFeeCapacity:
 		if u.Capacity == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Capacity)
+		return marshalUnionVariant("type", "CAPACITY", u.Capacity)
 	case SubscriptionFeeSlot:
 		if u.Slot == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Slot)
+		return marshalUnionVariant("type", "SLOT", u.Slot)
 	case SubscriptionFeeUsage:
 		if u.Usage == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Usage)
+		return marshalUnionVariant("type", "USAGE", u.Usage)
 	case SubscriptionFeeCredit:
 		if u.Credit == nil {
 			return nil, &UnionError{Union: "SubscriptionFee", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Credit)
+		return marshalUnionVariant("type", "CREDIT", u.Credit)
 	}
 
 	if len(u.raw) > 0 {

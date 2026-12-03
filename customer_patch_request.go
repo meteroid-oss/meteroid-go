@@ -26,6 +26,10 @@ type CustomerPatchRequest struct {
 
 	CustomerType *Nullable[CustomerType] `json:"customer_type,omitempty"`
 
+	// BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty
+	// `scheme` and `value` clear it.
+	ElectronicAddress *Nullable[ElectronicAddress] `json:"electronic_address,omitempty"`
+
 	// Free-text legal exemption mention surfaced on exempt invoices.
 	ExemptionReason *Nullable[string] `json:"exemption_reason,omitempty"`
 
@@ -75,7 +79,7 @@ func (v *CustomerPatchRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "currency", "custom_properties", "custom_taxes", "customer_type", "exemption_reason", "first_name", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "is_tax_exempt", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
+	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "currency", "custom_properties", "custom_taxes", "customer_type", "electronic_address", "exemption_reason", "first_name", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "is_tax_exempt", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
 	return nil
 }
 

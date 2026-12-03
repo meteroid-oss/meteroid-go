@@ -24,9 +24,11 @@ type CheckoutSessions struct {
 func (a *CheckoutSessions) List(ctx context.Context, options *CheckoutSessionsListOptions, opts ...RequestOption) (*ListCheckoutSessionsResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/checkout-sessions", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.CustomerID != nil {
 		req.SetQueryParam("customer_id", formatValue(*options.CustomerID))
@@ -45,10 +47,12 @@ func (a *CheckoutSessions) List(ctx context.Context, options *CheckoutSessionsLi
 func (a *CheckoutSessions) Create(ctx context.Context, createCheckoutSessionRequest CreateCheckoutSessionRequest, opts ...RequestOption) (*CreateCheckoutSessionResponse, error) {
 	req := newRequest(http.MethodPost, "/api/v1/checkout-sessions", opts)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(createCheckoutSessionRequest)
 	var out CreateCheckoutSessionResponse
@@ -65,10 +69,12 @@ func (a *CheckoutSessions) Retrieve(ctx context.Context, id string, opts ...Requ
 	req := newRequest(http.MethodGet, "/api/v1/checkout-sessions/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out GetCheckoutSessionResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -82,11 +88,13 @@ func (a *CheckoutSessions) Cancel(ctx context.Context, id string, opts ...Reques
 	req := newRequest(http.MethodPost, "/api/v1/checkout-sessions/{id}/cancel", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out CancelCheckoutSessionResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {

@@ -8,6 +8,7 @@ import "encoding/json"
 type CustomTaxRate struct {
 	Name string `json:"name"`
 
+	// A decimal string; a JSON number is read too.
 	Rate string `json:"rate"`
 
 	TaxCode string `json:"tax_code"`

@@ -15,37 +15,37 @@ func TestPlans_ListPlanVersionEntitlements(t *testing.T) {
 }
 
 func TestPlans_CreatePlanVersionEntitlement(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_39","id":"entitlement_id_2","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":false}}]}`)
-	call(t, client.Plans().CreatePlanVersionEntitlement, "plan_version_id", decode[meteroid.CreateEntitlementsRequest](t, `{"entitlements":[{"feature_id":"feature_id_9","value":{"type":"BOOLEAN","enabled":false}}]}`))
+	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"RAISE_TO","feature_id":"feature_id_67","id":"entitlement_id_0","level":"FEATURE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}]}`)
+	call(t, client.Plans().CreatePlanVersionEntitlement, "plan_version_id", decode[meteroid.CreateEntitlementsRequest](t, `{"entitlements":[{"feature_id":"feature_id_2","value":{"type":"BOOLEAN","enabled":true}}]}`))
 	expect(t, requests, "POST /api/v1/plan-versions/plan_version_id/entitlements")
 }
 
 func TestPlans_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"available_parameters":{},"created_at":"2024-03-15T10:30:45.123+02:00","currency":"TMT","id":"plan_id_25","name":"sample","net_terms":-2147483648,"plan_type":"STANDARD","price_components":[{"id":"price_component_id_2","name":"sample"}],"product_family":{"id":"product_family_id_19","name":"sample"},"status":"ARCHIVED","tax_inclusive":false,"version":-2147483648,"version_id":"plan_version_id_67"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"available_parameters":{},"created_at":"2024-03-15T10:30:45.123+02:00","currency":"TMT","id":"plan_id_25","name":"sample","net_terms":-2147483648,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_69","name":"sample"}],"product_family":{"id":"product_family_id_34","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":-123456789,"version_id":"plan_version_id_96"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
 	call(t, client.Plans().List, nil)
 	expect(t, requests, "GET /api/v1/plans")
 }
 
 func TestPlans_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"STANDARD","price_components":[{"id":"price_component_id_40","name":"sample"}],"product_family":{"id":"product_family_id_5","name":"sample"},"status":"INACTIVE","tax_inclusive":true,"version":-2147483648,"version_id":"plan_version_id_81"}`)
-	call(t, client.Plans().Create, decode[meteroid.CreatePlanRequest](t, `{"components":[{"fee":{"type":"RATE","rates":[{"price":"-0.000123","term":"ANNUAL"}]},"name":"sample"}],"currency":"sample","name":"sample","plan_type":"CUSTOM","product_family_id":"product_family_id_90","status":"INACTIVE"}`))
+	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}`)
+	call(t, client.Plans().Create, decode[meteroid.CreatePlanRequest](t, `{"components":[{"fee":{"type":"RATE","rates":[{"price":"-0.000123","term":"ANNUAL"}]},"name":"sample"}],"currency":"sample","name":"sample","plan_type":"CUSTOM","product_family_id":"product_family_id_90","status":"ARCHIVED"}`))
 	expect(t, requests, "POST /api/v1/plans")
 }
 
 func TestPlans_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"STANDARD","price_components":[{"id":"price_component_id_40","name":"sample"}],"product_family":{"id":"product_family_id_5","name":"sample"},"status":"INACTIVE","tax_inclusive":true,"version":-2147483648,"version_id":"plan_version_id_81"}`)
+	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}`)
 	call(t, client.Plans().Retrieve, "plan_id", nil)
 	expect(t, requests, "GET /api/v1/plans/plan_id")
 }
 
 func TestPlans_Replace(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"STANDARD","price_components":[{"id":"price_component_id_40","name":"sample"}],"product_family":{"id":"product_family_id_5","name":"sample"},"status":"INACTIVE","tax_inclusive":true,"version":-2147483648,"version_id":"plan_version_id_81"}`)
+	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}`)
 	call(t, client.Plans().Replace, "plan_id", decode[meteroid.ReplacePlanRequest](t, `{"components":[{"fee":{"type":"RATE","rates":[{"price":"-0.000123","term":"ANNUAL"}]},"name":"sample"}],"currency":"sample","name":"sample"}`))
 	expect(t, requests, "PUT /api/v1/plans/plan_id")
 }
 
 func TestPlans_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"STANDARD","price_components":[{"id":"price_component_id_40","name":"sample"}],"product_family":{"id":"product_family_id_5","name":"sample"},"status":"INACTIVE","tax_inclusive":true,"version":-2147483648,"version_id":"plan_version_id_81"}`)
+	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}`)
 	call(t, client.Plans().Update, "plan_id", decode[meteroid.PatchPlanRequest](t, `{}`))
 	expect(t, requests, "PATCH /api/v1/plans/plan_id")
 }
@@ -57,7 +57,7 @@ func TestPlans_Archive(t *testing.T) {
 }
 
 func TestPlans_Publish(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"STANDARD","price_components":[{"id":"price_component_id_40","name":"sample"}],"product_family":{"id":"product_family_id_5","name":"sample"},"status":"INACTIVE","tax_inclusive":true,"version":-2147483648,"version_id":"plan_version_id_81"}`)
+	client, requests := mock(200, "application/json", `{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}`)
 	call(t, client.Plans().Publish, "plan_id")
 	expect(t, requests, "POST /api/v1/plans/plan_id/publish")
 }

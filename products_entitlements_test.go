@@ -15,7 +15,7 @@ func TestProductsEntitlements_List(t *testing.T) {
 }
 
 func TestProductsEntitlements_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_39","id":"entitlement_id_2","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":false}}]}`)
-	call(t, client.Products().Entitlements().Create, "product_id", decode[meteroid.CreateEntitlementsRequest](t, `{"entitlements":[{"feature_id":"feature_id_9","value":{"type":"BOOLEAN","enabled":false}}]}`))
+	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"RAISE_TO","feature_id":"feature_id_67","id":"entitlement_id_0","level":"FEATURE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}]}`)
+	call(t, client.Products().Entitlements().Create, "product_id", decode[meteroid.CreateEntitlementsRequest](t, `{"entitlements":[{"feature_id":"feature_id_2","value":{"type":"BOOLEAN","enabled":true}}]}`))
 	expect(t, requests, "POST /api/v1/products/product_id/entitlements")
 }

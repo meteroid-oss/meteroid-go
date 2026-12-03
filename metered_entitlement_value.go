@@ -5,34 +5,44 @@ package meteroid
 import "encoding/json"
 
 // MeteredEntitlementValue is the MeteredEntitlementValue object of the Meteroid API.
+//
+// A limit: no `limit` is unlimited, `enabled: false` is off. Resets, behavior at the limit and
+// thresholds are the feature's `policy` or a Set to row's `policy_override`. The deprecated terms
+// are read on writes: a Set to row takes them as its override, others refuse them unless equal.
 type MeteredEntitlementValue struct {
-	// Per-entitlement kill switch. `false` means disabled.
 	Enabled *bool `json:"enabled,omitempty"`
 
-	// `BLOCK` only: usage allowed beyond the limit before it is refused, in percent of the
-	// limit (1 to 1000).
+	// Deprecated: the policy's `grace_pct`.
+	//
+	// Deprecated: this field is deprecated in the Meteroid API.
 	GracePct *int32 `json:"grace_pct,omitempty"`
 
-	// Event property the limit applies to separately, one limit per value (e.g. `user_id`).
+	// Deprecated: no longer supported, a limit applies per resource instead (`level`). Only
+	// `null` is accepted.
+	//
+	// Deprecated: this field is deprecated in the Meteroid API.
 	GroupBy *string `json:"group_by,omitempty"`
 
-	// Cap on usage. Null means unlimited.
 	Limit *string `json:"limit,omitempty"`
 
+	// Deprecated: the policy's `at_limit` (`ALLOW` is `ALLOW_AND_BILL`, `BLOCK` is `DENY`).
 	OverageBehavior *EntitlementOverageBehavior `json:"overage_behavior,omitempty"`
 
+	// Deprecated: the policy's `resets` and `period`. Write-only, like the terms below: one
+	// omitted keeps the policy in effect; `null` sets the others to their default.
 	ResetPeriod *ResetPeriod `json:"reset_period,omitempty"`
 
-	// Percents of the limit (1 to 100, at most 10) at which an alert is sent, once per period:
-	// `entitlement.usage_threshold_reached`, or `entitlement.limit_reached` at 100. Requires a
-	// limit and a window that is not sliding.
+	// Deprecated: the policy's `thresholds`.
+	//
+	// Deprecated: this field is deprecated in the Meteroid API.
 	Thresholds []int32 `json:"thresholds,omitempty"`
 
 	// Encodes as "METERED" when left empty.
 	Type string `json:"type"`
 
-	// Deprecated: use `thresholds`. A single alert threshold, read only when `thresholds` is
-	// omitted; returned as the lowest of `thresholds`.
+	// Deprecated: a single threshold, read only when `thresholds` is omitted or empty.
+	//
+	// Deprecated: this field is deprecated in the Meteroid API.
 	WarningThresholdPct *int32 `json:"warning_threshold_pct,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

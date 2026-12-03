@@ -24,6 +24,8 @@ type AutoTopUpConsentChangedEvent struct {
 	// RFC 3339 timestamp.
 	ConsentAttestedAt *time.Time `json:"consent_attested_at,omitempty"`
 
+	// Terms set by you rather than confirmed by the customer: who attested that the customer
+	// agreed to automatic charges on them.
 	ConsentAttestedBy *Actor `json:"consent_attested_by,omitempty"`
 
 	// The wallet's currency (ISO 4217) or credit unit code.

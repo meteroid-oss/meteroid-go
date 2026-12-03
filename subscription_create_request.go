@@ -38,6 +38,11 @@ type SubscriptionCreateRequest struct {
 
 	NetTerms *int32 `json:"net_terms,omitempty"`
 
+	// The plan option bought, by its alias (e.g. `annual`, as the plan names it) or id; one sold
+	// in the customer's currency. Omitted: the plan's default option sold in that currency, or
+	// the option whose prices bill on the `billing_period`s given in `price_components`.
+	Option *string `json:"option,omitempty"`
+
 	// Payment methods configuration. If not specified, inherits from the invoicing entity.
 	PaymentMethodsConfig *PaymentMethodsConfig `json:"payment_methods_config,omitempty"`
 
@@ -47,6 +52,9 @@ type SubscriptionCreateRequest struct {
 
 	PurchaseOrder *string `json:"purchase_order,omitempty"`
 
+	// A stored resource of the customer to subscribe for. Omit for the whole customer.
+	ResourceID *ResourceID `json:"resource_id,omitempty"`
+
 	// Migration mode: when true with a past start_date, skip creating invoices for past cycles.
 	// The subscription will be set to the current billing period with correct cycle_index.
 	SkipPastInvoices *bool `json:"skip_past_invoices,omitempty"`
@@ -55,8 +63,9 @@ type SubscriptionCreateRequest struct {
 
 	TrialDays *int32 `json:"trial_days,omitempty"`
 
-	// Bill only the customer's events whose property has this value. Omit to bill the events
-	// no usage filter of the customer's other subscriptions matches.
+	// Deprecated, use `resource_id`: the customer's resource of the type keyed by `property`
+	// alone, with `value` as its key value, created when missing. Refused (400) when a usage
+	// metric the plan prices is not attributed to that type.
 	UsageFilter *UsageFilter `json:"usage_filter,omitempty"`
 
 	Version *int32 `json:"version,omitempty"`
@@ -76,7 +85,7 @@ func (v *SubscriptionCreateRequest) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "activation_condition", "add_ons", "auto_advance_invoices", "backdate_invoices", "billing_day_anchor", "charge_automatically", "coupon_codes", "custom_properties", "customer_id_or_alias", "end_date", "invoice_memo", "net_terms", "payment_methods_config", "plan_id", "price_components", "purchase_order", "skip_past_invoices", "start_date", "trial_days", "usage_filter", "version")
+	v.ExtraFields = extraFields(fields, "activation_condition", "add_ons", "auto_advance_invoices", "backdate_invoices", "billing_day_anchor", "charge_automatically", "coupon_codes", "custom_properties", "customer_id_or_alias", "end_date", "invoice_memo", "net_terms", "option", "payment_methods_config", "plan_id", "price_components", "purchase_order", "resource_id", "skip_past_invoices", "start_date", "trial_days", "usage_filter", "version")
 	return nil
 }
 

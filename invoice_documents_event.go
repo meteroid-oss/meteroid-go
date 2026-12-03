@@ -20,6 +20,7 @@ type InvoiceDocumentsEvent struct {
 	// The profile the document was checked against, e.g. "EN 16931".
 	EinvoicingProfile *string `json:"einvoicing_profile,omitempty"`
 
+	// Absent when the invoicing entity had not opted in.
 	EinvoicingStatus *EInvoicingStatus `json:"einvoicing_status,omitempty"`
 
 	InvoiceID InvoiceID `json:"invoice_id"`

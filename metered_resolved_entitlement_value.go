@@ -18,6 +18,7 @@ type MeteredResolvedEntitlementValue struct {
 
 	MetricID BillableMetricID `json:"metric_id"`
 
+	// What happens at the limit.
 	OverageBehavior *EntitlementOverageBehavior `json:"overage_behavior,omitempty"`
 
 	ResetPeriod ResetPeriod `json:"reset_period"`

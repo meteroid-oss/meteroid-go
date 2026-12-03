@@ -46,9 +46,11 @@ func (a *Invoices) Payments() *InvoicesPayments {
 func (a *Invoices) fetchList(ctx context.Context, options *InvoicesListOptions, opts ...RequestOption) (*InvoiceListResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/invoices", opts)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	if options != nil && options.CustomerID != nil {
 		req.SetQueryParam("customer_id", *options.CustomerID)
@@ -161,10 +163,12 @@ func (a *Invoices) Retrieve(ctx context.Context, invoiceID string, opts ...Reque
 	req := newRequest(http.MethodGet, "/api/v1/invoices/{invoice_id}", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -185,11 +189,13 @@ func (a *Invoices) UpdateCustomProperties(ctx context.Context, invoiceID string,
 	req := newRequest(http.MethodPatch, "/api/v1/invoices/{invoice_id}/custom-properties", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetJSONBody(invoiceCustomPropertiesRequest)
 	var out Invoice
@@ -202,14 +208,19 @@ func (a *Invoices) UpdateCustomProperties(ctx context.Context, invoiceID string,
 // Download invoice PDF
 //
 // Download the PDF document for an invoice.
-func (a *Invoices) Download(ctx context.Context, invoiceID string, opts ...RequestOption) ([]byte, error) {
+//
+// It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
+// and close it.
+func (a *Invoices) Download(ctx context.Context, invoiceID string, opts ...RequestOption) (*BinaryResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/invoices/{invoice_id}/download", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.executeBinary(ctx, req)
 }
@@ -224,13 +235,15 @@ func (a *Invoices) MarkPaid(ctx context.Context, invoiceID string, idempotencyKe
 	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/mark-paid", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
 	req.SetJSONBody(recordInvoicePaymentRequest)
@@ -250,13 +263,15 @@ func (a *Invoices) MarkUncollectible(ctx context.Context, invoiceID string, idem
 	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/mark-uncollectible", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"403": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"409": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"403":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"409":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
 	return a.client.execute(ctx, req, nil)
@@ -272,11 +287,13 @@ func (a *Invoices) Refresh(ctx context.Context, invoiceID string, opts ...Reques
 	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/refresh", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"400": errorSchema[RestErrorResponse],
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"400":     errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -291,14 +308,19 @@ func (a *Invoices) Refresh(ctx context.Context, invoiceID string, opts ...Reques
 //
 // Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
 // Factur-X the same XML is also embedded in the PDF.
-func (a *Invoices) DownloadXML(ctx context.Context, invoiceID string, opts ...RequestOption) ([]byte, error) {
+//
+// It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
+// and close it.
+func (a *Invoices) DownloadXML(ctx context.Context, invoiceID string, opts ...RequestOption) (*BinaryResponse, error) {
 	req := newRequest(http.MethodGet, "/api/v1/invoices/{invoice_id}/xml", opts)
 	req.SetPathParam("invoice_id", invoiceID)
 	req.errors = errorSchemas{
-		"401": errorSchema[RestErrorResponse],
-		"404": errorSchema[RestErrorResponse],
-		"429": errorSchema[RestErrorResponse],
-		"500": errorSchema[RestErrorResponse],
+		"401":     errorSchema[RestErrorResponse],
+		"404":     errorSchema[RestErrorResponse],
+		"429":     errorSchema[RestErrorResponse],
+		"500":     errorSchema[RestErrorResponse],
+		"503":     errorSchema[RestErrorResponse],
+		"default": errorSchema[RestErrorResponse],
 	}
 	return a.client.executeBinary(ctx, req)
 }

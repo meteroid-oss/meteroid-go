@@ -6,6 +6,8 @@ import "encoding/json"
 
 // EffectiveEntitlementValue is a tagged union discriminated by the type field.
 //
+// SDKs that predate a variant read it as an unknown value rather than failing the response.
+//
 // When [EffectiveEntitlementValue.IsKnown] reports true, exactly one variant pointer is
 // set, matching Type. A variant added to the API after this SDK
 // version was released still decodes without error, but with every variant
@@ -23,6 +25,12 @@ type EffectiveEntitlementValue struct {
 	Metered *MeteredEffectiveEntitlementValue `json:"-"`
 	// Config is set when Type is EffectiveEntitlementValueConfig.
 	Config *ConfigEffectiveEntitlementValue `json:"-"`
+	// AppCounted is set when Type is EffectiveEntitlementValueAppCounted.
+	AppCounted *AppCountedEffectiveEntitlementValue `json:"-"`
+	// CreditBalance is set when Type is EffectiveEntitlementValueCreditBalance.
+	CreditBalance *CreditBalanceEffectiveEntitlementValue `json:"-"`
+	// NotEntitled is set when Type is EffectiveEntitlementValueNotEntitled.
+	NotEntitled *NotEntitledEffectiveEntitlementValue `json:"-"`
 
 	// raw keeps the payload of a variant this SDK version does not know about, so
 	// that decoding and re-encoding an unknown variant preserves every field and
@@ -37,9 +45,12 @@ type EffectiveEntitlementValueType string
 
 // Discriminator values for EffectiveEntitlementValue.
 const (
-	EffectiveEntitlementValueBoolean EffectiveEntitlementValueType = "BOOLEAN"
-	EffectiveEntitlementValueMetered EffectiveEntitlementValueType = "METERED"
-	EffectiveEntitlementValueConfig  EffectiveEntitlementValueType = "CONFIG"
+	EffectiveEntitlementValueBoolean       EffectiveEntitlementValueType = "BOOLEAN"
+	EffectiveEntitlementValueMetered       EffectiveEntitlementValueType = "METERED"
+	EffectiveEntitlementValueConfig        EffectiveEntitlementValueType = "CONFIG"
+	EffectiveEntitlementValueAppCounted    EffectiveEntitlementValueType = "APP_COUNTED"
+	EffectiveEntitlementValueCreditBalance EffectiveEntitlementValueType = "CREDIT_BALANCE"
+	EffectiveEntitlementValueNotEntitled   EffectiveEntitlementValueType = "NOT_ENTITLED"
 )
 
 // NewEffectiveEntitlementValueBoolean builds a EffectiveEntitlementValue holding the BOOLEAN variant.
@@ -57,13 +68,28 @@ func NewEffectiveEntitlementValueConfig(value ConfigEffectiveEntitlementValue) E
 	return EffectiveEntitlementValue{Type: EffectiveEntitlementValueConfig, Config: &value}
 }
 
+// NewEffectiveEntitlementValueAppCounted builds a EffectiveEntitlementValue holding the APP_COUNTED variant.
+func NewEffectiveEntitlementValueAppCounted(value AppCountedEffectiveEntitlementValue) EffectiveEntitlementValue {
+	return EffectiveEntitlementValue{Type: EffectiveEntitlementValueAppCounted, AppCounted: &value}
+}
+
+// NewEffectiveEntitlementValueCreditBalance builds a EffectiveEntitlementValue holding the CREDIT_BALANCE variant.
+func NewEffectiveEntitlementValueCreditBalance(value CreditBalanceEffectiveEntitlementValue) EffectiveEntitlementValue {
+	return EffectiveEntitlementValue{Type: EffectiveEntitlementValueCreditBalance, CreditBalance: &value}
+}
+
+// NewEffectiveEntitlementValueNotEntitled builds a EffectiveEntitlementValue holding the NOT_ENTITLED variant.
+func NewEffectiveEntitlementValueNotEntitled(value NotEntitledEffectiveEntitlementValue) EffectiveEntitlementValue {
+	return EffectiveEntitlementValue{Type: EffectiveEntitlementValueNotEntitled, NotEntitled: &value}
+}
+
 // IsKnown reports whether Type is one of the variants this SDK version
 // knows about, i.e. one of the EffectiveEntitlementValue* constants. It is false for a
 // variant added to the API later, whose payload is then only available from
 // [EffectiveEntitlementValue.Raw].
 func (u EffectiveEntitlementValue) IsKnown() bool {
 	switch u.Type {
-	case EffectiveEntitlementValueBoolean, EffectiveEntitlementValueMetered, EffectiveEntitlementValueConfig:
+	case EffectiveEntitlementValueBoolean, EffectiveEntitlementValueMetered, EffectiveEntitlementValueConfig, EffectiveEntitlementValueAppCounted, EffectiveEntitlementValueCreditBalance, EffectiveEntitlementValueNotEntitled:
 		return true
 	}
 	return false
@@ -86,17 +112,32 @@ func (u EffectiveEntitlementValue) MarshalJSON() ([]byte, error) {
 		if u.Boolean == nil {
 			return nil, &UnionError{Union: "EffectiveEntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Boolean)
+		return marshalUnionVariant("type", "BOOLEAN", u.Boolean)
 	case EffectiveEntitlementValueMetered:
 		if u.Metered == nil {
 			return nil, &UnionError{Union: "EffectiveEntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Metered)
+		return marshalUnionVariant("type", "METERED", u.Metered)
 	case EffectiveEntitlementValueConfig:
 		if u.Config == nil {
 			return nil, &UnionError{Union: "EffectiveEntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", string(u.Type), u.Config)
+		return marshalUnionVariant("type", "CONFIG", u.Config)
+	case EffectiveEntitlementValueAppCounted:
+		if u.AppCounted == nil {
+			return nil, &UnionError{Union: "EffectiveEntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "APP_COUNTED", u.AppCounted)
+	case EffectiveEntitlementValueCreditBalance:
+		if u.CreditBalance == nil {
+			return nil, &UnionError{Union: "EffectiveEntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "CREDIT_BALANCE", u.CreditBalance)
+	case EffectiveEntitlementValueNotEntitled:
+		if u.NotEntitled == nil {
+			return nil, &UnionError{Union: "EffectiveEntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "NOT_ENTITLED", u.NotEntitled)
 	}
 
 	if len(u.raw) > 0 {
@@ -133,6 +174,15 @@ func (u *EffectiveEntitlementValue) UnmarshalJSON(data []byte) error {
 	case EffectiveEntitlementValueConfig:
 		u.Config = new(ConfigEffectiveEntitlementValue)
 		return json.Unmarshal(data, u.Config)
+	case EffectiveEntitlementValueAppCounted:
+		u.AppCounted = new(AppCountedEffectiveEntitlementValue)
+		return json.Unmarshal(data, u.AppCounted)
+	case EffectiveEntitlementValueCreditBalance:
+		u.CreditBalance = new(CreditBalanceEffectiveEntitlementValue)
+		return json.Unmarshal(data, u.CreditBalance)
+	case EffectiveEntitlementValueNotEntitled:
+		u.NotEntitled = new(NotEntitledEffectiveEntitlementValue)
+		return json.Unmarshal(data, u.NotEntitled)
 	default:
 		u.raw = append(json.RawMessage(nil), data...)
 		return nil

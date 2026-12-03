@@ -20,6 +20,7 @@ type CreditPlanFee struct {
 	// paid in the plan currency, and taxed when sold if it grants a credit unit.
 	CreditUnitID *string `json:"credit_unit_id,omitempty"`
 
+	// DAY and MONTH run from payment; BILLING_PERIOD ends with the invoiced period.
 	Expiry *CreditPackExpiry `json:"expiry,omitempty"`
 
 	// When true, the pack is billed and its credit granted once, on the subscription's first
@@ -30,6 +31,8 @@ type CreditPlanFee struct {
 
 	Quantity int32 `json:"quantity"`
 
+	// Included packs only (unit_price 0) that expire: unspent credit is carried once into a new
+	// grant, spent before the next period's credit.
 	Rollover *CreditPackRollover `json:"rollover,omitempty"`
 
 	// Encodes as "CREDIT" when left empty.
