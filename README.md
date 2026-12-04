@@ -4,7 +4,7 @@ The official Go SDK for [Meteroid](https://meteroid.com), the open-source billin
 
 [Website](https://meteroid.com) · [Documentation](https://docs.meteroid.com) · [API reference](https://docs.meteroid.com/api-reference) · [Meteroid on GitHub](https://github.com/meteroid-oss/meteroid)
 
-Requires Go 1.23 or later.
+Requires Go 1.24 or later.
 
 ```sh
 go get github.com/meteroid-oss/meteroid-go
