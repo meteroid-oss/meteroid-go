@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/meteroid-oss/meteroid-go/compare/v0.32.0...v0.32.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* require Go 1.24 ([#37](https://github.com/meteroid-oss/meteroid-go/issues/37)) ([bc8a11d](https://github.com/meteroid-oss/meteroid-go/commit/bc8a11d0fcf4ff621d9d7ec6facd6b1977b40466))
+
 ## [0.32.0](https://github.com/meteroid-oss/meteroid-go/compare/v0.31.8...v0.32.0) (2026-12-03)
 
 
