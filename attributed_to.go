@@ -4,27 +4,27 @@ package meteroid
 
 import "encoding/json"
 
-// AttributedTo is a tagged union discriminated by the kind field.
+// AttributedTo is a tagged union discriminated by the type field.
 //
-// `customer`: the customer's own subscriptions bill every event. `type`: the subscriptions of the
-// resource whose key the event carries (`property`, else the type's keys, canonical first) bill
-// it; events naming no subscribed resource go to the customer's own subscriptions.
+// Whose subscriptions bill the metric's events. `customer`: the customer's own. `resource_type`:
+// the subscriptions of the resource whose key the event carries (`property`, else the type's
+// keys, canonical first); an event naming no subscribed resource goes to the customer's own.
 //
 // When [AttributedTo.IsKnown] reports true, exactly one variant pointer is
-// set, matching Kind. A variant added to the API after this SDK
+// set, matching Type. A variant added to the API after this SDK
 // version was released still decodes without error, but with every variant
-// pointer nil: always give a `switch` on Kind a `default:` branch (or
+// pointer nil: always give a `switch` on Type a `default:` branch (or
 // check IsKnown first) instead of dereferencing a pointer unconditionally. The
 // unknown variant's JSON is available from [AttributedTo.Raw].
 type AttributedTo struct {
-	// Kind selects the active variant. Compare it against the
+	// Type selects the active variant. Compare it against the
 	// AttributedTo* constants.
-	Kind AttributedToKind `json:"kind"`
+	Type AttributedToType `json:"type"`
 
-	// Customer is set when Kind is AttributedToCustomer.
-	Customer *AttributedToCustomerVariant `json:"-"`
-	// Type is set when Kind is AttributedToType.
-	Type *AttributedToTypeVariant `json:"-"`
+	// Customer is set when Type is AttributedToCustomer.
+	Customer *CustomerAttribution `json:"-"`
+	// ResourceType is set when Type is AttributedToResourceType.
+	ResourceType *ResourceTypeAttribution `json:"-"`
 
 	// raw keeps the payload of a variant this SDK version does not know about, so
 	// that decoding and re-encoding an unknown variant preserves every field and
@@ -33,33 +33,33 @@ type AttributedTo struct {
 	raw json.RawMessage
 }
 
-// AttributedToKind is the kind of an [AttributedTo], one of the AttributedTo*
+// AttributedToType is the type of an [AttributedTo], one of the AttributedTo*
 // constants for a variant this SDK version knows.
-type AttributedToKind string
+type AttributedToType string
 
 // Discriminator values for AttributedTo.
 const (
-	AttributedToCustomer AttributedToKind = "customer"
-	AttributedToType     AttributedToKind = "type"
+	AttributedToCustomer     AttributedToType = "customer"
+	AttributedToResourceType AttributedToType = "resource_type"
 )
 
 // NewAttributedToCustomer builds a AttributedTo holding the customer variant.
-func NewAttributedToCustomer(value AttributedToCustomerVariant) AttributedTo {
-	return AttributedTo{Kind: AttributedToCustomer, Customer: &value}
+func NewAttributedToCustomer(value CustomerAttribution) AttributedTo {
+	return AttributedTo{Type: AttributedToCustomer, Customer: &value}
 }
 
-// NewAttributedToType builds a AttributedTo holding the type variant.
-func NewAttributedToType(value AttributedToTypeVariant) AttributedTo {
-	return AttributedTo{Kind: AttributedToType, Type: &value}
+// NewAttributedToResourceType builds a AttributedTo holding the resource_type variant.
+func NewAttributedToResourceType(value ResourceTypeAttribution) AttributedTo {
+	return AttributedTo{Type: AttributedToResourceType, ResourceType: &value}
 }
 
-// IsKnown reports whether Kind is one of the variants this SDK version
+// IsKnown reports whether Type is one of the variants this SDK version
 // knows about, i.e. one of the AttributedTo* constants. It is false for a
 // variant added to the API later, whose payload is then only available from
 // [AttributedTo.Raw].
 func (u AttributedTo) IsKnown() bool {
-	switch u.Kind {
-	case AttributedToCustomer, AttributedToType:
+	switch u.Type {
+	case AttributedToCustomer, AttributedToResourceType:
 		return true
 	}
 	return false
@@ -77,26 +77,26 @@ func (u AttributedTo) Raw() json.RawMessage {
 
 // MarshalJSON implements json.Marshaler.
 func (u AttributedTo) MarshalJSON() ([]byte, error) {
-	switch u.Kind {
+	switch u.Type {
 	case AttributedToCustomer:
 		if u.Customer == nil {
-			return nil, &UnionError{Union: "AttributedTo", Discriminator: string(u.Kind), Reason: "variant payload is nil"}
+			return nil, &UnionError{Union: "AttributedTo", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("kind", "customer", u.Customer)
-	case AttributedToType:
-		if u.Type == nil {
-			return nil, &UnionError{Union: "AttributedTo", Discriminator: string(u.Kind), Reason: "variant payload is nil"}
+		return marshalUnionVariant("type", "customer", u.Customer)
+	case AttributedToResourceType:
+		if u.ResourceType == nil {
+			return nil, &UnionError{Union: "AttributedTo", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("kind", "type", u.Type)
+		return marshalUnionVariant("type", "resource_type", u.ResourceType)
 	}
 
 	if len(u.raw) > 0 {
 		return u.raw, nil
 	}
-	if u.Kind == "" {
+	if u.Type == "" {
 		return nil, &UnionError{Union: "AttributedTo", Discriminator: "", Reason: "no variant set"}
 	}
-	return nil, &UnionError{Union: "AttributedTo", Discriminator: string(u.Kind), Reason: "unknown discriminator"}
+	return nil, &UnionError{Union: "AttributedTo", Discriminator: string(u.Type), Reason: "unknown discriminator"}
 }
 
 // UnmarshalJSON implements json.Unmarshaler.
@@ -107,20 +107,20 @@ func (u AttributedTo) MarshalJSON() ([]byte, error) {
 // bytes: `encoding/json` compacts whitespace and escapes `<`, `>` and `&`.
 func (u *AttributedTo) UnmarshalJSON(data []byte) error {
 	var tag struct {
-		Kind AttributedToKind `json:"kind"`
+		Type AttributedToType `json:"type"`
 	}
 	if err := json.Unmarshal(data, &tag); err != nil {
 		return err
 	}
 
-	*u = AttributedTo{Kind: tag.Kind}
-	switch tag.Kind {
+	*u = AttributedTo{Type: tag.Type}
+	switch tag.Type {
 	case AttributedToCustomer:
-		u.Customer = new(AttributedToCustomerVariant)
+		u.Customer = new(CustomerAttribution)
 		return json.Unmarshal(data, u.Customer)
-	case AttributedToType:
-		u.Type = new(AttributedToTypeVariant)
-		return json.Unmarshal(data, u.Type)
+	case AttributedToResourceType:
+		u.ResourceType = new(ResourceTypeAttribution)
+		return json.Unmarshal(data, u.ResourceType)
 	default:
 		u.raw = append(json.RawMessage(nil), data...)
 		return nil

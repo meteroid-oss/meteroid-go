@@ -4,19 +4,64 @@ package meteroid
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
 
 // LicensesListOptions carries the optional query and header parameters of
 // [Licenses.List]. Leave a field nil to omit it.
 type LicensesListOptions struct {
-	// Filter by customer ID or alias
-	CustomerID *string
+	// Only the customer's, by id or external id.
+	Customer *string
 
-	SubscriptionID *string
+	// Only those tied to this subscription, by id or external id.
+	Subscription *string
 
-	// Include revoked licenses. Default: false.
-	IncludeRevoked *bool
+	// Only the licenses in one of these statuses (repeat the parameter for several); every
+	// license but the revoked ones when left out.
+	Status []LicenseStatus
+
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// LicensesCreateOptions carries the optional query and header parameters of
+// [Licenses.Create]. Leave a field nil to omit it.
+type LicensesCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// LicensesSignOfflineOptions carries the optional query and header parameters of
+// [Licenses.SignOffline]. Leave a field nil to omit it.
+type LicensesSignOfflineOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// LicensesRevokeOptions carries the optional query and header parameters of
+// [Licenses.Revoke]. Leave a field nil to omit it.
+type LicensesRevokeOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Licenses groups the licenses operations of the Meteroid API.
@@ -24,74 +69,178 @@ type Licenses struct {
 	client *Client
 }
 
-// List licenses
-//
-// Plan feature.
-func (a *Licenses) List(ctx context.Context, options *LicensesListOptions, opts ...RequestOption) (*LicenseListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/licenses", opts)
+// fetchList sends GET /api/v2/licenses and decodes the response, for [Licenses.List].
+func (a *Licenses) fetchList(ctx context.Context, options *LicensesListOptions, opts ...RequestOption) (*LicenseList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/licenses", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.CustomerID != nil {
-		req.SetQueryParam("customer_id", *options.CustomerID)
+	if options != nil && options.Customer != nil {
+		req.SetQueryParam("customer", *options.Customer)
 	}
-	if options != nil && options.SubscriptionID != nil {
-		req.SetQueryParam("subscription_id", *options.SubscriptionID)
+	if options != nil && options.Subscription != nil {
+		req.SetQueryParam("subscription", *options.Subscription)
 	}
-	if options != nil && options.IncludeRevoked != nil {
-		req.SetQueryParam("include_revoked", formatBool(*options.IncludeRevoked))
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
+		}
 	}
-	var out LicenseListResponse
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out LicenseList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Create sends POST /api/v1/licenses.
+// LicensesListPage is a page of [Licenses.List]. It embeds the
+// decoded [LicenseList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded LicenseList.
+type LicensesListPage struct {
+	LicenseList
+
+	// Items holds the items of this page.
+	Items []License
+
+	next func(ctx context.Context) (*LicensesListPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *LicensesListPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *LicensesListPage) NextPage(ctx context.Context) (*LicensesListPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
+	}
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the LicenseList of the page, as received.
+func (p LicensesListPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.LicenseList)
+}
+
+func (p *LicensesListPage) pageItems() []License { return p.Items }
+
+// List licenses
+//
+// Plan feature.
+//
+// Newest first unless `order=asc`, paged in SQL. Revoked licenses are left out unless asked.
+//
+// [Licenses.ListAutoPaging] iterates over every item instead.
+func (a *Licenses) List(ctx context.Context, options *LicensesListOptions, opts ...RequestOption) (*LicensesListPage, error) {
+	var params LicensesListOptions
+	if options != nil {
+		params = *options
+	}
+	resp, err := a.fetchList(ctx, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &LicensesListPage{LicenseList: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if !resp.HasMore {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*LicensesListPage, error) {
+		return a.List(ctx, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListAutoPaging iterates over every item of [Licenses.List], fetching
+// further pages on demand.
+func (a *Licenses) ListAutoPaging(ctx context.Context, options *LicensesListOptions, opts ...RequestOption) *AutoPager[License] {
+	return newAutoPager[License](ctx, func(ctx context.Context) (*LicensesListPage, error) {
+		return a.List(ctx, options, opts...)
+	})
+}
+
+// Create sends POST /api/v2/licenses.
 //
 // # Issue a license
 //
 // Plan feature.
 //
-// Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
-// license is pending until their installation activates it with the returned one-time code.
-// Offline, it is returned signed at once, for an installation that can't reach the server.
-func (a *Licenses) Create(ctx context.Context, issueLicenseRequest IssueLicenseRequest, opts ...RequestOption) (*IssueLicenseResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/licenses", opts)
+// To a customer, tied to one of its subscriptions or not. Online, it is pending until the
+// installation activates it with the answered code; offline, it is answered signed; ephemeral,
+// its reusable code is answered. The code or the signed license is answered this once: a retry
+// under the same `Idempotency-Key` issues no other license and answers neither.
+func (a *Licenses) Create(ctx context.Context, createLicense CreateLicense, options *LicensesCreateOptions, opts ...RequestOption) (*IssuedLicenseResponse, error) {
+	req := newRequest(http.MethodPost, "/api/v2/licenses", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(issueLicenseRequest)
-	var out IssueLicenseResponse
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createLicense)
+	var out IssuedLicenseResponse
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/licenses/{license_id}.
+// Retrieve sends GET /api/v2/licenses/{id}.
 //
 // # Get a license
 //
 // Plan feature.
-func (a *Licenses) Retrieve(ctx context.Context, licenseID string, opts ...RequestOption) (*License, error) {
-	req := newRequest(http.MethodGet, "/api/v1/licenses/{license_id}", opts)
-	req.SetPathParam("license_id", licenseID)
+//
+// By id, revoked ones included, without its activation code: read it with `GET
+// …/activation-code`.
+func (a *Licenses) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*License, error) {
+	req := newRequest(http.MethodGet, "/api/v2/licenses/{id}", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out License
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -100,50 +249,60 @@ func (a *Licenses) Retrieve(ctx context.Context, licenseID string, opts ...Reque
 	return &out, nil
 }
 
-// RetrieveActivationCode sends GET /api/v1/licenses/{license_id}/activation-code.
+// RetrieveActivationCode sends GET /api/v2/licenses/{id}/activation-code.
 //
 // # Get a license's activation code
 //
 // Plan feature.
 //
-// Available until the license is activated or revoked; for an ephemeral license, until revoked.
-func (a *Licenses) RetrieveActivationCode(ctx context.Context, licenseID string, opts ...RequestOption) (*LicenseActivationCode, error) {
-	req := newRequest(http.MethodGet, "/api/v1/licenses/{license_id}/activation-code", opts)
-	req.SetPathParam("license_id", licenseID)
+// Until the license is activated or revoked; an ephemeral license's, until it is revoked.
+func (a *Licenses) RetrieveActivationCode(ctx context.Context, id string, opts ...RequestOption) (*ActivationCode, error) {
+	req := newRequest(http.MethodGet, "/api/v2/licenses/{id}/activation-code", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	var out LicenseActivationCode
+	var out ActivationCode
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Offline sends POST /api/v1/licenses/{license_id}/offline.
+// SignOffline sends POST /api/v2/licenses/{id}/offline.
 //
-// # Issue an offline license
+// # Sign an offline license
 //
 // Plan feature.
 //
-// Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
-// renew an offline license before it expires. Given an instance id, binds the license to it.
-func (a *Licenses) Offline(ctx context.Context, licenseID string, issueOfflineLicenseRequest IssueOfflineLicenseRequest, opts ...RequestOption) (*OfflineLicense, error) {
-	req := newRequest(http.MethodPost, "/api/v1/licenses/{license_id}/offline", opts)
-	req.SetPathParam("license_id", licenseID)
+// A long-lived license for an air-gapped installation, signed from an existing license (to
+// renew an offline license before it expires, say). Given an installation id, the license is
+// bound to it; a license bound already is signed for its installation only. Answered this
+// once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
+func (a *Licenses) SignOffline(ctx context.Context, id string, signOfflineLicense SignOfflineLicense, options *LicensesSignOfflineOptions, opts ...RequestOption) (*OfflineLicense, error) {
+	req := newRequest(http.MethodPost, "/api/v2/licenses/{id}/offline", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(issueOfflineLicenseRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(signOfflineLicense)
 	var out OfflineLicense
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -154,16 +313,28 @@ func (a *Licenses) Offline(ctx context.Context, licenseID string, issueOfflineLi
 // Revoke a license
 //
 // Plan feature.
-func (a *Licenses) Revoke(ctx context.Context, licenseID string, revokeLicenseRequest RevokeLicenseRequest, opts ...RequestOption) (*License, error) {
-	req := newRequest(http.MethodPost, "/api/v1/licenses/{license_id}/revoke", opts)
-	req.SetPathParam("license_id", licenseID)
+//
+// It is not renewed again; with `immediately`, the installation drops it on its next refresh.
+// Revoking a revoked license changes nothing, but to stop at once one left to run out. The body
+// is optional.
+func (a *Licenses) Revoke(ctx context.Context, id string, revokeLicense RevokeLicense, options *LicensesRevokeOptions, opts ...RequestOption) (*License, error) {
+	req := newRequest(http.MethodPost, "/api/v2/licenses/{id}/revoke", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(revokeLicenseRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(revokeLicense)
 	var out License
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -171,22 +342,24 @@ func (a *Licenses) Revoke(ctx context.Context, licenseID string, revokeLicenseRe
 	return &out, nil
 }
 
-// ListLicensingSigningKeys sends GET /api/v1/licensing/signing-keys.
+// ListSigningKeys sends GET /api/v2/licensing/signing-keys.
 //
 // # Get the licensing signing keys
 //
 // Plan feature.
 //
 // The keys licenses are signed with, and the public endpoints installations talk to.
-func (a *Licenses) ListLicensingSigningKeys(ctx context.Context, opts ...RequestOption) (*LicenseSigningKeysResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/licensing/signing-keys", opts)
+func (a *Licenses) ListSigningKeys(ctx context.Context, opts ...RequestOption) (*SigningKeys, error) {
+	req := newRequest(http.MethodGet, "/api/v2/licensing/signing-keys", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	var out LicenseSigningKeysResponse
+	var out SigningKeys
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

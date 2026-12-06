@@ -5,16 +5,16 @@ package meteroid
 // TopUpCollection is one of [AllTopUpCollectionValues], or a value this SDK version
 // does not know.
 //
-// How a top-up is paid: CHARGE a saved payment method now, or SEND_INVOICE and grant the credit
-// once the invoice is paid.
+// How a top-up is paid: `charge` a saved payment method now, or `send_invoice` and grant the
+// credit once it is paid.
 type TopUpCollection string
 
 // Known values of TopUpCollection.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	TopUpCollectionCharge      TopUpCollection = "CHARGE"
-	TopUpCollectionSendInvoice TopUpCollection = "SEND_INVOICE"
+	TopUpCollectionCharge      TopUpCollection = "charge"
+	TopUpCollectionSendInvoice TopUpCollection = "send_invoice"
 )
 
 // AllTopUpCollectionValues lists every TopUpCollection value known to this SDK version.

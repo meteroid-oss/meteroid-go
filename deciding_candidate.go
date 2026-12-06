@@ -8,10 +8,10 @@ import "encoding/json"
 //
 // A subscription including the feature at the level, with the value its rows give there.
 type DecidingCandidate struct {
-	// Absent for the whole customer.
-	ResourcePath *string `json:"resource_path,omitempty"`
+	// The resource it is for; absent for a subscription of the customer as a whole.
+	Resource *LevelResource `json:"resource,omitempty"`
 
-	SubscriptionID string `json:"subscription_id"`
+	Subscription SubscriptionRef `json:"subscription"`
 
 	Value *EntitlementValue `json:"value,omitempty"`
 
@@ -26,11 +26,11 @@ func (v *DecidingCandidate) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "DecidingCandidate", "subscription_id")
+	fields, err := objectFields(data, "DecidingCandidate", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "resource_path", "subscription_id", "value")
+	v.ExtraFields = extraFields(fields, "resource", "subscription", "value")
 	return nil
 }
 

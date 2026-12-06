@@ -6,34 +6,81 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 )
 
 // CustomersListOptions carries the optional query and header parameters of
 // [Customers.List]. Leave a field nil to omit it.
 type CustomersListOptions struct {
-	// Sort order. Format: `column.direction`. Allowed columns: `name`, `email`, `alias`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-	OrderBy *string
-
-	// Page number (0-indexed)
-	Page *int32
-
-	// Number of items per page
-	PerPage *int32
-
+	// Matched anywhere in the name, the external id or the email, ignoring case.
 	Search *string
 
-	// Flattened into the list's query, a value reads as text: parsed from it.
-	Archived *bool
+	// The archived customers too; `false` by default.
+	IncludeArchived *bool
+
+	// Only those changed after this moment (RFC 3339), to sync changes since a last read. A
+	// change can commit under a time earlier than one already read: ask from the latest
+	// `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+	UpdatedAfter *time.Time
+
+	// Only those created after this moment (RFC 3339).
+	CreatedAfter *time.Time
+
+	// Only those created before this moment (RFC 3339).
+	CreatedBefore *time.Time
+
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
 }
 
-// CustomersListEntitlementsOptions carries the optional query and header parameters of
-// [Customers.ListEntitlements]. Leave a field nil to omit it.
-type CustomersListEntitlementsOptions struct {
-	// At most one resource, as `resources[<key>]=<value>`
-	Resources map[string]string
+// CustomersCreateOptions carries the optional query and header parameters of
+// [Customers.Create]. Leave a field nil to omit it.
+type CustomersCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
 
-	// The `ETag` of a previous answer
-	IfNoneMatch *string
+// CustomersArchiveOptions carries the optional query and header parameters of
+// [Customers.Archive]. Leave a field nil to omit it.
+type CustomersArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CustomersCreatePortalTokenOptions carries the optional query and header parameters of
+// [Customers.CreatePortalToken]. Leave a field nil to omit it.
+type CustomersCreatePortalTokenOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CustomersUnarchiveOptions carries the optional query and header parameters of
+// [Customers.Unarchive]. Leave a field nil to omit it.
+type CustomersUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Customers groups the customers operations of the Meteroid API.
@@ -41,32 +88,48 @@ type Customers struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/customers and decodes the response, for [Customers.List].
-func (a *Customers) fetchList(ctx context.Context, options *CustomersListOptions, opts ...RequestOption) (*CustomerListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers", opts)
+// PaymentMethods returns the payment methods API.
+func (a *Customers) PaymentMethods() *CustomersPaymentMethods {
+	return &CustomersPaymentMethods{client: a.client}
+}
+
+// fetchList sends GET /api/v2/customers and decodes the response, for [Customers.List].
+func (a *Customers) fetchList(ctx context.Context, options *CustomersListOptions, opts ...RequestOption) (*CustomerList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
-	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
-	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.Search != nil {
 		req.SetQueryParam("search", *options.Search)
 	}
-	if options != nil && options.Archived != nil {
-		req.SetQueryParam("archived", formatBool(*options.Archived))
+	if options != nil && options.IncludeArchived != nil {
+		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	var out CustomerListResponse
+	if options != nil && options.UpdatedAfter != nil {
+		req.SetQueryParam("updated_after", formatTime(*options.UpdatedAfter))
+	}
+	if options != nil && options.CreatedAfter != nil {
+		req.SetQueryParam("created_after", formatTime(*options.CreatedAfter))
+	}
+	if options != nil && options.CreatedBefore != nil {
+		req.SetQueryParam("created_before", formatTime(*options.CreatedBefore))
+	}
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out CustomerList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -74,10 +137,10 @@ func (a *Customers) fetchList(ctx context.Context, options *CustomersListOptions
 }
 
 // CustomersListPage is a page of [Customers.List]. It embeds the
-// decoded [CustomerListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded CustomerListResponse.
+// decoded [CustomerList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded CustomerList.
 type CustomersListPage struct {
-	CustomerListResponse
+	CustomerList
 
 	// Items holds the items of this page.
 	Items []Customer
@@ -99,14 +162,17 @@ func (p *CustomersListPage) NextPage(ctx context.Context) (*CustomersListPage, e
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the CustomerListResponse of the page, as received.
+// MarshalJSON encodes the CustomerList of the page, as received.
 func (p CustomersListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.CustomerListResponse)
+	return json.Marshal(&p.CustomerList)
 }
 
 func (p *CustomersListPage) pageItems() []Customer { return p.Items }
 
-// List customers with optional pagination and search filtering.
+// List customers
+//
+// The tenant's live customers, newest first unless `order=asc`, paged by cursor; the archived
+// ones too with `include_archived=true`.
 //
 // [Customers.ListAutoPaging] iterates over every item instead.
 func (a *Customers) List(ctx context.Context, options *CustomersListOptions, opts ...RequestOption) (*CustomersListPage, error) {
@@ -118,19 +184,22 @@ func (a *Customers) List(ctx context.Context, options *CustomersListOptions, opt
 	if err != nil {
 		return nil, err
 	}
-	page := &CustomersListPage{CustomerListResponse: *resp, Items: resp.Data}
+	page := &CustomersListPage{CustomerList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*CustomersListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -145,19 +214,31 @@ func (a *Customers) ListAutoPaging(ctx context.Context, options *CustomersListOp
 	})
 }
 
-// Create customer
-func (a *Customers) Create(ctx context.Context, customerCreateRequest CustomerCreateRequest, opts ...RequestOption) (*Customer, error) {
-	req := newRequest(http.MethodPost, "/api/v1/customers", opts)
+// Create a customer
+//
+// Answers the customer created. A company needs a `name`; an individual a `first_name`, a
+// `last_name` and a billing country, its `name` made of them. `currency` is one of the
+// tenant's, else set by the customer's first subscription, invoice or wallet credit, and fixed
+// once it has one of them; the invoicing entity is the tenant's default unless `invoicing.entity` names
+// another. An `external_id` another customer has is refused (`409 code_taken` at `/external_id`).
+// With `signup`, the customer is subscribed to a product family's sign-up plan in the same
+// transaction: a plan that cannot sign it up refuses the customer too (`422` under `/signup`).
+func (a *Customers) Create(ctx context.Context, createCustomer CreateCustomer, options *CustomersCreateOptions, opts ...RequestOption) (*Customer, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(customerCreateRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createCustomer)
 	var out Customer
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -165,21 +246,22 @@ func (a *Customers) Create(ctx context.Context, customerCreateRequest CustomerCr
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/customers/{id_or_alias}.
+// Retrieve sends GET /api/v2/customers/{id_or_external_id}.
 //
-// # Get customer
+// # Get a customer
 //
-// Retrieve a single customer by ID or alias.
-func (a *Customers) Retrieve(ctx context.Context, idOrAlias string, opts ...RequestOption) (*Customer, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// By id or external id; an archived one too.
+func (a *Customers) Retrieve(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*Customer, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Customer
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -188,22 +270,26 @@ func (a *Customers) Retrieve(ctx context.Context, idOrAlias string, opts ...Requ
 	return &out, nil
 }
 
-// Replace sends PUT /api/v1/customers/{id_or_alias}.
+// Update a customer
 //
-// Update customer
-func (a *Customers) Replace(ctx context.Context, idOrAlias string, customerUpdateRequest CustomerUpdateRequest, opts ...RequestOption) (*Customer, error) {
-	req := newRequest(http.MethodPut, "/api/v1/customers/{id_or_alias}", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// A JSON merge patch of the customer as written (`POST /customers`): a field left out is
+// unchanged, `null` clears it, an object (an address, `tax`, `invoicing`,
+// `custom_properties`) is merged field by field and a list is replaced.
+func (a *Customers) Update(ctx context.Context, idOrExternalID string, updateCustomer UpdateCustomer, opts ...RequestOption) (*Customer, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/customers/{id_or_external_id}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(customerUpdateRequest)
+	req.SetJSONBody(updateCustomer)
 	var out Customer
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -213,39 +299,25 @@ func (a *Customers) Replace(ctx context.Context, idOrAlias string, customerUpdat
 
 // Archive a customer
 //
-// No linked entity will be deleted. You need to terminate all active subscriptions before archiving a customer, or the call will fail.
-func (a *Customers) Archive(ctx context.Context, idOrAlias string, opts ...RequestOption) error {
-	req := newRequest(http.MethodDelete, "/api/v1/customers/{id_or_alias}", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// Nothing linked to it is deleted. A customer with a subscription that is active, in trial or
+// waiting for its activation is refused: cancel them first.
+func (a *Customers) Archive(ctx context.Context, idOrExternalID string, options *CustomersArchiveOptions, opts ...RequestOption) (*Customer, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/archive", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
-}
-
-// Update sends PATCH /api/v1/customers/{id_or_alias}.
-//
-// # Patch customer
-//
-// Partially update a customer. Only provided fields will be updated.
-func (a *Customers) Update(ctx context.Context, idOrAlias string, customerPatchRequest CustomerPatchRequest, opts ...RequestOption) (*Customer, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/customers/{id_or_alias}", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
 	}
-	req.SetJSONBody(customerPatchRequest)
 	var out Customer
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -253,77 +325,63 @@ func (a *Customers) Update(ctx context.Context, idOrAlias string, customerPatchR
 	return &out, nil
 }
 
-// ListEntitlements sends GET /api/v1/customers/{id_or_alias}/entitlements.
+// CreatePortalToken sends POST /api/v2/customers/{id_or_external_id}/portal-token.
 //
-// # List customer entitlements
+// # Issue a portal token
 //
-// Every feature with a row in force, with its levels: the customer, and the resource named by
-// `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
-// back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
-// has no `used`, and the warning `usage_unavailable`.
-func (a *Customers) ListEntitlements(ctx context.Context, idOrAlias string, options *CustomersListEntitlementsOptions, opts ...RequestOption) (*EntitlementSnapshot, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/entitlements", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// A token opening the customer portal, or reading the customer's billing state from a browser
+// with the read scope. The body may be left out: a day, every scope.
+func (a *Customers) CreatePortalToken(ctx context.Context, idOrExternalID string, createPortalToken CreatePortalToken, options *CustomersCreatePortalTokenOptions, opts ...RequestOption) (*PortalToken, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/portal-token", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.Resources != nil {
-		req.AddStructuredQueryParam("resources", options.Resources, queryDeepObject)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
 	}
-	if options != nil && options.IfNoneMatch != nil {
-		req.SetHeader("If-None-Match", *options.IfNoneMatch)
-	}
-	var out EntitlementSnapshot
+	req.SetJSONBody(createPortalToken)
+	var out PortalToken
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// CreatePortalToken sends POST /api/v1/customers/{id_or_alias}/portal-token.
+// Unarchive sends POST /api/v2/customers/{id_or_external_id}/unarchive.
 //
-// # Generate a portal token for a customer
+// # Restore an archived customer
 //
-// Generates an opaque token that grants access to the customer portal. A call may return the
-// token of an earlier call with the same scopes, with up to 10% less lifetime: rely on `expires_at`.
-// The token can be used to access invoices, payment methods, and other portal features.
-func (a *Customers) CreatePortalToken(ctx context.Context, idOrAlias string, customerPortalTokenRequest CustomerPortalTokenRequest, opts ...RequestOption) (*CustomerPortalTokenResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/portal-token", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// Brings the customer back into lists and new uses, and answers it. Restoring a live customer
+// changes nothing.
+func (a *Customers) Unarchive(ctx context.Context, idOrExternalID string, options *CustomersUnarchiveOptions, opts ...RequestOption) (*Customer, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/unarchive", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(customerPortalTokenRequest)
-	var out CustomerPortalTokenResponse
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Customer
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
-}
-
-// Unarchive sends POST /api/v1/customers/{id_or_alias}/unarchive.
-//
-// Restore an archived customer
-func (a *Customers) Unarchive(ctx context.Context, idOrAlias string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/unarchive", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	return a.client.execute(ctx, req, nil)
 }

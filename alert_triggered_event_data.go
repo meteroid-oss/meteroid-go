@@ -8,13 +8,15 @@ import (
 )
 
 // AlertTriggeredEventData is the AlertTriggeredEventData object of the Meteroid API.
+//
+// A monitor crossed its condition, or customers entered a signal's segment.
 type AlertTriggeredEventData struct {
-	AlertID AlertID `json:"alert_id"`
+	Alert AlertID `json:"alert"`
 
 	// The customers a signal flagged, at most 100.
-	CustomerIDs RequiredSlice[CustomerID] `json:"customer_ids"`
+	Customers RequiredSlice[CustomerID] `json:"customers"`
 
-	// `monitor` (a metric crossing its condition) or `signal` (customers entering a segment).
+	// `monitor` or `signal`.
 	Kind string `json:"kind"`
 
 	MetricKey string `json:"metric_key"`
@@ -45,11 +47,11 @@ func (v *AlertTriggeredEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "AlertTriggeredEventData", "alert_id", "customer_ids", "kind", "metric_key", "name", "severity", "summary", "triggered_at", "window_date")
+	fields, err := objectFields(data, "AlertTriggeredEventData", "alert", "customers", "kind", "metric_key", "name", "severity", "summary", "triggered_at", "window_date")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alert_id", "customer_ids", "kind", "metric_key", "name", "severity", "summary", "triggered_at", "value", "window_date")
+	v.ExtraFields = extraFields(fields, "alert", "customers", "kind", "metric_key", "name", "severity", "summary", "triggered_at", "value", "window_date")
 	return nil
 }
 

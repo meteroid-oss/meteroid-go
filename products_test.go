@@ -9,37 +9,37 @@ import (
 )
 
 func TestProducts_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"catalog":false,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_47","name":"sample","product_family_id":"product_family_id_39"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"raise_to","feature":"sample","id":"entitlement_id_94","level":"resource_type","owner":{"id":"sample","type":"feature_everyone"},"updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_23"},"id":"product_id_47","name":"sample"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.Products().List, nil)
-	expect(t, requests, "GET /api/v1/products")
+	expect(t, requests, "GET /api/v2/products")
 }
 
 func TestProducts_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"catalog":true,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_99","name":"sample","product_family_id":"product_family_id_1"}`)
-	call(t, client.Products().Create, decode[meteroid.CreateProductRequest](t, `{"name":"sample","product_family_id":"product_family_id_47"}`))
-	expect(t, requests, "POST /api/v1/products")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}`)
+	call(t, client.Products().Create, decode[meteroid.CreateProduct](t, `{"name":"sample"}`), nil)
+	expect(t, requests, "POST /api/v2/products")
 }
 
 func TestProducts_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"catalog":true,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_99","name":"sample","product_family_id":"product_family_id_1"}`)
-	call(t, client.Products().Retrieve, "product_id")
-	expect(t, requests, "GET /api/v1/products/product_id")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}`)
+	call(t, client.Products().Retrieve, "id_or_code")
+	expect(t, requests, "GET /api/v2/products/id_or_code")
 }
 
 func TestProducts_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"catalog":true,"created_at":"2024-03-15T10:30:45.123+02:00","id":"product_id_99","name":"sample","product_family_id":"product_family_id_1"}`)
-	call(t, client.Products().Update, "product_id", decode[meteroid.UpdateProductRequest](t, `{}`))
-	expect(t, requests, "PATCH /api/v1/products/product_id")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}`)
+	call(t, client.Products().Update, "id_or_code", decode[meteroid.UpdateProduct](t, `{}`))
+	expect(t, requests, "PATCH /api/v2/products/id_or_code")
 }
 
 func TestProducts_Archive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Products().Archive, "product_id")
-	expect(t, requests, "POST /api/v1/products/product_id/archive")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}`)
+	call(t, client.Products().Archive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/products/id_or_code/archive")
 }
 
 func TestProducts_Unarchive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Products().Unarchive, "product_id")
-	expect(t, requests, "POST /api/v1/products/product_id/unarchive")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"family":{"code":"sample","id":"product_family_id_58"},"id":"product_id_99","name":"sample"}`)
+	call(t, client.Products().Unarchive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/products/id_or_code/unarchive")
 }

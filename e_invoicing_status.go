@@ -5,16 +5,16 @@ package meteroid
 // EInvoicingStatus is one of [AllEInvoicingStatusValues], or a value this SDK version
 // does not know.
 //
-// Whether the structured e-invoice was produced with the accounting PDF. Absent when the
-// invoicing entity had not opted in at the time the invoice was issued.
+// Whether the structured e-invoice was produced with the PDF: `generated`, or `failed` when
+// the document did not satisfy the standard (the PDF was issued all the same).
 type EInvoicingStatus string
 
 // Known values of EInvoicingStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	EInvoicingStatusGenerated EInvoicingStatus = "GENERATED"
-	EInvoicingStatusFailed    EInvoicingStatus = "FAILED"
+	EInvoicingStatusGenerated EInvoicingStatus = "generated"
+	EInvoicingStatusFailed    EInvoicingStatus = "failed"
 )
 
 // AllEInvoicingStatusValues lists every EInvoicingStatus value known to this SDK version.

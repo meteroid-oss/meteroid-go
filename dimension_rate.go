@@ -5,14 +5,18 @@ package meteroid
 import "encoding/json"
 
 // DimensionRate is the DimensionRate object of the Meteroid API.
+//
+// A rate of a dimension rates price: the usage whose dimensions match `key`, at `unit_price`.
 type DimensionRate struct {
-	// A pattern per dimension: a value, a prefix ending in `*`, or `*`.
+	// A pattern per dimension, in the order of the price's `dimensions`: a value, a prefix
+	// ending in `*`, or `*`. Two rates never share a key.
 	Key RequiredSlice[string] `json:"key"`
 
+	// A name for the rate, kept with it.
 	Label *string `json:"label,omitempty"`
 
-	// Per `unit_size` units.
-	Rate string `json:"rate"`
+	// Per `unit_size` units, a decimal string in the currency's major unit.
+	UnitPrice string `json:"unit_price"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -25,11 +29,11 @@ func (v *DimensionRate) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "DimensionRate", "key", "rate")
+	fields, err := objectFields(data, "DimensionRate", "key", "unit_price")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "key", "label", "rate")
+	v.ExtraFields = extraFields(fields, "key", "label", "unit_price")
 	return nil
 }
 

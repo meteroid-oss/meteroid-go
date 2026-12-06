@@ -5,12 +5,31 @@ package meteroid
 import "encoding/json"
 
 // QuoteEventData is the QuoteEventData object of the Meteroid API.
+//
+// A quote's event: what it observed beside the quote as it reads when the event is processed.
+// A quote gone by then is named by its id and customer alone.
 type QuoteEventData struct {
-	CustomerID CustomerID `json:"customer_id"`
+	// Values of the tenant's quote properties, by key.
+	CustomProperties map[string]json.RawMessage `json:"custom_properties,omitzero"`
 
-	QuoteID QuoteID `json:"quote_id"`
+	Customer CustomerRef `json:"customer"`
 
-	SubscriptionID *SubscriptionID `json:"subscription_id,omitempty"`
+	HubspotDealID *string `json:"hubspot_deal_id,omitempty"`
+
+	Number *string `json:"number,omitempty"`
+
+	// The quote's id.
+	Quote QuoteID `json:"quote"`
+
+	// The decline's or the cancellation's reason, or why the conversion failed.
+	Reason *string `json:"reason,omitempty"`
+
+	Status *QuoteStatus `json:"status,omitempty"`
+
+	// The subscription it created (`quote.converted`), or converted to.
+	Subscription *SubscriptionRef `json:"subscription,omitempty"`
+
+	Totals *QuoteTotals `json:"totals,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -23,11 +42,11 @@ func (v *QuoteEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "QuoteEventData", "customer_id", "quote_id")
+	fields, err := objectFields(data, "QuoteEventData", "customer", "quote")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "customer_id", "quote_id", "subscription_id")
+	v.ExtraFields = extraFields(fields, "custom_properties", "customer", "hubspot_deal_id", "number", "quote", "reason", "status", "subscription", "totals")
 	return nil
 }
 

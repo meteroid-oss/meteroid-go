@@ -8,44 +8,25 @@ import (
 )
 
 // CreditGrantUpdatedEvent is the CreditGrantUpdatedEvent object of the Meteroid API.
+//
+// The payload of `credit_grant.updated` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `CreditGrantUpdatedEventData`.
 type CreditGrantUpdatedEvent struct {
-	// The products whose charges the grant pays; empty when it pays every product.
-	ApplicableProductIDs RequiredSlice[string] `json:"applicable_product_ids"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// What the grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
-
-	CreditGrantID CreditGrantID `json:"credit_grant_id"`
-
-	// The credit unit (its code) the grant is in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the grant is in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// When the grant's credit becomes usable.
+	// When the event was recorded.
 	// RFC 3339 timestamp.
-	EffectiveAt time.Time `json:"effective_at"`
+	CreatedAt time.Time `json:"created_at"`
 
-	// When its credit expires; null when it never does.
-	// RFC 3339 timestamp.
-	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	Data CreditGrantUpdatedEventData `json:"data"`
 
-	// The subscription the grant belongs to: it pays only that subscription's charges. Null when
-	// it pays any of the customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "credit_grant.updated" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -58,16 +39,19 @@ func (v *CreditGrantUpdatedEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditGrantUpdatedEvent", "applicable_product_ids", "applies_to", "credit_grant_id", "customer_id", "effective_at", "id", "timestamp", "type")
+	fields, err := objectFields(data, "CreditGrantUpdatedEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "applicable_product_ids", "applies_to", "credit_grant_id", "credit_unit", "credit_unit_precision", "currency", "customer_id", "effective_at", "expires_at", "subscription_id", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v CreditGrantUpdatedEvent) MarshalJSON() ([]byte, error) {
 	type plain CreditGrantUpdatedEvent
+	if v.Type == "" {
+		v.Type = "credit_grant.updated"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

@@ -8,51 +8,25 @@ import (
 )
 
 // CreditGrantExpiredEvent is the CreditGrantExpiredEvent object of the Meteroid API.
+//
+// The payload of `credit_grant.expired` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `CreditGrantExpiredEventData`.
 type CreditGrantExpiredEvent struct {
-	// The products whose charges the grant pays; empty when it pays every product.
-	ApplicableProductIDs RequiredSlice[string] `json:"applicable_product_ids"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// What the grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
-
-	// The grant that expired.
-	CreditGrantID CreditGrantID `json:"credit_grant_id"`
-
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// Unspent credit that lapsed, in minor units of `currency` or `credit_unit`.
-	ExpiredAmount int64 `json:"expired_amount"`
-
-	// When the grant expired, or its subscription ended.
+	// When the event was recorded.
 	// RFC 3339 timestamp.
-	ExpiredAt time.Time `json:"expired_at"`
+	CreatedAt time.Time `json:"created_at"`
 
-	// The credit ledger entry recording the expiry.
-	LedgerEntryID LedgerEntryID `json:"ledger_entry_id"`
+	Data CreditGrantExpiredEventData `json:"data"`
 
-	// SUBSCRIPTION_ENDED when the subscription the grant belongs to ended at or before the grant's
-	// expiry, EXPIRED otherwise.
-	Reason CreditGrantLapseReason `json:"reason"`
-
-	// The subscription the grant belongs to: it pays only that subscription's charges. Null when
-	// it pays any of the customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "credit_grant.expired" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -65,16 +39,19 @@ func (v *CreditGrantExpiredEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditGrantExpiredEvent", "applicable_product_ids", "applies_to", "credit_grant_id", "customer_id", "expired_amount", "expired_at", "ledger_entry_id", "reason", "id", "timestamp", "type")
+	fields, err := objectFields(data, "CreditGrantExpiredEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "applicable_product_ids", "applies_to", "credit_grant_id", "credit_unit", "credit_unit_precision", "currency", "customer_id", "expired_amount", "expired_at", "ledger_entry_id", "reason", "subscription_id", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v CreditGrantExpiredEvent) MarshalJSON() ([]byte, error) {
 	type plain CreditGrantExpiredEvent
+	if v.Type == "" {
+		v.Type = "credit_grant.expired"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

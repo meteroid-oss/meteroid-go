@@ -6,39 +6,22 @@ import "encoding/json"
 
 // CreateFeatureRequest is the CreateFeatureRequest object of the Meteroid API.
 type CreateFeatureRequest struct {
-	// Unique key used to reference this feature in your code. Cannot be changed after creation.
-	Code string `json:"code"`
+	// The customer, by id or external id.
+	Customer string `json:"customer"`
 
-	Description *string `json:"description,omitempty"`
+	// 1 to 20 things asked for, each once.
+	Items RequiredSlice[CreateFeatureRequestItem] `json:"items"`
 
-	// Feature-level (default) entitlement, applied to all subscriptions as the lowest-priority.
-	Entitlement *EntitlementValue `json:"entitlement,omitempty"`
+	Message *string `json:"message,omitempty"`
 
-	// Deprecated: send `kind`. `METERED` is a `LIMIT` counted from events, a `CONFIG` boolean is
-	// `BOOLEAN`, any other `CONFIG` a `VALUE` (`MAP` is `JSON`). With `kind`, both must agree.
-	FeatureType *FeatureType `json:"feature_type,omitempty"`
+	// Who asked (an email or a name).
+	RequestedBy *string `json:"requested_by,omitempty"`
 
-	// Fixed at creation. Required, unless the deprecated `feature_type` is sent.
-	Kind *FeatureKind `json:"kind,omitempty"`
+	// One of the customer's stored resources the request is about.
+	Resource *ResourceName `json:"resource,omitempty"`
 
-	// The resource type the feature applies per (`rty_…`). Omit for the customer.
-	Level *string `json:"level,omitempty"`
-
-	// `LIMIT` only.
-	Limit *FeatureLimitSpec `json:"limit,omitempty"`
-
-	Name string `json:"name"`
-
-	// Limits only.
-	Policy *FeaturePolicy `json:"policy,omitempty"`
-
-	// Product this feature belongs to. Omit for a tenant-global feature.
-	ProductID *ProductID `json:"product_id,omitempty"`
-
-	Unit *string `json:"unit,omitempty"`
-
-	// `VALUE` only.
-	Value *FeatureValueSpec `json:"value,omitempty"`
+	// One of the customer's subscriptions the request is about, by id or external id.
+	Subscription *string `json:"subscription,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -51,11 +34,11 @@ func (v *CreateFeatureRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreateFeatureRequest", "code", "name")
+	fields, err := objectFields(data, "CreateFeatureRequest", "customer", "items")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "code", "description", "entitlement", "feature_type", "kind", "level", "limit", "name", "policy", "product_id", "unit", "value")
+	v.ExtraFields = extraFields(fields, "customer", "items", "message", "requested_by", "resource", "subscription")
 	return nil
 }
 

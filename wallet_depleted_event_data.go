@@ -6,19 +6,12 @@ import "encoding/json"
 
 // WalletDepletedEventData is the WalletDepletedEventData object of the Meteroid API.
 //
-// A wallet's balance (credit that pays any charge of any of the customer's subscriptions, net of
-// unbilled usage) reached zero; credit included with a subscription may remain.
+// A wallet's balance reached zero.
 type WalletDepletedEventData struct {
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
+	Customer CustomerRef `json:"customer"`
 
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
+	// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -31,11 +24,11 @@ func (v *WalletDepletedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletDepletedEventData", "customer_id")
+	fields, err := objectFields(data, "WalletDepletedEventData", "customer", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "credit_unit", "credit_unit_precision", "currency", "customer_id")
+	v.ExtraFields = extraFields(fields, "customer", "wallet")
 	return nil
 }
 

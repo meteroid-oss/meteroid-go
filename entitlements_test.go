@@ -8,20 +8,50 @@ import (
 	"github.com/meteroid-oss/meteroid-go"
 )
 
+func TestEntitlements_ListForCustomer(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"attributes_ignored":["sample"],"entitlements":[{"custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"feature":{"code":"sample","id":"feature_id_84"},"included_by":"customer","levels":[{"level":"resource_type","primary":true}],"name":"sample","type":"value"}],"etag":"sample","warnings":["sample"]}`)
+	call(t, client.Entitlements().ListForCustomer, "id_or_external_id", nil)
+	expect(t, requests, "GET /api/v2/customers/id_or_external_id/entitlements")
+}
+
+func TestEntitlements_Check(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"allowed":false,"as_of":"2024-03-15T10:30:45.123+02:00","attributes_ignored":["sample"],"feature":{"code":"sample","id":"feature_id_95"},"in_overage":true,"levels":[{"allowed":true,"in_overage":true,"level":"customer","near_limit":false,"primary":false}],"near_limit":false,"usage_source":"live","warnings":["sample"]}`)
+	call(t, client.Entitlements().Check, "id_or_external_id", decode[meteroid.CheckEntitlement](t, `{"feature":"sample"}`))
+	expect(t, requests, "POST /api/v2/customers/id_or_external_id/entitlements/check")
+}
+
+func TestEntitlements_RetrieveForCustomer(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"feature":{"code":"sample","id":"feature_id_19"},"included_by":"customer","levels":[{"level":"resource_type","primary":false}],"name":"sample","type":"limit","warnings":["sample"]}`)
+	call(t, client.Entitlements().RetrieveForCustomer, "id_or_external_id", "feature", nil)
+	expect(t, requests, "GET /api/v2/customers/id_or_external_id/entitlements/feature")
+}
+
+func TestEntitlements_CheckByQuery(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"allowed":false,"as_of":"2024-03-15T10:30:45.123+02:00","attributes_ignored":["sample"],"feature":{"code":"sample","id":"feature_id_95"},"in_overage":true,"levels":[{"allowed":true,"in_overage":true,"level":"customer","near_limit":false,"primary":false}],"near_limit":false,"usage_source":"live","warnings":["sample"]}`)
+	call(t, client.Entitlements().CheckByQuery, "id_or_external_id", "feature", nil)
+	expect(t, requests, "GET /api/v2/customers/id_or_external_id/entitlements/feature/check")
+}
+
 func TestEntitlements_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"SET","feature_id":"feature_id_47","id":"entitlement_id_90","level":"TYPE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}`)
-	call(t, client.Entitlements().Retrieve, "entitlement_id")
-	expect(t, requests, "GET /api/v1/entitlements/entitlement_id")
+	client, requests := mock(200, "application/json", `{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"cap_at","feature":"sample","id":"entitlement_id_13","level":"customer","owner":{"id":"sample","type":"plan"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}`)
+	call(t, client.Entitlements().Retrieve, "id")
+	expect(t, requests, "GET /api/v2/entitlements/id")
 }
 
-func TestEntitlements_Delete(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Entitlements().Delete, "entitlement_id")
-	expect(t, requests, "DELETE /api/v1/entitlements/entitlement_id")
+func TestEntitlements_ListHistory(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"cap_at","feature":"sample","id":"entitlement_id_78","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"on"}}],"has_more":true,"next_cursor":"sample"}`)
+	call(t, client.Entitlements().ListHistory, "id", nil)
+	expect(t, requests, "GET /api/v2/entitlements/id/history")
 }
 
-func TestEntitlements_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"SET","feature_id":"feature_id_47","id":"entitlement_id_90","level":"TYPE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}`)
-	call(t, client.Entitlements().Update, "entitlement_id", decode[meteroid.UpdateEntitlementRequest](t, `{}`))
-	expect(t, requests, "PATCH /api/v1/entitlements/entitlement_id")
+func TestEntitlements_ListForSubscription(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"data":[{"feature":{"code":"sample","id":"feature_id_41"},"level":"customer","name":"sample","type":"limit"}]}`)
+	call(t, client.Entitlements().ListForSubscription, "id_or_external_id")
+	expect(t, requests, "GET /api/v2/subscriptions/id_or_external_id/entitlements")
+}
+
+func TestEntitlements_RetrieveForSubscription(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"data":[{"feature":{"code":"sample","id":"feature_id_41"},"level":"customer","name":"sample","type":"limit"}]}`)
+	call(t, client.Entitlements().RetrieveForSubscription, "id_or_external_id", "feature")
+	expect(t, requests, "GET /api/v2/subscriptions/id_or_external_id/entitlements/feature")
 }

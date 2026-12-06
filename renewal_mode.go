@@ -4,15 +4,17 @@ package meteroid
 
 // RenewalMode is one of [AllRenewalModeValues], or a value this SDK version
 // does not know.
+//
+// What the date of a renewal notice is.
 type RenewalMode string
 
 // Known values of RenewalMode.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	RenewalModeRenewing   RenewalMode = "RENEWING"
-	RenewalModeEnding     RenewalMode = "ENDING"
-	RenewalModeCancelling RenewalMode = "CANCELLING"
+	RenewalModeRenewing   RenewalMode = "renewing"
+	RenewalModeEnding     RenewalMode = "ending"
+	RenewalModeCancelling RenewalMode = "cancelling"
 )
 
 // AllRenewalModeValues lists every RenewalMode value known to this SDK version.

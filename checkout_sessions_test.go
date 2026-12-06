@@ -9,25 +9,31 @@ import (
 )
 
 func TestCheckoutSessions_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"sessions":[{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}]}`)
+	client, requests := mock(200, "application/json", `{"data":[{"add_ons":[{"add_on":{"code":"sample","id":"add_on_id_61"},"quantity":-123456789}],"coupons":[{"code":"sample","id":"coupon_id_60"}],"created_at":"2024-03-15T10:30:45.123+02:00","customer":{"id":"customer_id_67","name":"sample"},"id":"checkout_session_id_39","invoicing":{"auto_finalize":false,"charge_automatically":false},"plan":{"code":"sample","id":"plan_id_69"},"status":"awaiting_payment","type":"subscription_activation"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.CheckoutSessions().List, nil)
-	expect(t, requests, "GET /api/v1/checkout-sessions")
+	expect(t, requests, "GET /api/v2/checkout-sessions")
 }
 
 func TestCheckoutSessions_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}}`)
-	call(t, client.CheckoutSessions().Create, decode[meteroid.CreateCheckoutSessionRequest](t, `{"customer_id":"sample","plan_version_id":"plan_version_id_92"}`))
-	expect(t, requests, "POST /api/v1/checkout-sessions")
+	client, requests := mock(200, "application/json", `{"add_ons":[{"add_on":{"code":"sample","id":"add_on_id_53"},"quantity":-2147483648}],"coupons":[{"code":"sample","id":"coupon_id_24"}],"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_50","name":"sample"},"id":"checkout_session_id_1","invoicing":{"auto_finalize":false,"charge_automatically":true},"plan":{"code":"sample","id":"plan_id_32"},"status":"completed","type":"plan_change"}`)
+	call(t, client.CheckoutSessions().Create, decode[meteroid.CreateCheckoutSession](t, `{"customer":"sample","plan":"sample"}`), nil)
+	expect(t, requests, "POST /api/v2/checkout-sessions")
 }
 
 func TestCheckoutSessions_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}}`)
+	client, requests := mock(200, "application/json", `{"add_ons":[{"add_on":{"code":"sample","id":"add_on_id_53"},"quantity":-2147483648}],"coupons":[{"code":"sample","id":"coupon_id_24"}],"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_50","name":"sample"},"id":"checkout_session_id_1","invoicing":{"auto_finalize":false,"charge_automatically":true},"plan":{"code":"sample","id":"plan_id_32"},"status":"completed","type":"plan_change"}`)
 	call(t, client.CheckoutSessions().Retrieve, "id")
-	expect(t, requests, "GET /api/v1/checkout-sessions/id")
+	expect(t, requests, "GET /api/v2/checkout-sessions/id")
 }
 
 func TestCheckoutSessions_Cancel(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"session":{"checkout_type":"PLAN_CHANGE","created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_47","id":"checkout_session_id_39","plan_version_id":"plan_version_id_94","status":"COMPLETED"}}`)
-	call(t, client.CheckoutSessions().Cancel, "id")
-	expect(t, requests, "POST /api/v1/checkout-sessions/id/cancel")
+	client, requests := mock(200, "application/json", `{"add_ons":[{"add_on":{"code":"sample","id":"add_on_id_53"},"quantity":-2147483648}],"coupons":[{"code":"sample","id":"coupon_id_24"}],"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_50","name":"sample"},"id":"checkout_session_id_1","invoicing":{"auto_finalize":false,"charge_automatically":true},"plan":{"code":"sample","id":"plan_id_32"},"status":"completed","type":"plan_change"}`)
+	call(t, client.CheckoutSessions().Cancel, "id", nil)
+	expect(t, requests, "POST /api/v2/checkout-sessions/id/cancel")
+}
+
+func TestCheckoutSessions_Complete(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"add_ons":[{"add_on":{"code":"sample","id":"add_on_id_53"},"quantity":-2147483648}],"coupons":[{"code":"sample","id":"coupon_id_24"}],"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_50","name":"sample"},"id":"checkout_session_id_1","invoicing":{"auto_finalize":false,"charge_automatically":true},"plan":{"code":"sample","id":"plan_id_32"},"status":"completed","type":"plan_change"}`)
+	call(t, client.CheckoutSessions().Complete, "id", nil)
+	expect(t, requests, "POST /api/v2/checkout-sessions/id/complete")
 }

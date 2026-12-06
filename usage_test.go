@@ -4,10 +4,24 @@ package meteroid_test
 
 import (
 	"testing"
+
+	"github.com/meteroid-oss/meteroid-go"
 )
 
-func TestUsage_RetrieveSubscription(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"period_end":"2024-02-29","period_start":"1999-12-31","usage":[{"grouped_usage":[{"dimensions":{"alpha":"sample"},"value":"-0.000123"}],"metric_code":"sample","metric_id":"billable_metric_id_52","metric_name":"sample","total_value":"12345.6789"}]}`)
-	call(t, client.Usage().RetrieveSubscription, "subscription_id", nil)
-	expect(t, requests, "GET /api/v1/usage/subscription/subscription_id")
+func TestUsage_RetrieveUnattributed(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"from":"2023-12-31T23:59:59.999-05:30","metrics":[{"from":"2023-12-31T23:59:59.999-05:30","metric":{"code":"sample","id":"billable_metric_id_88"},"name":"sample","quantity":"12345.6789","subscriptions":[{"id":"subscription_id_91"}],"to":"2024-03-15T10:30:45.123+02:00"}],"to":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Usage().RetrieveUnattributed, "id_or_external_id", nil)
+	expect(t, requests, "GET /api/v2/customers/id_or_external_id/usage/unattributed")
+}
+
+func TestUsage_RetrieveForSubscription(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"from":"2024-03-15T10:30:45.123+02:00","metrics":[{"groups":[{"dimensions":{"alpha":"sample"},"quantity":"-0.000123"}],"metric":{"code":"sample","id":"billable_metric_id_97"},"name":"sample","quantity":"-0.000123"}],"to":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Usage().RetrieveForSubscription, "id_or_external_id", nil)
+	expect(t, requests, "GET /api/v2/subscriptions/id_or_external_id/usage")
+}
+
+func TestUsage_Estimate(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"complete":false,"computed_at":"2024-03-15T10:30:45.123+02:00","metrics":[{"metric":{"code":"sample","id":"billable_metric_id_95"},"name":"sample"}],"timestamp":"2024-03-15T10:30:45.123+02:00","totals":[{"amount_decimal":"12345.6789"}]}`)
+	call(t, client.Usage().Estimate, "id_or_external_id", decode[meteroid.EstimateUsage](t, `{"code":"sample"}`))
+	expect(t, requests, "POST /api/v2/subscriptions/id_or_external_id/usage/estimate")
 }

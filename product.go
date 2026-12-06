@@ -8,34 +8,39 @@ import (
 )
 
 // Product is the Product object of the Meteroid API.
+//
+// What is sold. A product has no price of its own: each charge naming it says how it bills.
 type Product struct {
-	// RFC 3339 timestamp.
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+	// Off the catalog for new charges; the charges billing it keep billing it.
+	Archived bool `json:"archived"`
 
-	Catalog bool `json:"catalog"`
+	// Unique per tenant, immutable; paths and charges take it in place of the id.
+	Code string `json:"code"`
 
-	// The color token of its icon.
+	// A color token the dashboard shows it in.
 	Color *string `json:"color,omitempty"`
 
+	// When the product was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
+	// What the product is, in the tenant's words.
 	Description *string `json:"description,omitempty"`
 
-	FeeStructure *ProductFeeStructure `json:"fee_structure,omitempty"`
+	// The default rows of its features, canonical.
+	Entitlements RequiredSlice[Entitlement] `json:"entitlements"`
 
-	// How the product's charges bill it, when they all bill it one way; else the structure it
-	// was created with (or had before charges owned theirs); absent otherwise.
-	FeeType *ProductFeeTypeEnum `json:"fee_type,omitempty"`
+	// The product family it is in.
+	Family ProductFamilyRef `json:"family"`
 
-	// The icon the dashboard draws the product with, a lucide name.
+	// A lucide icon name the dashboard shows it with.
 	Icon *string `json:"icon,omitempty"`
 
+	// The product's id, `prd_…`.
 	ID ProductID `json:"id"`
 
+	// What it is called: a charge billing it takes this name unless it has its own.
 	Name string `json:"name"`
-
-	ProductFamilyID ProductFamilyID `json:"product_family_id"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -48,11 +53,11 @@ func (v *Product) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Product", "catalog", "created_at", "id", "name", "product_family_id")
+	fields, err := objectFields(data, "Product", "archived", "code", "created_at", "entitlements", "family", "id", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived_at", "catalog", "color", "created_at", "description", "fee_structure", "fee_type", "icon", "id", "name", "product_family_id")
+	v.ExtraFields = extraFields(fields, "archived", "code", "color", "created_at", "description", "entitlements", "family", "icon", "id", "name")
 	return nil
 }
 

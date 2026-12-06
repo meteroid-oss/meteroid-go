@@ -11,20 +11,85 @@ import (
 // FeaturesListOptions carries the optional query and header parameters of
 // [Features.List]. Leave a field nil to omit it.
 type FeaturesListOptions struct {
-	// Filter by feature status. Repeat the param to select multiple, omit to return all.
-	Statuses []FeatureStatus
+	// Only the features of this product, by code or id.
+	Product *string
 
-	// Filter by product. Omit to return features across all products.
-	ProductID *ProductID
+	// Only the features of these statuses (repeatable); archived ones are left out unless
+	// asked.
+	Status []FeatureStatus
 
-	// Search by feature name.
-	Search *string
+	// The archived features too; refused with `status`, which lists `archived` itself.
+	IncludeArchived *bool
 
-	// Page number (0-indexed)
-	Page *int32
+	// Only the features applying per this resource type (by code or id), or `customer`.
+	AppliesPer *string
 
-	// Number of items per page
-	PerPage *int32
+	// Only the limits counted this way: `events`, `app` or `credits`.
+	CountedBy *LimitCountedBy
+
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// FeaturesCreateOptions carries the optional query and header parameters of
+// [Features.Create]. Leave a field nil to omit it.
+type FeaturesCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// FeaturesArchiveOptions carries the optional query and header parameters of
+// [Features.Archive]. Leave a field nil to omit it.
+type FeaturesArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// FeaturesDisableOptions carries the optional query and header parameters of
+// [Features.Disable]. Leave a field nil to omit it.
+type FeaturesDisableOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// FeaturesEnableOptions carries the optional query and header parameters of
+// [Features.Enable]. Leave a field nil to omit it.
+type FeaturesEnableOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// FeaturesUnarchiveOptions carries the optional query and header parameters of
+// [Features.Unarchive]. Leave a field nil to omit it.
+type FeaturesUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Features groups the features operations of the Meteroid API.
@@ -32,32 +97,45 @@ type Features struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/features and decodes the response, for [Features.List].
-func (a *Features) fetchList(ctx context.Context, options *FeaturesListOptions, opts ...RequestOption) (*FeatureListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/features", opts)
+// fetchList sends GET /api/v2/features and decodes the response, for [Features.List].
+func (a *Features) fetchList(ctx context.Context, options *FeaturesListOptions, opts ...RequestOption) (*FeatureList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/features", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && len(options.Statuses) > 0 {
-		for _, item := range options.Statuses {
-			req.AddQueryParam("statuses", formatValue(item))
+	if options != nil && options.Product != nil {
+		req.SetQueryParam("product", *options.Product)
+	}
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
 		}
 	}
-	if options != nil && options.ProductID != nil {
-		req.SetQueryParam("product_id", formatValue(*options.ProductID))
+	if options != nil && options.IncludeArchived != nil {
+		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
+	if options != nil && options.AppliesPer != nil {
+		req.SetQueryParam("applies_per", *options.AppliesPer)
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.CountedBy != nil {
+		req.SetQueryParam("counted_by", formatValue(*options.CountedBy))
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	var out FeatureListResponse
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out FeatureList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -65,10 +143,10 @@ func (a *Features) fetchList(ctx context.Context, options *FeaturesListOptions, 
 }
 
 // FeaturesListPage is a page of [Features.List]. It embeds the
-// decoded [FeatureListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded FeatureListResponse.
+// decoded [FeatureList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded FeatureList.
 type FeaturesListPage struct {
-	FeatureListResponse
+	FeatureList
 
 	// Items holds the items of this page.
 	Items []Feature
@@ -90,14 +168,18 @@ func (p *FeaturesListPage) NextPage(ctx context.Context) (*FeaturesListPage, err
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the FeatureListResponse of the page, as received.
+// MarshalJSON encodes the FeatureList of the page, as received.
 func (p FeaturesListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.FeatureListResponse)
+	return json.Marshal(&p.FeatureList)
 }
 
 func (p *FeaturesListPage) pageItems() []Feature { return p.Items }
 
 // List features
+//
+// The tenant's features, newest first unless `order=asc`, paged by cursor: the active and
+// disabled ones, or
+// those of `status` (`archived` to list the archived ones).
 //
 // [Features.ListAutoPaging] iterates over every item instead.
 func (a *Features) List(ctx context.Context, options *FeaturesListOptions, opts ...RequestOption) (*FeaturesListPage, error) {
@@ -109,19 +191,22 @@ func (a *Features) List(ctx context.Context, options *FeaturesListOptions, opts 
 	if err != nil {
 		return nil, err
 	}
-	page := &FeaturesListPage{FeatureListResponse: *resp, Items: resp.Data}
+	page := &FeaturesListPage{FeatureList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*FeaturesListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -137,17 +222,25 @@ func (a *Features) ListAutoPaging(ctx context.Context, options *FeaturesListOpti
 }
 
 // Create a feature
-func (a *Features) Create(ctx context.Context, createFeatureRequest CreateFeatureRequest, opts ...RequestOption) (*Feature, error) {
-	req := newRequest(http.MethodPost, "/api/v1/features", opts)
+//
+// The feature, the managed quantity its limit counts per unit of and its default rows, in one
+// transaction.
+func (a *Features) Create(ctx context.Context, createFeature CreateFeature, options *FeaturesCreateOptions, opts ...RequestOption) (*Feature, error) {
+	req := newRequest(http.MethodPost, "/api/v2/features", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(createFeatureRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createFeature)
 	var out Feature
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -155,17 +248,23 @@ func (a *Features) Create(ctx context.Context, createFeatureRequest CreateFeatur
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/features/{id_or_code}.
+// Retrieve sends GET /api/v2/features/{id_or_code}.
 //
-// Get feature details
+// # Get a feature
+//
+// By id, or by code: the live feature holding it, else the archived one that had it.
 func (a *Features) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*Feature, error) {
-	req := newRequest(http.MethodGet, "/api/v1/features/{id_or_code}", opts)
+	req := newRequest(http.MethodGet, "/api/v2/features/{id_or_code}", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Feature
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -176,19 +275,25 @@ func (a *Features) Retrieve(ctx context.Context, idOrCode string, opts ...Reques
 
 // Update a feature
 //
-// Partially update feature fields. Code, kind and product are immutable. Changing the level moves
-// the rows on the feature's level with it.
-func (a *Features) Update(ctx context.Context, idOrCode string, updateFeatureRequest UpdateFeatureRequest, opts ...RequestOption) (*Feature, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/features/{id_or_code}", opts)
+// A JSON merge patch of the feature as written, its fields, its quantity and its defaults in
+// one transaction. Its type, value type, counting and metric are fixed (`422 invalid` when sent
+// otherwise); an option a row still holds cannot be removed; `applies_per` changes only while
+// the feature has no rows.
+func (a *Features) Update(ctx context.Context, idOrCode string, updateFeature UpdateFeature, opts ...RequestOption) (*Feature, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/features/{id_or_code}", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(updateFeatureRequest)
+	req.SetJSONBody(updateFeature)
 	var out Feature
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -198,33 +303,110 @@ func (a *Features) Update(ctx context.Context, idOrCode string, updateFeatureReq
 
 // Archive a feature
 //
-// Turns the feature off and hides it and its entitlements until it is unarchived, and frees its
-// code for a new feature.
-func (a *Features) Archive(ctx context.Context, idOrCode string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/features/{id_or_code}/archive", opts)
+// It entitles no one, its code is free for a new feature, and it and its rows are hidden until
+// it is unarchived. Archiving an archived feature changes nothing.
+func (a *Features) Archive(ctx context.Context, idOrCode string, options *FeaturesArchiveOptions, opts ...RequestOption) (*Feature, error) {
+	req := newRequest(http.MethodPost, "/api/v2/features/{id_or_code}/archive", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Feature
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Disable a feature
+//
+// It entitles no one; its rows and code stay. Disabling a disabled feature changes nothing.
+func (a *Features) Disable(ctx context.Context, idOrCode string, options *FeaturesDisableOptions, opts ...RequestOption) (*Feature, error) {
+	req := newRequest(http.MethodPost, "/api/v2/features/{id_or_code}/disable", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Feature
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Enable a feature
+//
+// A disabled feature entitles again. Enabling an active feature changes nothing.
+func (a *Features) Enable(ctx context.Context, idOrCode string, options *FeaturesEnableOptions, opts ...RequestOption) (*Feature, error) {
+	req := newRequest(http.MethodPost, "/api/v2/features/{id_or_code}/enable", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Feature
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Unarchive a feature
 //
-// Makes the feature active again with all its entitlements. Fails while another feature uses its
-// code.
-func (a *Features) Unarchive(ctx context.Context, idOrCode string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/features/{id_or_code}/unarchive", opts)
+// Active again with its rows. By id, or by the code it had; `409 code_taken` while a live
+// feature holds that code. Unarchiving a feature not archived changes nothing.
+func (a *Features) Unarchive(ctx context.Context, idOrCode string, options *FeaturesUnarchiveOptions, opts ...RequestOption) (*Feature, error) {
+	req := newRequest(http.MethodPost, "/api/v2/features/{id_or_code}/unarchive", opts)
 	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Feature
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

@@ -6,15 +6,18 @@ import "encoding/json"
 
 // EntitlementSnapshot is the EntitlementSnapshot object of the Meteroid API.
 //
-// Every feature with its levels. `etag` is also the `ETag` header: send it back as
-// `If-None-Match` to get a 304 while nothing changed.
+// Every feature with its levels. `etag` is also the `ETag` header: sent back as
+// `If-None-Match`, it answers `304` while the values are the same (usage is not part of it).
 type EntitlementSnapshot struct {
-	// Asserted attributes the stored resource's own overrode.
+	// Attributes the request asserted that the stored resource holds other values of: the
+	// stored ones were used.
 	AttributesIgnored RequiredSlice[string] `json:"attributes_ignored"`
 
-	Data RequiredSlice[SnapshotEntitlement] `json:"data"`
+	Entitlements RequiredSlice[CustomerEntitlement] `json:"entitlements"`
 
 	Etag string `json:"etag"`
+
+	Resource *SnapshotResource `json:"resource,omitempty"`
 
 	// `usage_unavailable`: a level's usage could not be read, its `used` is absent.
 	Warnings RequiredSlice[string] `json:"warnings"`
@@ -30,11 +33,11 @@ func (v *EntitlementSnapshot) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "EntitlementSnapshot", "attributes_ignored", "data", "etag", "warnings")
+	fields, err := objectFields(data, "EntitlementSnapshot", "attributes_ignored", "entitlements", "etag", "warnings")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "attributes_ignored", "data", "etag", "warnings")
+	v.ExtraFields = extraFields(fields, "attributes_ignored", "entitlements", "etag", "resource", "warnings")
 	return nil
 }
 

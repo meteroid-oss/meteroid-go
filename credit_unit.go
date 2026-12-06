@@ -2,40 +2,48 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // CreditUnit is the CreditUnit object of the Meteroid API.
 //
-// A tenant-defined denomination usage can be priced or credit granted in, instead of money.
-// `code` and `precision` are immutable once created.
+// A denomination usage is priced and credit granted in instead of money, with its selling price
+// per currency.
 type CreditUnit struct {
-	// Archived units take no new prices, packs or grants; existing ones keep working.
+	// No new price, pack or grant may use it; what uses it keeps working.
 	Archived bool `json:"archived"`
 
-	// Upper-case code naming the unit in wallets, grants and webhooks, e.g. `CREDITS`.
+	// 4 to 64 characters A-Z, 0-9 or `_`, starting with a letter; immutable.
 	Code string `json:"code"`
 
-	// The unit's id (`cun_…`).
-	ID string `json:"id"`
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// Singular display name, e.g. "Credit".
+	ID CreditUnitID `json:"id"`
+
+	// "Credit".
 	Name string `json:"name"`
 
-	// Plural display name, e.g. "Credits".
+	// "Credits".
 	PluralName string `json:"plural_name"`
 
-	// Minor-unit exponent: amounts of this unit are integers of 10^-precision credit.
+	// Decimal places of an amount in the unit, 0 to 6; immutable.
 	Precision int32 `json:"precision"`
 
-	// The active selling prices, one per currency.
-	Prices RequiredSlice[CreditUnitPrice] `json:"prices"`
+	// The price of one unit per currency, in its major unit.
+	Prices RequiredMap[string] `json:"prices"`
 
-	// The product sales of this unit are booked under: their tax category and accounting code.
-	// The unit can be sold (top-ups) only once it is set.
-	ProductID *string `json:"product_id"`
+	// The product its sales are booked under (tax category, accounting code); none: the unit is
+	// not sold.
+	Product *ProductRef `json:"product,omitempty"`
 
-	// Short display symbol, e.g. "cr".
+	// Printed beside amounts in the unit, at most 8 characters.
 	Symbol *string `json:"symbol,omitempty"`
+
+	// RFC 3339 timestamp.
+	UpdatedAt time.Time `json:"updated_at"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -48,11 +56,11 @@ func (v *CreditUnit) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditUnit", "archived", "code", "id", "name", "plural_name", "precision", "prices")
+	fields, err := objectFields(data, "CreditUnit", "archived", "code", "created_at", "id", "name", "plural_name", "precision", "prices", "updated_at")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived", "code", "id", "name", "plural_name", "precision", "prices", "product_id", "symbol")
+	v.ExtraFields = extraFields(fields, "archived", "code", "created_at", "id", "name", "plural_name", "precision", "prices", "product", "symbol", "updated_at")
 	return nil
 }
 

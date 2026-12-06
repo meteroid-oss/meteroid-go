@@ -6,15 +6,20 @@ import "encoding/json"
 
 // WebhookHeader is the WebhookHeader object of the Meteroid API.
 //
-// A custom header sent with every delivery. A sensitive header never returns its
-// value; `set` says whether it has one.
+// A header sent with every delivery. A sensitive one never reads its value back: `set` says
+// whether it has one.
 type WebhookHeader struct {
+	// The header's name, as sent.
 	Name string `json:"name"`
 
+	// Write-only: its value is stored encrypted and never read back.
 	Sensitive bool `json:"sensitive"`
 
+	// Whether it has a value. A sensitive header without one keeps the endpoint from being
+	// enabled (`needs_setup`).
 	Set bool `json:"set"`
 
+	// Its value; absent on a sensitive header.
 	Value *string `json:"value,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

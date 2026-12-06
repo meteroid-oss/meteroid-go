@@ -5,15 +5,19 @@ package meteroid
 import "encoding/json"
 
 // PlanOption is the PlanOption object of the Meteroid API.
+//
+// What a buyer picks when buying the version ("Monthly", "Annual", "Startup").
 type PlanOption struct {
-	// The option's handle in the API, kept across plan versions (e.g. `annual`).
+	// The handle prices and subscriptions name it by, kept across versions.
 	Alias string `json:"alias"`
 
-	// Not on the pricing page or in the portal; still sold when named.
+	// Sold when no option is named; always the first, never hidden.
+	Default bool `json:"default"`
+
+	// Sold when named, never advertised (off the pricing page and the portal).
 	Hidden bool `json:"hidden"`
 
-	ID PlanOptionID `json:"id"`
-
+	// What a buyer reads, on the pricing page, the portal and invoices.
 	Name string `json:"name"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -27,11 +31,11 @@ func (v *PlanOption) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "PlanOption", "alias", "hidden", "id", "name")
+	fields, err := objectFields(data, "PlanOption", "alias", "default", "hidden", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alias", "hidden", "id", "name")
+	v.ExtraFields = extraFields(fields, "alias", "default", "hidden", "name")
 	return nil
 }
 

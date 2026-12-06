@@ -9,10 +9,16 @@ import (
 
 // OAuthApp is the OAuthApp object of the Meteroid API.
 //
-// An OAuth application registered by a platform
+// An OAuth application of the platform: what an organization authorizes on the consent screen,
+// and the client that exchanges its codes for tokens at `/api/v2/oauth/token`.
 type OAuthApp struct {
+	// An inactive app cannot be authorized.
+	Active bool `json:"active"`
+
+	// The OAuth `client_id` the app's client authenticates with.
 	ClientID string `json:"client_id"`
 
+	// The secret's last characters, to tell which one a client holds.
 	ClientSecretHint string `json:"client_secret_hint"`
 
 	// RFC 3339 timestamp.
@@ -20,18 +26,17 @@ type OAuthApp struct {
 
 	ID OAuthAppID `json:"id"`
 
-	IsActive bool `json:"is_active"`
-
 	Name string `json:"name"`
 
-	OrganizationID OrganizationID `json:"organization_id"`
-
+	// Where the authorization endpoint may send the code back, matched exactly.
 	RedirectURIs RequiredSlice[string] `json:"redirect_uris"`
 
+	// The scopes the app may be granted (`connect:full`, `billing:read`…), OAuth's own names.
 	Scopes RequiredSlice[string] `json:"scopes"`
 
+	// Null: never changed since its creation.
 	// RFC 3339 timestamp.
-	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	UpdatedAt *time.Time `json:"updated_at"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -44,11 +49,11 @@ func (v *OAuthApp) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "OAuthApp", "client_id", "client_secret_hint", "created_at", "id", "is_active", "name", "organization_id", "redirect_uris", "scopes")
+	fields, err := objectFields(data, "OAuthApp", "active", "client_id", "client_secret_hint", "created_at", "id", "name", "redirect_uris", "scopes")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "client_id", "client_secret_hint", "created_at", "id", "is_active", "name", "organization_id", "redirect_uris", "scopes", "updated_at")
+	v.ExtraFields = extraFields(fields, "active", "client_id", "client_secret_hint", "created_at", "id", "name", "redirect_uris", "scopes", "updated_at")
 	return nil
 }
 

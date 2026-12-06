@@ -8,57 +8,92 @@ import (
 )
 
 // CreditNote is the CreditNote object of the Meteroid API.
+//
+// A credit note, its amounts in minor units of its currency and negative, as it gives back.
+// Lists carry what the note itself holds; `lines` are read on a single one.
 type CreditNote struct {
+	// When it was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	CreditNoteNumber string `json:"credit_note_number"`
+	// Of the total, what went to the customer's credit balance (positive).
+	Credited int64 `json:"credited"`
 
-	CreditType CreditType `json:"credit_type"`
+	// ISO 4217, its invoice's.
+	Currency string `json:"currency"`
 
-	CreditedAmountCents int64 `json:"credited_amount_cents"`
+	// Values of the tenant's credit note properties, by key.
+	CustomProperties RequiredMap[json.RawMessage] `json:"custom_properties"`
 
-	Currency Currency `json:"currency"`
+	// The customer credited.
+	Customer CustomerRef `json:"customer"`
 
-	// User-defined custom property values, keyed by definition `key`.
-	CustomProperties json.RawMessage `json:"custom_properties"`
+	// The customer as the note prints it.
+	CustomerDetails DocumentCustomer `json:"customer_details"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	// Of the total, the invoice's debt it cancelled (positive).
+	DebtCancelled int64 `json:"debt_cancelled"`
 
+	// Whether the structured e-invoice was produced; none when e-invoicing was off.
+	EinvoicingStatus *EInvoicingStatus `json:"einvoicing_status,omitempty"`
+
+	// Which of its files (PDF, e-invoice XML) are ready to download.
+	Files DocumentFiles `json:"files"`
+
+	// When it was issued.
 	// RFC 3339 timestamp.
 	FinalizedAt *time.Time `json:"finalized_at,omitempty"`
 
+	// The credit note's id.
 	ID CreditNoteID `json:"id"`
 
-	InvoiceID InvoiceID `json:"invoice_id"`
+	// The invoice it credits: `GET /api/v2/invoices/{id}`.
+	Invoice InvoiceRef `json:"invoice"`
 
-	InvoiceNumber string `json:"invoice_number"`
+	// Its lines, as issued; read on a single note, absent from lists.
+	Lines []DocumentLine `json:"lines,omitzero"`
 
-	LineItems RequiredSlice[InvoiceLineItem] `json:"line_items"`
-
+	// A note printed on it.
 	Memo *string `json:"memo,omitempty"`
 
-	PlanVersionID *PlanVersionID `json:"plan_version_id,omitempty"`
+	// Its number as printed.
+	Number string `json:"number"`
 
+	// Who issued it, and why.
+	Origin CreditNoteOrigin `json:"origin"`
+
+	// Why it was issued.
 	Reason *string `json:"reason,omitempty"`
 
-	RefundedAmountCents int64 `json:"refunded_amount_cents"`
+	// Of the total, what was refunded in money (positive).
+	Refunded int64 `json:"refunded"`
 
+	// Where it is.
 	Status CreditNoteStatus `json:"status"`
 
-	SubscriptionID *SubscriptionID `json:"subscription_id,omitempty"`
+	// The subscription its invoice bills; absent for a one-off invoice's.
+	Subscription *SubscriptionRef `json:"subscription,omitempty"`
 
+	// Before tax.
 	Subtotal int64 `json:"subtotal"`
 
-	TaxAmount int64 `json:"tax_amount"`
+	// The tax given back.
+	Tax int64 `json:"tax"`
 
-	TaxBreakdown RequiredSlice[TaxBreakdownItem] `json:"tax_breakdown"`
+	// Its tax, one entry per rate.
+	Taxes RequiredSlice[DocumentTax] `json:"taxes"`
 
+	// `subtotal + tax`.
 	Total int64 `json:"total"`
 
+	// How the credited amount goes back to the customer.
+	Type CreditNoteType `json:"type"`
+
+	// When it last changed.
 	// RFC 3339 timestamp.
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 
+	// When it was voided.
 	// RFC 3339 timestamp.
 	VoidedAt *time.Time `json:"voided_at,omitempty"`
 
@@ -73,11 +108,11 @@ func (v *CreditNote) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditNote", "created_at", "credit_note_number", "credit_type", "credited_amount_cents", "currency", "customer_id", "id", "invoice_id", "invoice_number", "line_items", "refunded_amount_cents", "status", "subtotal", "tax_amount", "tax_breakdown", "total")
+	fields, err := objectFields(data, "CreditNote", "created_at", "credited", "currency", "custom_properties", "customer", "customer_details", "debt_cancelled", "files", "id", "invoice", "number", "origin", "refunded", "status", "subtotal", "tax", "taxes", "total", "type")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "created_at", "credit_note_number", "credit_type", "credited_amount_cents", "currency", "custom_properties", "customer_id", "finalized_at", "id", "invoice_id", "invoice_number", "line_items", "memo", "plan_version_id", "reason", "refunded_amount_cents", "status", "subscription_id", "subtotal", "tax_amount", "tax_breakdown", "total", "updated_at", "voided_at")
+	v.ExtraFields = extraFields(fields, "created_at", "credited", "currency", "custom_properties", "customer", "customer_details", "debt_cancelled", "einvoicing_status", "files", "finalized_at", "id", "invoice", "lines", "memo", "number", "origin", "reason", "refunded", "status", "subscription", "subtotal", "tax", "taxes", "total", "type", "updated_at", "voided_at")
 	return nil
 }
 

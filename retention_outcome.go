@@ -4,15 +4,17 @@ package meteroid
 
 // RetentionOutcome is one of [AllRetentionOutcomeValues], or a value this SDK version
 // does not know.
+//
+// How a portal cancel flow ended.
 type RetentionOutcome string
 
 // Known values of RetentionOutcome.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	RetentionOutcomeSaved            RetentionOutcome = "SAVED"
-	RetentionOutcomeContactRequested RetentionOutcome = "CONTACT_REQUESTED"
-	RetentionOutcomeCancelled        RetentionOutcome = "CANCELLED"
+	RetentionOutcomeSaved            RetentionOutcome = "saved"
+	RetentionOutcomeContactRequested RetentionOutcome = "contact_requested"
+	RetentionOutcomeCancelled        RetentionOutcome = "cancelled"
 )
 
 // AllRetentionOutcomeValues lists every RetentionOutcome value known to this SDK version.

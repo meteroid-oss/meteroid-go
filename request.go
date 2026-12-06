@@ -57,11 +57,11 @@ type request struct {
 
 // autoIdempotencyKey is whether the API deduplicates POSTs by Idempotency-Key, so that each gets
 // one to be retried.
-const autoIdempotencyKey = false
+const autoIdempotencyKey = true
 
 // fixedHeaders are sent with every request unless the client or the call sets them, such as
 // the API version.
-var fixedHeaders = [][2]string{}
+var fixedHeaders = [][2]string{{"Meteroid-Version", "2026-12-04"}}
 
 // queryStyle is how a structured query parameter is serialized.
 type queryStyle int

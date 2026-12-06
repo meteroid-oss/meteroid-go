@@ -5,15 +5,14 @@ package meteroid
 import "encoding/json"
 
 // FeatureRef is the FeatureRef object of the Meteroid API.
+//
+// A feature named by another resource.
 type FeatureRef struct {
-	// Unique key used to reference this feature in your code. Cannot be changed after creation.
+	// Its code; its id when the code cannot be read.
 	Code string `json:"code"`
 
+	// Its id.
 	ID FeatureID `json:"id"`
-
-	Name string `json:"name"`
-
-	Product *EntitlementProductRef `json:"product,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -26,11 +25,11 @@ func (v *FeatureRef) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "FeatureRef", "code", "id", "name")
+	fields, err := objectFields(data, "FeatureRef", "code", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "code", "id", "name", "product")
+	v.ExtraFields = extraFields(fields, "code", "id")
 	return nil
 }
 

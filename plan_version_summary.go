@@ -8,17 +8,23 @@ import (
 )
 
 // PlanVersionSummary is the PlanVersionSummary object of the Meteroid API.
+//
+// A version of a plan as listed, without its charges: read it whole with
+// `GET /plans/{id_or_code}?version=<number>`.
 type PlanVersionSummary struct {
+	// When the version was first written, as a draft.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	Currency Currency `json:"currency"`
+	// The version's default currency (ISO 4217). Unused for a plan that bills nothing (free,
+	// or nothing priced): it is sold in every currency.
+	Currency string `json:"currency"`
 
-	ID PlanVersionID `json:"id"`
+	// 1 for the first version, counting up.
+	Number int32 `json:"number"`
 
-	IsDraft bool `json:"is_draft"`
-
-	Version int32 `json:"version"`
+	// Draft, active or superseded.
+	Status VersionStatus `json:"status"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -31,11 +37,11 @@ func (v *PlanVersionSummary) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "PlanVersionSummary", "created_at", "currency", "id", "is_draft", "version")
+	fields, err := objectFields(data, "PlanVersionSummary", "created_at", "currency", "number", "status")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "created_at", "currency", "id", "is_draft", "version")
+	v.ExtraFields = extraFields(fields, "created_at", "currency", "number", "status")
 	return nil
 }
 

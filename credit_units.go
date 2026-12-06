@@ -4,14 +4,57 @@ package meteroid
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
 
 // CreditUnitsListOptions carries the optional query and header parameters of
 // [CreditUnits.List]. Leave a field nil to omit it.
 type CreditUnitsListOptions struct {
-	// Include archived units. Defaults to false.
+	// Archived units too.
 	IncludeArchived *bool
+
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// CreditUnitsCreateOptions carries the optional query and header parameters of
+// [CreditUnits.Create]. Leave a field nil to omit it.
+type CreditUnitsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CreditUnitsArchiveOptions carries the optional query and header parameters of
+// [CreditUnits.Archive]. Leave a field nil to omit it.
+type CreditUnitsArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CreditUnitsUnarchiveOptions carries the optional query and header parameters of
+// [CreditUnits.Unarchive]. Leave a field nil to omit it.
+type CreditUnitsUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // CreditUnits groups the credit units operations of the Meteroid API.
@@ -19,51 +62,136 @@ type CreditUnits struct {
 	client *Client
 }
 
-// Prices returns the prices API.
-func (a *CreditUnits) Prices() *CreditUnitsPrices {
-	return &CreditUnitsPrices{client: a.client}
-}
-
-// List credit units
-//
-// The tenant's credit units (e.g. "Halyard credits"): denominations usage can be priced and
-// credit granted in, instead of money, each with its selling prices.
-func (a *CreditUnits) List(ctx context.Context, options *CreditUnitsListOptions, opts ...RequestOption) (*CreditUnitListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/credit-units", opts)
+// fetchList sends GET /api/v2/credit-units and decodes the response, for [CreditUnits.List].
+func (a *CreditUnits) fetchList(ctx context.Context, options *CreditUnitsListOptions, opts ...RequestOption) (*CreditUnitList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/credit-units", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.IncludeArchived != nil {
 		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	var out CreditUnitListResponse
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out CreditUnitList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// CreditUnitsListPage is a page of [CreditUnits.List]. It embeds the
+// decoded [CreditUnitList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded CreditUnitList.
+type CreditUnitsListPage struct {
+	CreditUnitList
+
+	// Items holds the items of this page.
+	Items []CreditUnit
+
+	next func(ctx context.Context) (*CreditUnitsListPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *CreditUnitsListPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *CreditUnitsListPage) NextPage(ctx context.Context) (*CreditUnitsListPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
+	}
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the CreditUnitList of the page, as received.
+func (p CreditUnitsListPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.CreditUnitList)
+}
+
+func (p *CreditUnitsListPage) pageItems() []CreditUnit { return p.Items }
+
+// List credit units
+//
+// The tenant's credit units with their prices, newest first unless `order=asc`, paged by cursor;
+// archived ones only with `include_archived`.
+//
+// [CreditUnits.ListAutoPaging] iterates over every item instead.
+func (a *CreditUnits) List(ctx context.Context, options *CreditUnitsListOptions, opts ...RequestOption) (*CreditUnitsListPage, error) {
+	var params CreditUnitsListOptions
+	if options != nil {
+		params = *options
+	}
+	resp, err := a.fetchList(ctx, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &CreditUnitsListPage{CreditUnitList: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if !resp.HasMore {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*CreditUnitsListPage, error) {
+		return a.List(ctx, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListAutoPaging iterates over every item of [CreditUnits.List], fetching
+// further pages on demand.
+func (a *CreditUnits) ListAutoPaging(ctx context.Context, options *CreditUnitsListOptions, opts ...RequestOption) *AutoPager[CreditUnit] {
+	return newAutoPager[CreditUnit](ctx, func(ctx context.Context) (*CreditUnitsListPage, error) {
+		return a.List(ctx, options, opts...)
+	})
+}
+
 // Create a credit unit
 //
-// `code` and `precision` are immutable once created. Price usage in the unit with a plan fee's
-// `credit_unit`, grant it with a credit pack or a credit grant, and sell it with a top-up once
-// it has a `product_id` and a selling price.
-func (a *CreditUnits) Create(ctx context.Context, creditUnitCreateRequest CreditUnitCreateRequest, opts ...RequestOption) (*CreditUnit, error) {
-	req := newRequest(http.MethodPost, "/api/v1/credit-units", opts)
+// Price usage in it with a charge's `credit_unit`, grant it with a credit pack, and sell it
+// once it has a `product` and a price. The unit is created with its product and prices at
+// once: a refused price creates nothing.
+func (a *CreditUnits) Create(ctx context.Context, createCreditUnit CreateCreditUnit, options *CreditUnitsCreateOptions, opts ...RequestOption) (*CreditUnit, error) {
+	req := newRequest(http.MethodPost, "/api/v2/credit-units", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(creditUnitCreateRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createCreditUnit)
 	var out CreditUnit
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -71,21 +199,22 @@ func (a *CreditUnits) Create(ctx context.Context, creditUnitCreateRequest Credit
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/credit-units/{id}.
+// Retrieve sends GET /api/v2/credit-units/{id_or_code}.
 //
 // # Get a credit unit
 //
-// The unit with its active selling prices.
-func (a *CreditUnits) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*CreditUnit, error) {
-	req := newRequest(http.MethodGet, "/api/v1/credit-units/{id}", opts)
-	req.SetPathParam("id", id)
+// By id, or by code (matched upper-cased), with its price in each currency it is sold in.
+func (a *CreditUnits) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*CreditUnit, error) {
+	req := newRequest(http.MethodGet, "/api/v2/credit-units/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out CreditUnit
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -96,23 +225,77 @@ func (a *CreditUnits) Retrieve(ctx context.Context, id string, opts ...RequestOp
 
 // Update a credit unit
 //
-// Partial update: an absent field is left unchanged. `code` and `precision` are immutable and
-// cannot be changed here. Setting `archived: true` blocks the unit from new prices, packs and
-// grants; existing ones keep working.
-func (a *CreditUnits) Update(ctx context.Context, id string, creditUnitUpdateRequest CreditUnitUpdateRequest, opts ...RequestOption) (*CreditUnit, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/credit-units/{id}", opts)
-	req.SetPathParam("id", id)
+// A JSON merge patch; the code and the precision never change.
+func (a *CreditUnits) Update(ctx context.Context, idOrCode string, updateCreditUnit UpdateCreditUnit, opts ...RequestOption) (*CreditUnit, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/credit-units/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(creditUnitUpdateRequest)
+	req.SetJSONBody(updateCreditUnit)
+	var out CreditUnit
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Archive a credit unit
+//
+// No new price, pack or grant may use it; prices, packs and wallets in it keep working.
+func (a *CreditUnits) Archive(ctx context.Context, idOrCode string, options *CreditUnitsArchiveOptions, opts ...RequestOption) (*CreditUnit, error) {
+	req := newRequest(http.MethodPost, "/api/v2/credit-units/{id_or_code}/archive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out CreditUnit
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Unarchive a credit unit
+//
+// New prices, packs and grants may use it again. Refused (`403`) when credit pricing is not in
+// the organization's plan.
+func (a *CreditUnits) Unarchive(ctx context.Context, idOrCode string, options *CreditUnitsUnarchiveOptions, opts ...RequestOption) (*CreditUnit, error) {
+	req := newRequest(http.MethodPost, "/api/v2/credit-units/{id_or_code}/unarchive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
 	var out CreditUnit
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err

@@ -9,40 +9,19 @@ import (
 
 // PriceChangeEventData is the PriceChangeEventData object of the Meteroid API.
 //
-// A rollout's price change on a subscription: written on it to apply on `effective_date`
-// (`.scheduled`), in force (`.applied`), or withdrawn before its date (`.withdrawn`).
+// A rollout's price change on a subscription: written on it to apply on its date
+// (`subscription.price_change.scheduled`), in force (`.applied`), or withdrawn before it
+// (`.withdrawn`; a ramp withdrawn after its first step stays at that step's prices).
 type PriceChangeEventData struct {
-	// The same after the change.
-	AfterAmount *int64 `json:"after_amount,omitempty"`
-
-	// A billing period's recurring amount before the change, in minor units, coupons taken off
-	// and usage aside; absent when the date is past what can be projected.
-	BeforeAmount *int64 `json:"before_amount,omitempty"`
-
-	Currency string `json:"currency"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// When the whole change is in force: a renewal, or a contract's term end.
-	EffectiveDate Date `json:"effective_date"`
-
-	// The same at a ramp's first step.
-	FirstStepAmount *int64 `json:"first_step_amount,omitempty"`
-
-	Lines RequiredSlice[PriceChangeLine] `json:"lines"`
+	Customer CustomerRef `json:"customer"`
 
 	// RFC 3339 timestamp.
 	OccurredAt time.Time `json:"occurred_at"`
 
-	// Months in the billing period the amounts are of.
-	PeriodMonths int32 `json:"period_months"`
+	PriceChange PriceChange `json:"price_change"`
 
-	// A ramp's first step, half of each price change, before `effective_date`.
-	RampFrom *Date `json:"ramp_from,omitempty"`
-
-	RolloutID RolloutID `json:"rollout_id"`
-
-	SubscriptionID SubscriptionID `json:"subscription_id"`
+	// The subscription, as `GET /subscriptions/{id}` reads it.
+	Subscription Subscription `json:"subscription"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -55,11 +34,11 @@ func (v *PriceChangeEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "PriceChangeEventData", "currency", "customer_id", "effective_date", "lines", "occurred_at", "period_months", "rollout_id", "subscription_id")
+	fields, err := objectFields(data, "PriceChangeEventData", "customer", "occurred_at", "price_change", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "after_amount", "before_amount", "currency", "customer_id", "effective_date", "first_step_amount", "lines", "occurred_at", "period_months", "ramp_from", "rollout_id", "subscription_id")
+	v.ExtraFields = extraFields(fields, "customer", "occurred_at", "price_change", "subscription")
 	return nil
 }
 

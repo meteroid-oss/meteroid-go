@@ -9,69 +9,63 @@ import (
 
 // EntitlementCheck is the EntitlementCheck object of the Meteroid API.
 //
-// Whether a customer may consume more of a feature now. Every level on the path must allow.
+// Whether the customer may use `requested` more of a feature now: every level must allow.
 type EntitlementCheck struct {
 	Allowed bool `json:"allowed"`
 
-	// When the answer was given; while usage cannot be read, when the usage that answered was last
-	// counted.
+	// When the usage the answer uses was counted: now, or, while usage cannot be read, the
+	// last live count (`usage_source: live`).
 	// RFC 3339 timestamp.
 	AsOf time.Time `json:"as_of"`
 
+	// Attributes the request asserted that the stored resource holds other values of: the
+	// stored ones were used.
 	AttributesIgnored RequiredSlice[string] `json:"attributes_ignored"`
 
-	// True when the usage was read when checking.
-	Exact bool `json:"exact"`
+	Feature FeatureRef `json:"feature"`
 
-	Feature EntitlementCheckFeature `json:"feature"`
+	Hint *CheckHint `json:"hint,omitempty"`
 
-	// Same as `allowed`.
-	HasAccess bool `json:"has_access"`
-
-	// `resource_omitted`: customer subscriptions answered while resource ones include the feature.
-	Hint *string `json:"hint,omitempty"`
-
-	// A limit that allows overage is exceeded by the request: access is granted, and billed.
+	// The request goes past a limit that allows usage past it and bills it: allowed, and billed.
 	InOverage bool `json:"in_overage"`
 
-	// Deprecated: always 0.
-	LagMs int64 `json:"lag_ms"`
-
-	Levels RequiredSlice[EntitlementLevelState] `json:"levels"`
+	// The primary level first.
+	Levels RequiredSlice[CheckLevel] `json:"levels"`
 
 	Limit *string `json:"limit,omitempty"`
 
-	// Deprecated: always empty. Customer-specific limits are entitlement overrides, reported in
-	// `used`, `limit` and `remaining`.
-	Limits RequiredSlice[EntitlementCheckLimit] `json:"limits"`
-
-	// True when a level is within 5% of its hard limit or past it (used against the limit). While
-	// true, check before every request and do not cache an answer that grants access.
+	// A level is within 5% of a limit that refuses, or past it: check before every use, and do
+	// not cache an answer that allows.
 	NearLimit bool `json:"near_limit"`
 
-	// The current period of the limit's usage; absent for a limit counted by your app.
-	Period *EntitlementCheckPeriod `json:"period,omitempty"`
+	// Absent when allowed.
+	Reason *CheckReason `json:"reason,omitempty"`
 
-	Reason EntitlementCheckReason `json:"reason"`
+	ReasonType *CheckReasonType `json:"reason_type,omitempty"`
 
-	ReasonType *EntitlementCheckReasonType `json:"reason_type,omitempty"`
-
-	// Units left before the limit, grace excluded; for a limit counted from a credit balance, the
-	// balance (`requested` is in credits).
+	// Left before the limit, not counting its grace; on a limit counted from credits, the
+	// balance `requested` (in credits) is weighed against.
 	Remaining *string `json:"remaining,omitempty"`
 
-	// When to check again, in milliseconds.
-	RetryAfterMs *int64 `json:"retry_after_ms,omitempty"`
+	// When a refusal may lift: the latest reset among the refusing levels when each is a limit
+	// that resets, or 30 seconds ahead when usage could not be read.
+	// RFC 3339 timestamp.
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+
+	// The customer's spend limits whose usage charges reached their amount. They never make
+	// the check refuse: stopping usage at a limit whose `action` is `stop` is up to you.
+	SpendLimitsReached []SpendLimitReached `json:"spend_limits_reached,omitzero"`
 
 	UsageSource UsageSource `json:"usage_source"`
 
-	// `used`, `limit`, `remaining` and `period` report the level that denies, else the feature's
-	// own. Absent without a limit.
+	// `used`, `limit` and `remaining` are the refusing level's, else the primary level's; absent
+	// without a limit.
 	Used *string `json:"used,omitempty"`
 
-	// The value of a `VALUE` feature.
-	Value *ConfigValue `json:"value,omitempty"`
+	// The primary level's value, capped by the other levels.
+	Value *EntitlementValue `json:"value,omitempty"`
 
+	// `usage_unavailable`: a level's usage could not be read, its `used` is absent.
 	Warnings RequiredSlice[string] `json:"warnings"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -85,11 +79,11 @@ func (v *EntitlementCheck) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "EntitlementCheck", "allowed", "as_of", "attributes_ignored", "exact", "feature", "has_access", "in_overage", "lag_ms", "levels", "limits", "near_limit", "reason", "usage_source", "warnings")
+	fields, err := objectFields(data, "EntitlementCheck", "allowed", "as_of", "attributes_ignored", "feature", "in_overage", "levels", "near_limit", "usage_source", "warnings")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "allowed", "as_of", "attributes_ignored", "exact", "feature", "has_access", "hint", "in_overage", "lag_ms", "levels", "limit", "limits", "near_limit", "period", "reason", "reason_type", "remaining", "retry_after_ms", "usage_source", "used", "value", "warnings")
+	v.ExtraFields = extraFields(fields, "allowed", "as_of", "attributes_ignored", "feature", "hint", "in_overage", "levels", "limit", "near_limit", "reason", "reason_type", "remaining", "retry_at", "spend_limits_reached", "usage_source", "used", "value", "warnings")
 	return nil
 }
 

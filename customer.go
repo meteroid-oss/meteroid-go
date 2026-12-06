@@ -2,65 +2,75 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Customer is the Customer object of the Meteroid API.
+//
+// A customer: who is billed, in one currency, with its addresses, tax and invoicing settings.
 type Customer struct {
-	Alias *string `json:"alias,omitempty"`
+	// Where the customer came from; absent when nothing was recorded.
+	Acquisition *Acquisition `json:"acquisition,omitempty"`
 
+	// Archived: kept, with what is linked to it, but left out of lists unless asked.
+	Archived bool `json:"archived"`
+
+	// When it was archived; absent on a live customer.
+	// RFC 3339 timestamp.
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+
+	// The address printed on its invoices, which its tax is computed from.
 	BillingAddress *Address `json:"billing_address,omitempty"`
 
-	BillingEmail *string `json:"billing_email,omitempty"`
+	// When it was created.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German
-	// public bodies). Required by XRechnung.
-	BuyerReference *string `json:"buyer_reference,omitempty"`
+	// What the customer is billed in (ISO 4217); absent until its first subscription, invoice
+	// or wallet credit sets it.
+	Currency *string `json:"currency,omitempty"`
 
-	ConnectedAccountID *string `json:"connected_account_id,omitempty"`
+	// Values of the tenant's customer properties, by key.
+	CustomProperties RequiredMap[json.RawMessage] `json:"custom_properties"`
 
-	// The customer's currency; the tenant's reporting currency until its first subscription,
-	// invoice or wallet credit sets one.
-	Currency Currency `json:"currency"`
+	// The billing email.
+	Email *string `json:"email,omitempty"`
 
-	// User-defined custom property values, keyed by definition `key`.
-	CustomProperties json.RawMessage `json:"custom_properties"`
+	// The integrator's own id, unique per tenant; paths take it as the id does.
+	ExternalID *string `json:"external_id,omitempty"`
 
-	CustomTaxes RequiredSlice[CustomTaxRate] `json:"custom_taxes"`
-
-	CustomerType *CustomerType `json:"customer_type,omitempty"`
-
-	// BT-49 — where the buyer receives e-invoices.
-	ElectronicAddress *ElectronicAddress `json:"electronic_address,omitempty"`
-
+	// The person's given name; with `last_name`, an individual's name.
 	FirstName *string `json:"first_name,omitempty"`
 
+	// The customer's id; paths take it, or the external id.
 	ID CustomerID `json:"id"`
 
-	InvoicingEmails RequiredSlice[string] `json:"invoicing_emails"`
+	// How the customer's invoices are issued and sent.
+	Invoicing CustomerInvoicing `json:"invoicing"`
 
-	InvoicingEntityID InvoicingEntityID `json:"invoicing_entity_id"`
-
-	// Deprecated: the first entry of `preferred_locales`.
-	//
-	// Deprecated: this field is deprecated in the Meteroid API.
-	InvoicingLanguage *string `json:"invoicing_language,omitempty"`
-
+	// The person's family name; with `first_name`, an individual's name.
 	LastName *string `json:"last_name,omitempty"`
 
-	// BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-	LegalNumber *string `json:"legal_number,omitempty"`
-
+	// A company's name, or a person's full name.
 	Name string `json:"name"`
 
+	// The customer's phone number, as written.
 	Phone *string `json:"phone,omitempty"`
 
-	// Preferred document languages, most-preferred first (BCP-47 tags, e.g.
-	// `["fr-FR", "en"]`); overrides the invoicing entity default.
-	PreferredLocales RequiredSlice[string] `json:"preferred_locales"`
-
+	// Where goods are shipped.
 	ShippingAddress *ShippingAddress `json:"shipping_address,omitempty"`
 
-	VatNumber *string `json:"vat_number,omitempty"`
+	// How the customer is taxed, and the identifiers its invoices carry.
+	Tax CustomerTax `json:"tax"`
+
+	// A company or a person.
+	Type CustomerKind `json:"type"`
+
+	// When it last changed.
+	// RFC 3339 timestamp.
+	UpdatedAt time.Time `json:"updated_at"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -73,11 +83,11 @@ func (v *Customer) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Customer", "currency", "custom_taxes", "id", "invoicing_emails", "invoicing_entity_id", "name", "preferred_locales")
+	fields, err := objectFields(data, "Customer", "archived", "created_at", "custom_properties", "id", "invoicing", "name", "tax", "type", "updated_at")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "alias", "billing_address", "billing_email", "buyer_reference", "connected_account_id", "currency", "custom_properties", "custom_taxes", "customer_type", "electronic_address", "first_name", "id", "invoicing_emails", "invoicing_entity_id", "invoicing_language", "last_name", "legal_number", "name", "phone", "preferred_locales", "shipping_address", "vat_number")
+	v.ExtraFields = extraFields(fields, "acquisition", "archived", "archived_at", "billing_address", "created_at", "currency", "custom_properties", "email", "external_id", "first_name", "id", "invoicing", "last_name", "name", "phone", "shipping_address", "tax", "type", "updated_at")
 	return nil
 }
 

@@ -2,31 +2,60 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // CustomPropertyDefinition is the CustomPropertyDefinition object of the Meteroid API.
+//
+// A custom property: the key a resource's `custom_properties` holds its value under, and what
+// that value may be.
 type CustomPropertyDefinition struct {
+	// Archived: no longer checked on writes; the values held are kept.
 	Archived bool `json:"archived"`
 
-	Config PropertyConfig `json:"config"`
+	// When it was archived; absent on a live definition.
+	// RFC 3339 timestamp.
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// What a value is checked against, beside its type.
+	Config CustomPropertyConfig `json:"config"`
+
+	// When it was created.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
+
+	// The value a resource created without one gets.
 	DefaultValue json.RawMessage `json:"default_value,omitempty"`
 
+	// What the property is for.
 	Description *string `json:"description,omitempty"`
 
+	// Where the dashboard shows it, lowest first.
 	DisplayOrder int32 `json:"display_order"`
 
-	EntityType CustomPropertyEntityType `json:"entity_type"`
+	// The resource it applies to; immutable.
+	EntityType CustomPropertyEntity `json:"entity_type"`
 
+	// The definition's id.
 	ID CustomPropertyDefinitionID `json:"id"`
 
+	// Unique among the live definitions of its entity type, immutable.
 	Key string `json:"key"`
 
+	// The property's name, as the dashboard shows it.
 	Name string `json:"name"`
 
-	PropertyType CustomPropertyType `json:"property_type"`
-
+	// A resource of its type is refused without a value.
 	Required bool `json:"required"`
+
+	// Immutable.
+	Type CustomPropertyType `json:"type"`
+
+	// When it last changed; absent when it never did.
+	// RFC 3339 timestamp.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -39,11 +68,11 @@ func (v *CustomPropertyDefinition) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CustomPropertyDefinition", "archived", "config", "display_order", "entity_type", "id", "key", "name", "property_type", "required")
+	fields, err := objectFields(data, "CustomPropertyDefinition", "archived", "config", "created_at", "display_order", "entity_type", "id", "key", "name", "required", "type")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived", "config", "default_value", "description", "display_order", "entity_type", "id", "key", "name", "property_type", "required")
+	v.ExtraFields = extraFields(fields, "archived", "archived_at", "config", "created_at", "default_value", "description", "display_order", "entity_type", "id", "key", "name", "required", "type", "updated_at")
 	return nil
 }
 

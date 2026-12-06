@@ -9,49 +9,76 @@ import (
 
 // Entitlement is the Entitlement object of the Meteroid API.
 //
-// One row. `id` is its lineage: an edit revokes the row and writes a successor under the same id.
+// A value given to a feature by its owner (a plan version, an add-on, a subscription, a
+// customer override or the feature's defaults). Editing a row keeps its id: the edit becomes a
+// new version, and `GET /entitlements/{id}/history` lists them all.
 type Entitlement struct {
-	Condition map[string][]string `json:"condition,omitempty"`
+	// `{"<type>.<attribute>": [values]}`: the row applies only where each attribute holds one
+	// of its values.
+	Condition map[string][]string `json:"condition,omitzero"`
 
-	// When the lineage was created.
+	// When the row was first written.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	CreatedBy *Actor `json:"created_by,omitempty"`
+	// Who wrote this version; absent when it was not recorded.
+	CreatedBy *ChangeActor `json:"created_by,omitempty"`
 
+	// A limit counted from credits, in a plan version's or an add-on's list: the credits its
+	// credit charges grant of the unit.
+	Credits *GrantedCredits `json:"credits,omitempty"`
+
+	// How the value combines with the rows before it.
 	Effect EntitlementEffect `json:"effect"`
 
-	FeatureID FeatureID `json:"feature_id"`
+	// The feature, by code.
+	Feature string `json:"feature"`
 
+	// The row's id, kept by its edits.
 	ID EntitlementID `json:"id"`
 
-	Level EntitlementLevel `json:"level"`
+	// Where the value applies. A row written without `level` reads at its feature's level
+	// (`applies_per`).
+	Level LevelKind `json:"level"`
 
-	LevelTypeID *string `json:"level_type_id,omitempty"`
+	// What the row belongs to.
+	Owner EntitlementOwner `json:"owner"`
 
-	PolicyOverride *FeaturePolicy `json:"policy_override,omitempty"`
+	// A `set` row's own policy for its limit, in place of the feature's.
+	Policy *Policy `json:"policy,omitempty"`
 
+	// A feature's default row: who it reaches.
+	Reach *DefaultReach `json:"reach,omitempty"`
+
+	// Why the row was written, as its writer said.
 	Reason *string `json:"reason,omitempty"`
 
-	// A customer override on one stored resource.
-	ResourceID *string `json:"resource_id,omitempty"`
+	// A customer's override for one of its stored resources only.
+	Resource *ResourceRef `json:"resource,omitempty"`
 
-	// History rows: when an edit replaced the row, or it was deleted.
+	// With `level: resource_type`: the type's code.
+	ResourceType *string `json:"resource_type,omitempty"`
+
+	// When this version stopped applying: replaced by an edit, or revoked.
 	// RFC 3339 timestamp.
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
 
+	// Who revoked it, when it was revoked rather than edited.
 	RevokedBy *string `json:"revoked_by,omitempty"`
 
-	// When this row was written.
+	// When this version was written.
 	// RFC 3339 timestamp.
 	UpdatedAt time.Time `json:"updated_at"`
 
+	// When the row starts applying; absent: from its creation.
 	// RFC 3339 timestamp.
 	ValidFrom *time.Time `json:"valid_from,omitempty"`
 
+	// When the row stops applying; absent: it does not end.
 	// RFC 3339 timestamp.
 	ValidUntil *time.Time `json:"valid_until,omitempty"`
 
+	// What the row gives the feature.
 	Value EntitlementValue `json:"value"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -65,11 +92,11 @@ func (v *Entitlement) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Entitlement", "created_at", "effect", "feature_id", "id", "level", "updated_at", "value")
+	fields, err := objectFields(data, "Entitlement", "created_at", "effect", "feature", "id", "level", "owner", "updated_at", "value")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "condition", "created_at", "created_by", "effect", "feature_id", "id", "level", "level_type_id", "policy_override", "reason", "resource_id", "revoked_at", "revoked_by", "updated_at", "valid_from", "valid_until", "value")
+	v.ExtraFields = extraFields(fields, "condition", "created_at", "created_by", "credits", "effect", "feature", "id", "level", "owner", "policy", "reach", "reason", "resource", "resource_type", "revoked_at", "revoked_by", "updated_at", "valid_from", "valid_until", "value")
 	return nil
 }
 

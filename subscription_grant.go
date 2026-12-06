@@ -4,42 +4,156 @@ package meteroid
 
 import "encoding/json"
 
-// SubscriptionGrant is the SubscriptionGrant object of the Meteroid API.
+// SubscriptionGrant is a tagged union discriminated by the type field.
 //
-// What a subscription's own rows grant on a level another subscription decides: "grants 1k;
-// Pro on the customer decides 10k".
+// A grant of an offer applied to the subscription: what it gives (as its offer's grant), its
+// dates there, where it came from and the row it wrote.
+//
+// When [SubscriptionGrant.IsKnown] reports true, exactly one variant pointer is
+// set, matching Type. A variant added to the API after this SDK
+// version was released still decodes without error, but with every variant
+// pointer nil: always give a `switch` on Type a `default:` branch (or
+// check IsKnown first) instead of dereferencing a pointer unconditionally. The
+// unknown variant's JSON is available from [SubscriptionGrant.Raw].
 type SubscriptionGrant struct {
-	DecidingPlanName *string `json:"deciding_plan_name,omitempty"`
+	// Type selects the active variant. Compare it against the
+	// SubscriptionGrant* constants.
+	Type SubscriptionGrantType `json:"type"`
 
-	// The deciding subscription's resource (`site=s1`); absent for the customer's own.
-	DecidingResourcePath *string `json:"deciding_resource_path,omitempty"`
+	// Discount is set when Type is SubscriptionGrantDiscount.
+	Discount *SubscriptionDiscountGrant `json:"-"`
+	// Credit is set when Type is SubscriptionGrantCredit.
+	Credit *SubscriptionCreditGrant `json:"-"`
+	// Entitlement is set when Type is SubscriptionGrantEntitlement.
+	Entitlement *SubscriptionEntitlementGrant `json:"-"`
+	// AddOn is set when Type is SubscriptionGrantAddOn.
+	AddOn *SubscriptionAddOnGrant `json:"-"`
 
-	DecidingSubscriptionID string `json:"deciding_subscription_id"`
-
-	// Absent when the subscription includes the feature through its product alone.
-	Value *EntitlementValue `json:"value,omitempty"`
-
-	// ExtraFields holds the properties this SDK version does not know, as
-	// decoded, and sends them along when encoding.
-	ExtraFields map[string]json.RawMessage `json:"-"`
+	// raw keeps the payload of a variant this SDK version does not know about, so
+	// that decoding and re-encoding an unknown variant preserves every field and
+	// value. It is not byte-for-byte identical: `encoding/json` compacts the
+	// whitespace and escapes `<`, `>` and `&` as `\u003c`, `\u003e` and `\u0026`.
+	raw json.RawMessage
 }
 
-// UnmarshalJSON implements json.Unmarshaler, keeping unknown properties in ExtraFields.
-func (v *SubscriptionGrant) UnmarshalJSON(data []byte) error {
-	type plain SubscriptionGrant
-	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
-		return err
-	}
-	fields, err := objectFields(data, "SubscriptionGrant", "deciding_subscription_id")
-	if err != nil {
-		return err
-	}
-	v.ExtraFields = extraFields(fields, "deciding_plan_name", "deciding_resource_path", "deciding_subscription_id", "value")
-	return nil
+// SubscriptionGrantType is the type of a [SubscriptionGrant], one of the SubscriptionGrant*
+// constants for a variant this SDK version knows.
+type SubscriptionGrantType string
+
+// Discriminator values for SubscriptionGrant.
+const (
+	SubscriptionGrantDiscount    SubscriptionGrantType = "discount"
+	SubscriptionGrantCredit      SubscriptionGrantType = "credit"
+	SubscriptionGrantEntitlement SubscriptionGrantType = "entitlement"
+	SubscriptionGrantAddOn       SubscriptionGrantType = "add_on"
+)
+
+// NewSubscriptionGrantDiscount builds a SubscriptionGrant holding the discount variant.
+func NewSubscriptionGrantDiscount(value SubscriptionDiscountGrant) SubscriptionGrant {
+	return SubscriptionGrant{Type: SubscriptionGrantDiscount, Discount: &value}
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
-func (v SubscriptionGrant) MarshalJSON() ([]byte, error) {
-	type plain SubscriptionGrant
-	return marshalWithExtra(plain(v), v.ExtraFields)
+// NewSubscriptionGrantCredit builds a SubscriptionGrant holding the credit variant.
+func NewSubscriptionGrantCredit(value SubscriptionCreditGrant) SubscriptionGrant {
+	return SubscriptionGrant{Type: SubscriptionGrantCredit, Credit: &value}
+}
+
+// NewSubscriptionGrantEntitlement builds a SubscriptionGrant holding the entitlement variant.
+func NewSubscriptionGrantEntitlement(value SubscriptionEntitlementGrant) SubscriptionGrant {
+	return SubscriptionGrant{Type: SubscriptionGrantEntitlement, Entitlement: &value}
+}
+
+// NewSubscriptionGrantAddOn builds a SubscriptionGrant holding the add_on variant.
+func NewSubscriptionGrantAddOn(value SubscriptionAddOnGrant) SubscriptionGrant {
+	return SubscriptionGrant{Type: SubscriptionGrantAddOn, AddOn: &value}
+}
+
+// IsKnown reports whether Type is one of the variants this SDK version
+// knows about, i.e. one of the SubscriptionGrant* constants. It is false for a
+// variant added to the API later, whose payload is then only available from
+// [SubscriptionGrant.Raw].
+func (u SubscriptionGrant) IsKnown() bool {
+	switch u.Type {
+	case SubscriptionGrantDiscount, SubscriptionGrantCredit, SubscriptionGrantEntitlement, SubscriptionGrantAddOn:
+		return true
+	}
+	return false
+}
+
+// Raw returns the JSON of a variant this SDK version does not know about, as
+// decoded (see [SubscriptionGrant.IsKnown]). It is nil for a known variant, and
+// for a value that was not decoded from JSON. The returned slice is a copy.
+func (u SubscriptionGrant) Raw() json.RawMessage {
+	if u.IsKnown() || len(u.raw) == 0 {
+		return nil
+	}
+	return append(json.RawMessage(nil), u.raw...)
+}
+
+// MarshalJSON implements json.Marshaler.
+func (u SubscriptionGrant) MarshalJSON() ([]byte, error) {
+	switch u.Type {
+	case SubscriptionGrantDiscount:
+		if u.Discount == nil {
+			return nil, &UnionError{Union: "SubscriptionGrant", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "discount", u.Discount)
+	case SubscriptionGrantCredit:
+		if u.Credit == nil {
+			return nil, &UnionError{Union: "SubscriptionGrant", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "credit", u.Credit)
+	case SubscriptionGrantEntitlement:
+		if u.Entitlement == nil {
+			return nil, &UnionError{Union: "SubscriptionGrant", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "entitlement", u.Entitlement)
+	case SubscriptionGrantAddOn:
+		if u.AddOn == nil {
+			return nil, &UnionError{Union: "SubscriptionGrant", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "add_on", u.AddOn)
+	}
+
+	if len(u.raw) > 0 {
+		return u.raw, nil
+	}
+	if u.Type == "" {
+		return nil, &UnionError{Union: "SubscriptionGrant", Discriminator: "", Reason: "no variant set"}
+	}
+	return nil, &UnionError{Union: "SubscriptionGrant", Discriminator: string(u.Type), Reason: "unknown discriminator"}
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+//
+// Payloads carrying an unrecognized discriminator are kept rather than rejected,
+// so a newer API version does not break older SDK builds. Re-encoding such a
+// value reproduces the same JSON document, though not necessarily the same
+// bytes: `encoding/json` compacts whitespace and escapes `<`, `>` and `&`.
+func (u *SubscriptionGrant) UnmarshalJSON(data []byte) error {
+	var tag struct {
+		Type SubscriptionGrantType `json:"type"`
+	}
+	if err := json.Unmarshal(data, &tag); err != nil {
+		return err
+	}
+
+	*u = SubscriptionGrant{Type: tag.Type}
+	switch tag.Type {
+	case SubscriptionGrantDiscount:
+		u.Discount = new(SubscriptionDiscountGrant)
+		return json.Unmarshal(data, u.Discount)
+	case SubscriptionGrantCredit:
+		u.Credit = new(SubscriptionCreditGrant)
+		return json.Unmarshal(data, u.Credit)
+	case SubscriptionGrantEntitlement:
+		u.Entitlement = new(SubscriptionEntitlementGrant)
+		return json.Unmarshal(data, u.Entitlement)
+	case SubscriptionGrantAddOn:
+		u.AddOn = new(SubscriptionAddOnGrant)
+		return json.Unmarshal(data, u.AddOn)
+	default:
+		u.raw = append(json.RawMessage(nil), data...)
+		return nil
+	}
 }

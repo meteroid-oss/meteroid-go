@@ -4,15 +4,17 @@ package meteroid
 
 // LimitCountedBy is one of [AllLimitCountedByValues], or a value this SDK version
 // does not know.
+//
+// What counts a limit's usage.
 type LimitCountedBy string
 
 // Known values of LimitCountedBy.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	LimitCountedByEvents  LimitCountedBy = "EVENTS"
-	LimitCountedByApp     LimitCountedBy = "APP"
-	LimitCountedByCredits LimitCountedBy = "CREDITS"
+	LimitCountedByEvents  LimitCountedBy = "events"
+	LimitCountedByApp     LimitCountedBy = "app"
+	LimitCountedByCredits LimitCountedBy = "credits"
 )
 
 // AllLimitCountedByValues lists every LimitCountedBy value known to this SDK version.

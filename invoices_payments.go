@@ -12,56 +12,57 @@ type InvoicesPayments struct {
 	client *Client
 }
 
-// Create sends POST /api/v1/invoices/{invoice_id}/payments.
+// Create sends POST /api/v2/invoices/{id}/payments.
 //
-// # Record an invoice payment
+// # Record a payment
 //
-// Record a partial or full payment received outside Meteroid against a finalized invoice.
-// Paying the remaining balance marks the invoice paid.
-func (a *InvoicesPayments) Create(ctx context.Context, invoiceID string, idempotencyKey string, recordInvoicePaymentRequest RecordInvoicePaymentRequest, opts ...RequestOption) (*Transaction, error) {
-	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/payments", opts)
-	req.SetPathParam("invoice_id", invoiceID)
+// Records a payment received outside Meteroid, in part or in whole: paying what is due makes
+// the invoice paid. An `Idempotency-Key` is required: a retry never records it twice.
+func (a *InvoicesPayments) Create(ctx context.Context, id string, idempotencyKey string, recordPayment RecordPayment, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/payments", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
-	req.SetJSONBody(recordInvoicePaymentRequest)
-	var out Transaction
+	req.SetJSONBody(recordPayment)
+	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Reverse an invoice payment
+// Reverse a payment
 //
-// Record the full reversal of a settled manual payment.
-func (a *InvoicesPayments) Reverse(ctx context.Context, invoiceID string, transactionID string, idempotencyKey string, reverseInvoicePaymentRequest ReverseInvoicePaymentRequest, opts ...RequestOption) (*Transaction, error) {
-	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse", opts)
-	req.SetPathParam("invoice_id", invoiceID)
-	req.SetPathParam("transaction_id", transactionID)
+// Records that a payment recorded by hand was clawed back in whole (returned, charged back…).
+// An `Idempotency-Key` is required.
+func (a *InvoicesPayments) Reverse(ctx context.Context, id string, paymentID string, idempotencyKey string, reversePayment ReversePayment, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/payments/{payment_id}/reverse", opts)
+	req.SetPathParam("id", id)
+	req.SetPathParam("payment_id", paymentID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
-	req.SetJSONBody(reverseInvoicePaymentRequest)
-	var out Transaction
+	req.SetJSONBody(reversePayment)
+	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

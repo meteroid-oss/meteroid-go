@@ -9,37 +9,49 @@ import (
 )
 
 func TestFeatures_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"RAISE_TO","feature_id":"feature_id_76","id":"entitlement_id_37","level":"FEATURE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_78","kind":"LIMIT","name":"sample","status":"ACTIVE"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"raise_to","feature":"sample","id":"entitlement_id_94","level":"resource_type","owner":{"id":"sample","type":"feature_everyone"},"updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"on"}}],"id":"feature_id_47","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.Features().List, nil)
-	expect(t, requests, "GET /api/v1/features")
+	expect(t, requests, "GET /api/v2/features")
 }
 
 func TestFeatures_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"ADD","feature_id":"feature_id_98","id":"entitlement_id_79","level":"CUSTOMER","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_13","kind":"LIMIT","name":"sample","status":"ACTIVE"}`)
-	call(t, client.Features().Create, decode[meteroid.CreateFeatureRequest](t, `{"code":"sample","name":"sample"}`))
-	expect(t, requests, "POST /api/v1/features")
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Features().Create, decode[meteroid.CreateFeature](t, `{"code":"sample","name":"sample","type":{"type":"boolean"}}`), nil)
+	expect(t, requests, "POST /api/v2/features")
 }
 
 func TestFeatures_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"ADD","feature_id":"feature_id_98","id":"entitlement_id_79","level":"CUSTOMER","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_13","kind":"LIMIT","name":"sample","status":"ACTIVE"}`)
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
 	call(t, client.Features().Retrieve, "id_or_code")
-	expect(t, requests, "GET /api/v1/features/id_or_code")
+	expect(t, requests, "GET /api/v2/features/id_or_code")
 }
 
 func TestFeatures_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","defaults":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"ADD","feature_id":"feature_id_98","id":"entitlement_id_79","level":"CUSTOMER","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":false}}],"id":"feature_id_13","kind":"LIMIT","name":"sample","status":"ACTIVE"}`)
-	call(t, client.Features().Update, "id_or_code", decode[meteroid.UpdateFeatureRequest](t, `{}`))
-	expect(t, requests, "PATCH /api/v1/features/id_or_code")
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Features().Update, "id_or_code", decode[meteroid.UpdateFeature](t, `{}`))
+	expect(t, requests, "PATCH /api/v2/features/id_or_code")
 }
 
 func TestFeatures_Archive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Features().Archive, "id_or_code")
-	expect(t, requests, "POST /api/v1/features/id_or_code/archive")
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Features().Archive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/features/id_or_code/archive")
+}
+
+func TestFeatures_Disable(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Features().Disable, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/features/id_or_code/disable")
+}
+
+func TestFeatures_Enable(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Features().Enable, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/features/id_or_code/enable")
 }
 
 func TestFeatures_Unarchive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Features().Unarchive, "id_or_code")
-	expect(t, requests, "POST /api/v1/features/id_or_code/unarchive")
+	client, requests := mock(200, "application/json", `{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"defaults":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"feature_id_99","name":"sample","status":"disabled","type":{"type":"boolean"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Features().Unarchive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/features/id_or_code/unarchive")
 }

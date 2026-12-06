@@ -8,29 +8,40 @@ import (
 )
 
 // AddOn is the AddOn object of the Meteroid API.
+//
+// A charge sold beside a plan: one product, priced per currency and cadence, the
+// subscription's cadence picking its price. A plan version offers it (`add_ons`), a
+// subscription holds it.
 type AddOn struct {
-	// RFC 3339 timestamp.
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+	// No longer sold; the subscriptions holding it keep it.
+	Archived bool `json:"archived"`
 
+	// Its prices are each in every option (`*`).
+	Charge Charge `json:"charge"`
+
+	// Unique per tenant, immutable; paths and plan versions take it in place of the id.
+	Code string `json:"code"`
+
+	// When the add-on was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
+	// What the add-on is, in the tenant's words.
 	Description *string `json:"description,omitempty"`
 
-	Entitlements []Entitlement `json:"entitlements,omitempty"`
+	// Its rows, canonical; each counts per instance held (seats held for one sold per seat).
+	Entitlements RequiredSlice[Entitlement] `json:"entitlements"`
 
-	FeeType *ProductFeeTypeEnum `json:"fee_type,omitempty"`
-
+	// The add-on's id.
 	ID AddOnID `json:"id"`
 
-	MaxInstancesPerSubscription *int32 `json:"max_instances_per_subscription,omitempty"`
+	// How many a subscription may hold; none: no limit. One charging per seat is held once.
+	MaxInstances *int32 `json:"max_instances,omitempty"`
 
+	// What a buyer reads, on the portal, checkout and invoices.
 	Name string `json:"name"`
 
-	PriceID PriceID `json:"price_id"`
-
-	ProductID ProductID `json:"product_id"`
-
+	// Customers may add it themselves (portal, checkout).
 	SelfServiceable bool `json:"self_serviceable"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -44,11 +55,11 @@ func (v *AddOn) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "AddOn", "created_at", "id", "name", "price_id", "product_id", "self_serviceable")
+	fields, err := objectFields(data, "AddOn", "archived", "charge", "code", "created_at", "entitlements", "id", "name", "self_serviceable")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived_at", "created_at", "description", "entitlements", "fee_type", "id", "max_instances_per_subscription", "name", "price_id", "product_id", "self_serviceable")
+	v.ExtraFields = extraFields(fields, "archived", "charge", "code", "created_at", "description", "entitlements", "id", "max_instances", "name", "self_serviceable")
 	return nil
 }
 

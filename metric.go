@@ -8,16 +8,25 @@ import (
 )
 
 // Metric is the Metric object of the Meteroid API.
+//
+// What usage is measured by: the usage events carrying `event_code`, filtered, then aggregated
+// per period.
 type Metric struct {
+	Aggregation Aggregation `json:"aggregation"`
+
+	// The event property aggregated, for all but a count.
 	AggregationKey *string `json:"aggregation_key,omitempty"`
 
-	AggregationType BillingMetricAggregateEnum `json:"aggregation_type"`
+	// Archived: off the catalog for new uses; what already names it keeps billing.
+	Archived bool `json:"archived"`
 
-	// RFC 3339 timestamp.
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
-
+	// Whose subscriptions bill its events.
 	AttributedTo AttributedTo `json:"attributed_to"`
 
+	// The event property each invoice line is broken down by, still priced on its total.
+	BreakdownBy *string `json:"breakdown_by,omitempty"`
+
+	// Unique per tenant, immutable: what paths and references name the metric by.
 	Code string `json:"code"`
 
 	// RFC 3339 timestamp.
@@ -25,33 +34,32 @@ type Metric struct {
 
 	Description *string `json:"description,omitempty"`
 
-	Filters []MetricFilter `json:"filters,omitempty"`
+	// The code the usage events it reads carry; several metrics may read one.
+	EventCode string `json:"event_code"`
+
+	Family ProductFamilyRef `json:"family"`
+
+	// Only the events matching every one count; empty counts them all.
+	Filters RequiredSlice[Filter] `json:"filters"`
+
+	// The event property whose values are billed as lines of their own, each priced alone.
+	GroupBy *string `json:"group_by,omitempty"`
 
 	ID BillableMetricID `json:"id"`
 
 	Name string `json:"name"`
 
-	ProductFamilyID ProductFamilyID `json:"product_family_id"`
+	// The product it measures.
+	Product *ProductRef `json:"product,omitempty"`
 
-	ProductID *ProductID `json:"product_id,omitempty"`
-
-	SegmentationMatrix *MetricSegmentationMatrix `json:"segmentation_matrix,omitempty"`
-
+	// How usage is scaled before it is priced; absent when it is priced as aggregated.
 	UnitConversion *UnitConversion `json:"unit_conversion,omitempty"`
 
-	// What several units of the metric are called, e.g. `tokens`.
+	// What several units are called (`tokens`); absent without a unit.
 	UnitPlural *string `json:"unit_plural,omitempty"`
 
-	// What one unit of the metric is called, e.g. `token`. Set together with `unit_plural`.
+	// What one unit is called (`token`); absent without a unit.
 	UnitSingular *string `json:"unit_singular,omitempty"`
-
-	// Event property, e.g. `project_id`, that breaks each invoice line down by value. The line is
-	// still priced on its total usage, and each value shows its quantity and share of the amount.
-	UsageBreakdownKey *string `json:"usage_breakdown_key,omitempty"`
-
-	// Event property, e.g. `cluster_id`, whose values are billed as separate invoice lines, each
-	// priced on its own usage.
-	UsageGroupKey *string `json:"usage_group_key,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -64,11 +72,11 @@ func (v *Metric) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Metric", "aggregation_type", "attributed_to", "code", "created_at", "id", "name", "product_family_id")
+	fields, err := objectFields(data, "Metric", "aggregation", "archived", "attributed_to", "code", "created_at", "event_code", "family", "filters", "id", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "aggregation_key", "aggregation_type", "archived_at", "attributed_to", "code", "created_at", "description", "filters", "id", "name", "product_family_id", "product_id", "segmentation_matrix", "unit_conversion", "unit_plural", "unit_singular", "usage_breakdown_key", "usage_group_key")
+	v.ExtraFields = extraFields(fields, "aggregation", "aggregation_key", "archived", "attributed_to", "breakdown_by", "code", "created_at", "description", "event_code", "family", "filters", "group_by", "id", "name", "product", "unit_conversion", "unit_plural", "unit_singular")
 	return nil
 }
 

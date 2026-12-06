@@ -4,15 +4,20 @@ package meteroid
 
 // AutoTopUpStatus is one of [AllAutoTopUpStatusValues], or a value this SDK version
 // does not know.
+//
+// Whether automatic top-up charges: `active` charges at the threshold; `disabled` is turned
+// off, its terms kept; `suspended` stopped after failed or reversed payments, a price increase
+// or a change of the customer's currency, or until the customer confirms terms an operator
+// changed.
 type AutoTopUpStatus string
 
 // Known values of AutoTopUpStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	AutoTopUpStatusActive    AutoTopUpStatus = "ACTIVE"
-	AutoTopUpStatusDisabled  AutoTopUpStatus = "DISABLED"
-	AutoTopUpStatusSuspended AutoTopUpStatus = "SUSPENDED"
+	AutoTopUpStatusActive    AutoTopUpStatus = "active"
+	AutoTopUpStatusDisabled  AutoTopUpStatus = "disabled"
+	AutoTopUpStatusSuspended AutoTopUpStatus = "suspended"
 )
 
 // AllAutoTopUpStatusValues lists every AutoTopUpStatus value known to this SDK version.

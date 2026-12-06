@@ -2,114 +2,29 @@
 
 package meteroid
 
-import (
-	"encoding/json"
-	"time"
-)
+import "encoding/json"
 
 // CreditGrant is the CreditGrant object of the Meteroid API.
 //
-// A lot of credit given to or bought by a customer. An invoice applies promotional currency
-// credit before tax and paid credit after it. Within each, it draws the grants that belong to
-// the invoiced subscription first, then grants restricted to products (the fewest products
-// first), then usage-only grants, then the others; then by lowest `priority`, then the soonest
-// to lapse.
+// The credit one unit of a credit pack grants once paid.
 type CreditGrant struct {
-	// Amount granted, in minor units of `currency` or `credit_unit`.
-	Amount int64 `json:"amount"`
+	// Positive, a decimal string in the price's currency (major unit), or in `credit_unit`
+	// when set.
+	AmountDecimal string `json:"amount_decimal"`
 
-	// The products whose charges the credit pays, combined with `applies_to`; empty when it
-	// applies to every product.
-	ApplicableProductIDs RequiredSlice[ProductID] `json:"applicable_product_ids"`
-
-	// ALL pays any charge on an invoice; USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
-
-	// Only on the response that created a PAID currency grant whose `cost` was below its
-	// amount: the PROMOTIONAL "Bonus credit" grant created beside it for the difference, with
-	// the same expiry, scope and priority.
-	BonusGrantID *string `json:"bonus_grant_id,omitempty"`
-
-	// What the whole grant was paid, net of tax: zero for promotional or included credit. A
-	// PAID grant created through the API without an invoice ("Paid outside Meteroid") carries
-	// the cost it was given. Absent for credit granted before costs were recorded.
-	Cost *CreditCost `json:"cost,omitempty"`
-
-	// `cost` per one major unit of credit, in major units of the cost currency (e.g. "0.008"),
-	// rounded to 12 decimal places, for display only.
-	CostBasis *string `json:"cost_basis,omitempty"`
-
-	// When the grant was recorded.
-	// RFC 3339 timestamp.
-	CreatedAt time.Time `json:"created_at"`
-
-	// The credit note that gave the credit back.
-	CreditNoteID *string `json:"credit_note_id"`
-
-	// The credit unit (its code) the amounts are in; absent for a currency.
+	// The credit unit granted, by code or id; responses name it by code. Left out: credit in the
+	// price's currency.
 	CreditUnit *string `json:"credit_unit,omitempty"`
 
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
+	// When the granted credit expires; none: never.
+	ExpiresAfter *Expiry `json:"expires_after,omitempty"`
 
-	// Absent when the grant is in a credit unit.
-	Currency *Currency `json:"currency,omitempty"`
+	// The products whose charges the credit pays, by code or id; responses name them by code.
+	// Empty pays for any. Not for credit units.
+	Products []string `json:"products,omitzero"`
 
-	// When the credit became spendable.
-	// RFC 3339 timestamp.
-	EffectiveAt time.Time `json:"effective_at"`
-
-	// When the subscription the grant belongs to ended, if it ended. Unspent credit lapses then
-	// (status EXPIRED), even before `expires_at`.
-	// RFC 3339 timestamp.
-	EndedAt *time.Time `json:"ended_at,omitempty"`
-
-	// Lost to expiry; present only on an expired grant.
-	ExpiredAmount *int64 `json:"expired_amount,omitempty"`
-
-	// When unspent credit lapses; absent never expires.
-	// RFC 3339 timestamp.
-	ExpiresAt *time.Time `json:"expires_at,omitempty"`
-
-	// The grant's id (`cgr_…`).
-	ID string `json:"id"`
-
-	// The invoice that sold the credit, or whose void or negative total gave it back.
-	InvoiceID *string `json:"invoice_id"`
-
-	// The group the grant is shown in: INCLUDED, PREPAID, BONUS or ACCOUNT_BALANCE.
-	Kind CreditGrantKind `json:"kind"`
-
-	// The group's name as Meteroid shows it: "Included with <plan>", "Purchased credit", "Free
-	// credit" or "Account balance".
-	KindLabel string `json:"kind_label"`
-
-	// Lower values are drawn first among grants of the same type that pay the same charges; 100
-	// by default.
-	Priority int32 `json:"priority"`
-
-	// Shown on the credit ledger.
-	Reason string `json:"reason"`
-
-	// Your own reference, e.g. a contract or support ticket.
-	Reference *string `json:"reference,omitempty"`
-
-	// Not spent yet, in the same minor units.
-	Remaining int64 `json:"remaining"`
-
-	// Where the credit came from.
-	Source CreditGrantSource `json:"source"`
-
-	// PENDING until `effective_at`, then ACTIVE, DEPLETED once spent, or EXPIRED.
-	Status CreditGrantStatus `json:"status"`
-
-	// The subscription the grant belongs to (`sub_…`): it pays only that subscription's
-	// charges, and lapses when the subscription ends. Null when it pays any of the customer's
-	// subscriptions.
-	SubscriptionID *string `json:"subscription_id"`
-
-	// PAID or PROMOTIONAL: whether it applies after or before tax.
-	Type CreditGrantType `json:"type"`
+	// What is left at expiry carried into a new grant; none: nothing carries.
+	Rollover *Rollover `json:"rollover,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -122,11 +37,11 @@ func (v *CreditGrant) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditGrant", "amount", "applicable_product_ids", "applies_to", "created_at", "effective_at", "id", "kind", "kind_label", "priority", "reason", "remaining", "source", "status", "type")
+	fields, err := objectFields(data, "CreditGrant", "amount_decimal")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "applicable_product_ids", "applies_to", "bonus_grant_id", "cost", "cost_basis", "created_at", "credit_note_id", "credit_unit", "credit_unit_precision", "currency", "effective_at", "ended_at", "expired_amount", "expires_at", "id", "invoice_id", "kind", "kind_label", "priority", "reason", "reference", "remaining", "source", "status", "subscription_id", "type")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "credit_unit", "expires_after", "products", "rollover")
 	return nil
 }
 

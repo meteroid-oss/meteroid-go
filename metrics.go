@@ -11,19 +11,53 @@ import (
 // MetricsListOptions carries the optional query and header parameters of
 // [Metrics.List]. Leave a field nil to omit it.
 type MetricsListOptions struct {
-	ProductFamilyID *ProductFamilyID
+	// Only the metrics of this family, by code or id.
+	Family *string
 
-	// Search by metric name or code
-	Search *string
+	// Archived metrics too.
+	IncludeArchived *bool
 
-	// Sort order. Format: `column.direction`. Allowed columns: `name`, `code`, `created_at`. Direction: `asc` or `desc`. Default: `name.asc`.
-	OrderBy *string
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Page number (0-indexed)
-	Page *int32
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 
-	// Number of items per page
-	PerPage *int32
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// MetricsCreateOptions carries the optional query and header parameters of
+// [Metrics.Create]. Leave a field nil to omit it.
+type MetricsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// MetricsArchiveOptions carries the optional query and header parameters of
+// [Metrics.Archive]. Leave a field nil to omit it.
+type MetricsArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// MetricsUnarchiveOptions carries the optional query and header parameters of
+// [Metrics.Unarchive]. Leave a field nil to omit it.
+type MetricsUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Metrics groups the metrics operations of the Meteroid API.
@@ -31,30 +65,34 @@ type Metrics struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/metrics and decodes the response, for [Metrics.List].
-func (a *Metrics) fetchList(ctx context.Context, options *MetricsListOptions, opts ...RequestOption) (*MetricListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/metrics", opts)
+// fetchList sends GET /api/v2/metrics and decodes the response, for [Metrics.List].
+func (a *Metrics) fetchList(ctx context.Context, options *MetricsListOptions, opts ...RequestOption) (*MetricList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/metrics", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.ProductFamilyID != nil {
-		req.SetQueryParam("product_family_id", formatValue(*options.ProductFamilyID))
+	if options != nil && options.Family != nil {
+		req.SetQueryParam("family", *options.Family)
 	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
+	if options != nil && options.IncludeArchived != nil {
+		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
 	}
-	var out MetricListResponse
+	var out MetricList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -62,13 +100,13 @@ func (a *Metrics) fetchList(ctx context.Context, options *MetricsListOptions, op
 }
 
 // MetricsListPage is a page of [Metrics.List]. It embeds the
-// decoded [MetricListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded MetricListResponse.
+// decoded [MetricList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded MetricList.
 type MetricsListPage struct {
-	MetricListResponse
+	MetricList
 
 	// Items holds the items of this page.
-	Items []MetricSummary
+	Items []Metric
 
 	next func(ctx context.Context) (*MetricsListPage, error)
 }
@@ -87,14 +125,17 @@ func (p *MetricsListPage) NextPage(ctx context.Context) (*MetricsListPage, error
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the MetricListResponse of the page, as received.
+// MarshalJSON encodes the MetricList of the page, as received.
 func (p MetricsListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.MetricListResponse)
+	return json.Marshal(&p.MetricList)
 }
 
-func (p *MetricsListPage) pageItems() []MetricSummary { return p.Items }
+func (p *MetricsListPage) pageItems() []Metric { return p.Items }
 
-// List billable metrics
+// List metrics
+//
+// The tenant's metrics newest first unless `order=asc`, paged by cursor; archived ones only with
+// `include_archived`.
 //
 // [Metrics.ListAutoPaging] iterates over every item instead.
 func (a *Metrics) List(ctx context.Context, options *MetricsListOptions, opts ...RequestOption) (*MetricsListPage, error) {
@@ -106,19 +147,22 @@ func (a *Metrics) List(ctx context.Context, options *MetricsListOptions, opts ..
 	if err != nil {
 		return nil, err
 	}
-	page := &MetricsListPage{MetricListResponse: *resp, Items: resp.Data}
+	page := &MetricsListPage{MetricList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*MetricsListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -127,42 +171,33 @@ func (a *Metrics) List(ctx context.Context, options *MetricsListOptions, opts ..
 
 // ListAutoPaging iterates over every item of [Metrics.List], fetching
 // further pages on demand.
-func (a *Metrics) ListAutoPaging(ctx context.Context, options *MetricsListOptions, opts ...RequestOption) *AutoPager[MetricSummary] {
-	return newAutoPager[MetricSummary](ctx, func(ctx context.Context) (*MetricsListPage, error) {
+func (a *Metrics) ListAutoPaging(ctx context.Context, options *MetricsListOptions, opts ...RequestOption) *AutoPager[Metric] {
+	return newAutoPager[Metric](ctx, func(ctx context.Context) (*MetricsListPage, error) {
 		return a.List(ctx, options, opts...)
 	})
 }
 
-// Create a billable metric
-func (a *Metrics) Create(ctx context.Context, createMetricRequest CreateMetricRequest, opts ...RequestOption) (*Metric, error) {
-	req := newRequest(http.MethodPost, "/api/v1/metrics", opts)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetJSONBody(createMetricRequest)
-	var out Metric
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// Retrieve sends GET /api/v1/metrics/{metric_id}.
+// Create a metric
 //
-// Get metric details
-func (a *Metrics) Retrieve(ctx context.Context, metricID string, opts ...RequestOption) (*Metric, error) {
-	req := newRequest(http.MethodGet, "/api/v1/metrics/{metric_id}", opts)
-	req.SetPathParam("metric_id", metricID)
+// Answers the metric created. Its `code`, `event_code`, `aggregation`, `group_by`, family and
+// product never change after. A taken `code` is refused (`409 code_taken`), as is a
+// `breakdown_by` the organization's plan does not include (`403`).
+func (a *Metrics) Create(ctx context.Context, createMetric CreateMetric, options *MetricsCreateOptions, opts ...RequestOption) (*Metric, error) {
+	req := newRequest(http.MethodPost, "/api/v2/metrics", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createMetric)
 	var out Metric
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -170,22 +205,23 @@ func (a *Metrics) Retrieve(ctx context.Context, metricID string, opts ...Request
 	return &out, nil
 }
 
-// Update a billable metric
+// Retrieve sends GET /api/v2/metrics/{id_or_code}.
 //
-// Partially update metric fields. Code and aggregation_type are immutable.
-func (a *Metrics) Update(ctx context.Context, metricID string, updateMetricRequest UpdateMetricRequest, opts ...RequestOption) (*Metric, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/metrics/{metric_id}", opts)
-	req.SetPathParam("metric_id", metricID)
+// # Get a metric
+//
+// By id or code (its own, not its event code).
+func (a *Metrics) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*Metric, error) {
+	req := newRequest(http.MethodGet, "/api/v2/metrics/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(updateMetricRequest)
 	var out Metric
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -193,28 +229,109 @@ func (a *Metrics) Update(ctx context.Context, metricID string, updateMetricReque
 	return &out, nil
 }
 
-// Archive a billable metric
-func (a *Metrics) Archive(ctx context.Context, metricID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/metrics/{metric_id}/archive", opts)
-	req.SetPathParam("metric_id", metricID)
+// Update a metric
+//
+// A JSON merge patch. The code, event code, aggregation, group, family and product never change;
+// the attribution changes the periods not yet finalized.
+func (a *Metrics) Update(ctx context.Context, idOrCode string, updateMetric UpdateMetric, opts ...RequestOption) (*Metric, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/metrics/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	req.SetJSONBody(updateMetric)
+	var out Metric
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
-// Unarchive a billable metric
-func (a *Metrics) Unarchive(ctx context.Context, metricID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/metrics/{metric_id}/unarchive", opts)
-	req.SetPathParam("metric_id", metricID)
+// Archive a metric
+//
+// Its code stays taken. Archiving an archived metric changes nothing.
+func (a *Metrics) Archive(ctx context.Context, idOrCode string, options *MetricsArchiveOptions, opts ...RequestOption) (*Metric, error) {
+	req := newRequest(http.MethodPost, "/api/v2/metrics/{id_or_code}/archive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Metric
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PreviewAttribution sends POST /api/v2/metrics/{id_or_code}/attribution/preview.
+//
+// # Preview a metric's attribution
+//
+// Where the last 7 days of its usage would go under `attributed_to`, sampled over 20 customers
+// with subscriptions for a resource, and the draft invoices the change would recompute. Nothing
+// is written.
+func (a *Metrics) PreviewAttribution(ctx context.Context, idOrCode string, previewAttribution PreviewAttribution, opts ...RequestOption) (*AttributionPreview, error) {
+	req := newRequest(http.MethodPost, "/api/v2/metrics/{id_or_code}/attribution/preview", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetJSONBody(previewAttribution)
+	var out AttributionPreview
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Unarchive a metric
+//
+// Puts it back on the catalog for new uses. Unarchiving a live metric changes nothing.
+func (a *Metrics) Unarchive(ctx context.Context, idOrCode string, options *MetricsUnarchiveOptions, opts ...RequestOption) (*Metric, error) {
+	req := newRequest(http.MethodPost, "/api/v2/metrics/{id_or_code}/unarchive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Metric
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

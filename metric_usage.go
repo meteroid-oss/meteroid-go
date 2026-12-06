@@ -5,21 +5,34 @@ package meteroid
 import "encoding/json"
 
 // MetricUsage is the MetricUsage object of the Meteroid API.
+//
+// One metric's usage over the report's range.
 type MetricUsage struct {
-	// Beta: what the metric's usage adds so far to the subscription's next invoice, before
-	// discounts and credits, per currency or credit unit; empty while it bills nothing, as during
-	// a free trial or once cancelled.
-	Costs []UsageCost `json:"costs,omitempty"`
+	// Beta, on a subscription's current period only: what the usage adds so far to its next
+	// invoice, before discounts and credits; empty while it bills nothing (a free trial).
+	Costs []UsageAmount `json:"costs,omitzero"`
 
-	GroupedUsage RequiredSlice[GroupedUsage] `json:"grouped_usage"`
+	// The usage by the values of the metric's dimensions.
+	Groups RequiredSlice[UsageGroup] `json:"groups"`
 
-	MetricCode string `json:"metric_code"`
+	// The metric.
+	Metric MetricRef `json:"metric"`
 
-	MetricID BillableMetricID `json:"metric_id"`
+	// The metric's name.
+	Name string `json:"name"`
 
-	MetricName string `json:"metric_name"`
+	// Beta: what `costs` would reach at that pace, each usage window priced whole as its invoice
+	// prices it (tiers and volumes included). Usage priced in credit counts its credits: the
+	// money billed once the wallet runs out is not projected.
+	ProjectedCosts []UsageAmount `json:"projected_costs,omitzero"`
 
-	TotalValue string `json:"total_value"`
+	// Beta, on a subscription's current period only: `quantity` at its pace so far, at the
+	// period's end. Sums and counts grow linearly; max, latest, mean and unique counts stay as
+	// they are. Absent until an hour and 5% of every usage window have elapsed.
+	ProjectedQuantity *string `json:"projected_quantity,omitempty"`
+
+	// The usage, aggregated as the metric aggregates.
+	Quantity string `json:"quantity"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -32,11 +45,11 @@ func (v *MetricUsage) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "MetricUsage", "grouped_usage", "metric_code", "metric_id", "metric_name", "total_value")
+	fields, err := objectFields(data, "MetricUsage", "groups", "metric", "name", "quantity")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "costs", "grouped_usage", "metric_code", "metric_id", "metric_name", "total_value")
+	v.ExtraFields = extraFields(fields, "costs", "groups", "metric", "name", "projected_costs", "projected_quantity", "quantity")
 	return nil
 }
 

@@ -11,18 +11,53 @@ import (
 // ProductsListOptions carries the optional query and header parameters of
 // [Products.List]. Leave a field nil to omit it.
 type ProductsListOptions struct {
-	ProductFamilyID *ProductFamilyID
+	// Only the products of this family, by code or id.
+	Family *string
 
-	Search *string
+	// Archived products too.
+	IncludeArchived *bool
 
-	// Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `name.asc`.
-	OrderBy *string
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Page number (0-indexed)
-	Page *int32
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 
-	// Number of items per page
-	PerPage *int32
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// ProductsCreateOptions carries the optional query and header parameters of
+// [Products.Create]. Leave a field nil to omit it.
+type ProductsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// ProductsArchiveOptions carries the optional query and header parameters of
+// [Products.Archive]. Leave a field nil to omit it.
+type ProductsArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// ProductsUnarchiveOptions carries the optional query and header parameters of
+// [Products.Unarchive]. Leave a field nil to omit it.
+type ProductsUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Products groups the products operations of the Meteroid API.
@@ -30,35 +65,34 @@ type Products struct {
 	client *Client
 }
 
-// Entitlements returns the entitlements API.
-func (a *Products) Entitlements() *ProductsEntitlements {
-	return &ProductsEntitlements{client: a.client}
-}
-
-// fetchList sends GET /api/v1/products and decodes the response, for [Products.List].
-func (a *Products) fetchList(ctx context.Context, options *ProductsListOptions, opts ...RequestOption) (*ProductListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/products", opts)
+// fetchList sends GET /api/v2/products and decodes the response, for [Products.List].
+func (a *Products) fetchList(ctx context.Context, options *ProductsListOptions, opts ...RequestOption) (*ProductList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/products", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.ProductFamilyID != nil {
-		req.SetQueryParam("product_family_id", formatValue(*options.ProductFamilyID))
+	if options != nil && options.Family != nil {
+		req.SetQueryParam("family", *options.Family)
 	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
+	if options != nil && options.IncludeArchived != nil {
+		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
 	}
-	var out ProductListResponse
+	var out ProductList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -66,10 +100,10 @@ func (a *Products) fetchList(ctx context.Context, options *ProductsListOptions, 
 }
 
 // ProductsListPage is a page of [Products.List]. It embeds the
-// decoded [ProductListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded ProductListResponse.
+// decoded [ProductList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded ProductList.
 type ProductsListPage struct {
-	ProductListResponse
+	ProductList
 
 	// Items holds the items of this page.
 	Items []Product
@@ -91,14 +125,17 @@ func (p *ProductsListPage) NextPage(ctx context.Context) (*ProductsListPage, err
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the ProductListResponse of the page, as received.
+// MarshalJSON encodes the ProductList of the page, as received.
 func (p ProductsListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.ProductListResponse)
+	return json.Marshal(&p.ProductList)
 }
 
 func (p *ProductsListPage) pageItems() []Product { return p.Items }
 
 // List products
+//
+// The tenant's products, newest first unless `order=asc`, paged by cursor, narrowed to one
+// `family`. Archived ones are left out unless `include_archived`.
 //
 // [Products.ListAutoPaging] iterates over every item instead.
 func (a *Products) List(ctx context.Context, options *ProductsListOptions, opts ...RequestOption) (*ProductsListPage, error) {
@@ -110,19 +147,22 @@ func (a *Products) List(ctx context.Context, options *ProductsListOptions, opts 
 	if err != nil {
 		return nil, err
 	}
-	page := &ProductsListPage{ProductListResponse: *resp, Items: resp.Data}
+	page := &ProductsListPage{ProductList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*ProductsListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -138,15 +178,27 @@ func (a *Products) ListAutoPaging(ctx context.Context, options *ProductsListOpti
 }
 
 // Create a product
-func (a *Products) Create(ctx context.Context, createProductRequest CreateProductRequest, opts ...RequestOption) (*Product, error) {
-	req := newRequest(http.MethodPost, "/api/v1/products", opts)
+//
+// In the family named (live), else the tenant's default family. It grants nothing yet: its
+// features are made with `POST /features`, then its entitlements set with
+// `PATCH /products/{id_or_code}`.
+func (a *Products) Create(ctx context.Context, createProduct CreateProduct, options *ProductsCreateOptions, opts ...RequestOption) (*Product, error) {
+	req := newRequest(http.MethodPost, "/api/v2/products", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(createProductRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createProduct)
 	var out Product
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -154,17 +206,22 @@ func (a *Products) Create(ctx context.Context, createProductRequest CreateProduc
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/products/{product_id}.
+// Retrieve sends GET /api/v2/products/{id_or_code}.
 //
-// Get product details
-func (a *Products) Retrieve(ctx context.Context, productID string, opts ...RequestOption) (*Product, error) {
-	req := newRequest(http.MethodGet, "/api/v1/products/{product_id}", opts)
-	req.SetPathParam("product_id", productID)
+// # Get a product
+//
+// By id or code, archived or not, with what it grants.
+func (a *Products) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*Product, error) {
+	req := newRequest(http.MethodGet, "/api/v2/products/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Product
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -175,19 +232,21 @@ func (a *Products) Retrieve(ctx context.Context, productID string, opts ...Reque
 
 // Update a product
 //
-// Partially update product fields. A `fee_structure` is ignored: the charges using the product
-// own how it is billed.
-func (a *Products) Update(ctx context.Context, productID string, updateProductRequest UpdateProductRequest, opts ...RequestOption) (*Product, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/products/{product_id}", opts)
-	req.SetPathParam("product_id", productID)
+// A JSON merge patch; the code never changes.
+func (a *Products) Update(ctx context.Context, idOrCode string, updateProduct UpdateProduct, opts ...RequestOption) (*Product, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/products/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(updateProductRequest)
+	req.SetJSONBody(updateProduct)
 	var out Product
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -196,27 +255,55 @@ func (a *Products) Update(ctx context.Context, productID string, updateProductRe
 }
 
 // Archive a product
-func (a *Products) Archive(ctx context.Context, productID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/products/{product_id}/archive", opts)
-	req.SetPathParam("product_id", productID)
+//
+// Off the catalog for new charges; the charges billing it keep billing it.
+func (a *Products) Archive(ctx context.Context, idOrCode string, options *ProductsArchiveOptions, opts ...RequestOption) (*Product, error) {
+	req := newRequest(http.MethodPost, "/api/v2/products/{id_or_code}/archive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Product
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Unarchive a product
-func (a *Products) Unarchive(ctx context.Context, productID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/products/{product_id}/unarchive", opts)
-	req.SetPathParam("product_id", productID)
+//
+// Back on the catalog for new charges. Unarchiving a live product changes nothing.
+func (a *Products) Unarchive(ctx context.Context, idOrCode string, options *ProductsUnarchiveOptions, opts ...RequestOption) (*Product, error) {
+	req := newRequest(http.MethodPost, "/api/v2/products/{id_or_code}/unarchive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Product
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

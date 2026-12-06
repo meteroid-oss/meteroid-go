@@ -4,16 +4,22 @@ package meteroid
 
 // InvoiceType is one of [AllInvoiceTypeValues], or a value this SDK version
 // does not know.
+//
+// Why an invoice was issued: `recurring`, a period of a subscription; `one_off`, by hand or
+// for a purchase; `adjustment`, what a subscription change billed at once (prorated seats, a
+// plan or level change…); `usage_threshold`, usage billed early, past its threshold; `final`,
+// what a subscription ended at once consumed after its period's own invoice.
 type InvoiceType string
 
 // Known values of InvoiceType.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	InvoiceTypeRecurring      InvoiceType = "RECURRING"
-	InvoiceTypeOneOff         InvoiceType = "ONE_OFF"
-	InvoiceTypeAdjustment     InvoiceType = "ADJUSTMENT"
-	InvoiceTypeUsageThreshold InvoiceType = "USAGE_THRESHOLD"
+	InvoiceTypeRecurring      InvoiceType = "recurring"
+	InvoiceTypeOneOff         InvoiceType = "one_off"
+	InvoiceTypeAdjustment     InvoiceType = "adjustment"
+	InvoiceTypeUsageThreshold InvoiceType = "usage_threshold"
+	InvoiceTypeFinal          InvoiceType = "final"
 )
 
 // AllInvoiceTypeValues lists every InvoiceType value known to this SDK version.
@@ -22,6 +28,7 @@ var AllInvoiceTypeValues = []InvoiceType{
 	InvoiceTypeOneOff,
 	InvoiceTypeAdjustment,
 	InvoiceTypeUsageThreshold,
+	InvoiceTypeFinal,
 }
 
 // String returns the wire representation of the value.

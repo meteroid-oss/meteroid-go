@@ -9,31 +9,31 @@ import (
 )
 
 func TestOauthApps_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"client_id":"sample","client_secret_hint":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"o_auth_app_id_90","is_active":false,"name":"sample","organization_id":"organization_id_78","redirect_uris":["sample"],"scopes":["sample"]}]}`)
-	call(t, client.OauthApps().List)
-	expect(t, requests, "GET /api/v1/oauth-apps")
+	client, requests := mock(200, "application/json", `{"data":[{"active":false,"client_id":"sample","client_secret_hint":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"o_auth_app_id_67","name":"sample","redirect_uris":["sample"],"scopes":["sample"],"updated_at":"2023-12-31T23:59:59.999-05:30"}],"has_more":true,"next_cursor":"sample"}`)
+	call(t, client.OauthApps().List, nil)
+	expect(t, requests, "GET /api/v2/oauth-apps")
 }
 
 func TestOauthApps_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"app":{"client_id":"sample","client_secret_hint":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"o_auth_app_id_90","is_active":false,"name":"sample","organization_id":"organization_id_78","redirect_uris":["sample"],"scopes":["sample"]},"client_secret":"sample"}`)
-	call(t, client.OauthApps().Create, decode[meteroid.CreateOAuthAppRequest](t, `{"name":"sample","redirect_uris":["sample"]}`))
-	expect(t, requests, "POST /api/v1/oauth-apps")
+	client, requests := mock(200, "application/json", `{"active":false,"client_id":"sample","client_secret_hint":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"o_auth_app_id_47","name":"sample","redirect_uris":["sample"],"scopes":["sample"],"updated_at":"2023-12-31T23:59:59.999-05:30","client_secret":"sample"}`)
+	call(t, client.OauthApps().Create, decode[meteroid.CreateOAuthApp](t, `{}`), nil)
+	expect(t, requests, "POST /api/v2/oauth-apps")
 }
 
 func TestOauthApps_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"client_id":"sample","client_secret_hint":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"o_auth_app_id_44","is_active":false,"name":"sample","organization_id":"organization_id_13","redirect_uris":["sample"],"scopes":["sample"]}`)
+	client, requests := mock(200, "application/json", `{"active":false,"client_id":"sample","client_secret_hint":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"o_auth_app_id_47","name":"sample","redirect_uris":["sample"],"scopes":["sample"],"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
 	call(t, client.OauthApps().Retrieve, "id")
-	expect(t, requests, "GET /api/v1/oauth-apps/id")
+	expect(t, requests, "GET /api/v2/oauth-apps/id")
 }
 
 func TestOauthApps_Delete(t *testing.T) {
 	client, requests := mock(204, "", ``)
 	call(t, client.OauthApps().Delete, "id")
-	expect(t, requests, "DELETE /api/v1/oauth-apps/id")
+	expect(t, requests, "DELETE /api/v2/oauth-apps/id")
 }
 
-func TestOauthApps_Rotate(t *testing.T) {
+func TestOauthApps_RotateSecret(t *testing.T) {
 	client, requests := mock(200, "application/json", `{"client_secret":"sample","client_secret_hint":"sample"}`)
-	call(t, client.OauthApps().Rotate, "id")
-	expect(t, requests, "POST /api/v1/oauth-apps/id/rotate")
+	call(t, client.OauthApps().RotateSecret, "id", nil)
+	expect(t, requests, "POST /api/v2/oauth-apps/id/rotate-secret")
 }

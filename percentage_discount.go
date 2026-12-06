@@ -5,10 +5,15 @@ package meteroid
 import "encoding/json"
 
 // PercentageDiscount is the PercentageDiscount object of the Meteroid API.
+//
+// A percentage off each invoice it discounts.
 type PercentageDiscount struct {
-	Percentage string `json:"percentage"`
+	// Above 0, at most 100: `"20"` is 20%.
+	Percent string `json:"percent"`
 
-	// Encodes as "PERCENTAGE" when left empty.
+	// `percentage`: names this variant of `CouponDiscount`.
+	//
+	// Encodes as "percentage" when left empty.
 	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -22,11 +27,11 @@ func (v *PercentageDiscount) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "PercentageDiscount", "percentage")
+	fields, err := objectFields(data, "PercentageDiscount", "percent")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "percentage", "type")
+	v.ExtraFields = extraFields(fields, "percent", "type")
 	return nil
 }
 
@@ -34,7 +39,7 @@ func (v *PercentageDiscount) UnmarshalJSON(data []byte) error {
 func (v PercentageDiscount) MarshalJSON() ([]byte, error) {
 	type plain PercentageDiscount
 	if v.Type == "" {
-		v.Type = "PERCENTAGE"
+		v.Type = "percentage"
 	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

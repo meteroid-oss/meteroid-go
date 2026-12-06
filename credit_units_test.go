@@ -9,25 +9,37 @@ import (
 )
 
 func TestCreditUnits_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"code":"sample","id":"sample","name":"sample","plural_name":"sample","precision":123456789,"prices":[{"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","id":"sample","unit_price":"sample"}],"product_id":"sample"}]}`)
+	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"credit_unit_id_90","name":"sample","plural_name":"sample","precision":2147483647,"prices":{"alpha":"-0.000123"},"updated_at":"2023-12-31T23:59:59.999-05:30"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.CreditUnits().List, nil)
-	expect(t, requests, "GET /api/v1/credit-units")
+	expect(t, requests, "GET /api/v2/credit-units")
 }
 
 func TestCreditUnits_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","id":"sample","name":"sample","plural_name":"sample","precision":2147483647,"prices":[{"created_at":"2024-03-15T10:30:45.123+02:00","currency":"sample","id":"sample","unit_price":"sample"}],"product_id":"sample"}`)
-	call(t, client.CreditUnits().Create, decode[meteroid.CreditUnitCreateRequest](t, `{"code":"sample","name":"sample","plural_name":"sample","precision":123456789}`))
-	expect(t, requests, "POST /api/v1/credit-units")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"credit_unit_id_44","name":"sample","plural_name":"sample","precision":-123456789,"prices":{"alpha":"12345.6789"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.CreditUnits().Create, decode[meteroid.CreateCreditUnit](t, `{"code":"sample","name":"sample","plural_name":"sample","precision":123456789}`), nil)
+	expect(t, requests, "POST /api/v2/credit-units")
 }
 
 func TestCreditUnits_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","id":"sample","name":"sample","plural_name":"sample","precision":2147483647,"prices":[{"created_at":"2024-03-15T10:30:45.123+02:00","currency":"sample","id":"sample","unit_price":"sample"}],"product_id":"sample"}`)
-	call(t, client.CreditUnits().Retrieve, "id")
-	expect(t, requests, "GET /api/v1/credit-units/id")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"credit_unit_id_44","name":"sample","plural_name":"sample","precision":-123456789,"prices":{"alpha":"12345.6789"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.CreditUnits().Retrieve, "id_or_code")
+	expect(t, requests, "GET /api/v2/credit-units/id_or_code")
 }
 
 func TestCreditUnits_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","id":"sample","name":"sample","plural_name":"sample","precision":2147483647,"prices":[{"created_at":"2024-03-15T10:30:45.123+02:00","currency":"sample","id":"sample","unit_price":"sample"}],"product_id":"sample"}`)
-	call(t, client.CreditUnits().Update, "id", decode[meteroid.CreditUnitUpdateRequest](t, `{}`))
-	expect(t, requests, "PATCH /api/v1/credit-units/id")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"credit_unit_id_44","name":"sample","plural_name":"sample","precision":-123456789,"prices":{"alpha":"12345.6789"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.CreditUnits().Update, "id_or_code", decode[meteroid.UpdateCreditUnit](t, `{}`))
+	expect(t, requests, "PATCH /api/v2/credit-units/id_or_code")
+}
+
+func TestCreditUnits_Archive(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"credit_unit_id_44","name":"sample","plural_name":"sample","precision":-123456789,"prices":{"alpha":"12345.6789"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.CreditUnits().Archive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/credit-units/id_or_code/archive")
+}
+
+func TestCreditUnits_Unarchive(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"credit_unit_id_44","name":"sample","plural_name":"sample","precision":-123456789,"prices":{"alpha":"12345.6789"},"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.CreditUnits().Unarchive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/credit-units/id_or_code/unarchive")
 }

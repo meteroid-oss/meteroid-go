@@ -6,33 +6,21 @@ import "encoding/json"
 
 // WalletBalanceLowEventData is the WalletBalanceLowEventData object of the Meteroid API.
 //
-// A wallet's balance fell below one of its low-balance thresholds.
+// A wallet's balance (credit on account net of usage not invoiced yet) fell below one of its
+// low-balance thresholds. Amounts in minor units of the wallet.
 type WalletBalanceLowEventData struct {
-	// The balance when it fell below `threshold`, in minor units: the wallet's `balance`, all
-	// its credit on account net of the unbilled usage it pays, including credit that belongs to
-	// a subscription or is limited to usage or products. Sent once per crossing, for the lowest
-	// threshold crossed; it re-arms once the balance is back at the threshold. Because that
-	// credit counts here and not in `wallet.depleted`, a wallet can be depleted without this
-	// event firing.
+	// The balance that crossed the threshold.
 	Balance int64 `json:"balance"`
 
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
+	Customer CustomerRef `json:"customer"`
 
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// The part of `balance` that pays any charge of any subscription: what automatic top-ups
-	// refill and `wallet.depleted` watches. Absent on events recorded before it was reported.
+	// The balance any subscription can use, when only part of `balance` is.
 	SharedBalance *int64 `json:"shared_balance,omitempty"`
 
-	// The low-balance threshold crossed, in the same minor units.
 	Threshold int64 `json:"threshold"`
+
+	// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -45,11 +33,11 @@ func (v *WalletBalanceLowEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletBalanceLowEventData", "balance", "customer_id", "threshold")
+	fields, err := objectFields(data, "WalletBalanceLowEventData", "balance", "customer", "threshold", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "balance", "credit_unit", "credit_unit_precision", "currency", "customer_id", "shared_balance", "threshold")
+	v.ExtraFields = extraFields(fields, "balance", "customer", "shared_balance", "threshold", "wallet")
 	return nil
 }
 

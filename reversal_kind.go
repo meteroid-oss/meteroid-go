@@ -5,21 +5,23 @@ package meteroid
 // ReversalKind is one of [AllReversalKindValues], or a value this SDK version
 // does not know.
 //
-// Why a payment was involuntarily clawed back.
+// Why a payment was clawed back. `chargeback`, `debtor_recall` (a direct debit recalled) and
+// `dispute` (lost) leave the invoice paid and mark the payment disputed; any other kind makes
+// the amount due again.
 type ReversalKind string
 
 // Known values of ReversalKind.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	ReversalKindRefund            ReversalKind = "REFUND"
-	ReversalKindChargeback        ReversalKind = "CHARGEBACK"
-	ReversalKindDebtorRecall      ReversalKind = "DEBTOR_RECALL"
-	ReversalKindInsufficientFunds ReversalKind = "INSUFFICIENT_FUNDS"
-	ReversalKindMandateInvalid    ReversalKind = "MANDATE_INVALID"
-	ReversalKindReturned          ReversalKind = "RETURNED"
-	ReversalKindDispute           ReversalKind = "DISPUTE"
-	ReversalKindOther             ReversalKind = "OTHER"
+	ReversalKindRefund            ReversalKind = "refund"
+	ReversalKindChargeback        ReversalKind = "chargeback"
+	ReversalKindDebtorRecall      ReversalKind = "debtor_recall"
+	ReversalKindInsufficientFunds ReversalKind = "insufficient_funds"
+	ReversalKindMandateInvalid    ReversalKind = "mandate_invalid"
+	ReversalKindReturned          ReversalKind = "returned"
+	ReversalKindDispute           ReversalKind = "dispute"
+	ReversalKindOther             ReversalKind = "other"
 )
 
 // AllReversalKindValues lists every ReversalKind value known to this SDK version.

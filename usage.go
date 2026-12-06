@@ -7,20 +7,44 @@ import (
 	"net/http"
 )
 
-// UsageRetrieveSubscriptionOptions carries the optional query and header parameters of
-// [Usage.RetrieveSubscription]. Leave a field nil to omit it.
-type UsageRetrieveSubscriptionOptions struct {
-	StartDate *Date
+// UsageRetrieveForCustomerOptions carries the optional query and header parameters of
+// [Usage.RetrieveForCustomer]. Leave a field nil to omit it.
+type UsageRetrieveForCustomerOptions struct {
+	// Only this metric, by code (or id).
+	Metric *string
+}
 
-	EndDate *Date
+// UsageRetrieveUnattributedOptions carries the optional query and header parameters of
+// [Usage.RetrieveUnattributed]. Leave a field nil to omit it.
+type UsageRetrieveUnattributedOptions struct {
+	// The start, inclusive; the first day of the current month (UTC) when left out.
+	From *string
 
-	MetricID *BillableMetricID
+	// The end, exclusive, at most 366 days after `from`; the first day of the next month when
+	// left out.
+	To *string
+}
+
+// UsageRetrieveForSubscriptionOptions carries the optional query and header parameters of
+// [Usage.RetrieveForSubscription]. Leave a field nil to omit it.
+type UsageRetrieveForSubscriptionOptions struct {
+	// The start, inclusive: a date or an RFC 3339 date-time; the current period's start when
+	// left out.
+	From *string
+
+	// The end, exclusive, at most 366 days after `from`; the current period's end when left
+	// out.
+	To *string
+
+	// Only this metric, by code (or id).
+	Metric *string
 }
 
 // UsageRetrieveSummaryOptions carries the optional query and header parameters of
 // [Usage.RetrieveSummary]. Leave a field nil to omit it.
 type UsageRetrieveSummaryOptions struct {
-	MetricID *BillableMetricID
+	// Only this metric, by code (or id).
+	Metric *string
 }
 
 // Usage groups the usage operations of the Meteroid API.
@@ -28,67 +52,169 @@ type Usage struct {
 	client *Client
 }
 
-// Customer returns the customer API.
-func (a *Usage) Customer() *UsageCustomer {
-	return &UsageCustomer{client: a.client}
+// Costs returns the costs API.
+func (a *Usage) Costs() *UsageCostsAPI {
+	return &UsageCostsAPI{client: a.client}
 }
 
-// RetrieveSubscription sends GET /api/v1/usage/subscription/{subscription_id}.
+// Events returns the events API.
+func (a *Usage) Events() *UsageEvents {
+	return &UsageEvents{client: a.client}
+}
+
+// RetrieveForCustomer sends GET /api/v2/customers/{id_or_external_id}/usage.
 //
-// # Get subscription usage
+// # Get a customer's usage
 //
-// Retrieve aggregated usage data for a subscription's usage-based components.
-// If start_date/end_date are omitted, defaults to the current billing period, and the response
-// then carries the running total (beta): what each metric's usage adds so far to the next invoice,
-// and what they add up to, before discounts and credits. That reading is shared for up to 30
-// seconds (see `computed_at`). Counts towards the usage cost reads' rate limit.
-func (a *Usage) RetrieveSubscription(ctx context.Context, subscriptionID string, options *UsageRetrieveSubscriptionOptions, opts ...RequestOption) (*UsageResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/usage/subscription/{subscription_id}", opts)
-	req.SetPathParam("subscription_id", subscriptionID)
+// Its usage of each live metric (or of `metric`) over `[from, to)`, across its subscriptions,
+// split by the metric's dimensions; 366 days at most. Counts towards the usage cost reads' rate
+// limit.
+func (a *Usage) RetrieveForCustomer(ctx context.Context, idOrExternalID string, from string, to string, options *UsageRetrieveForCustomerOptions, opts ...RequestOption) (*UsageReport, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/usage", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.StartDate != nil {
-		req.SetQueryParam("start_date", (*options.StartDate).String())
+	req.SetQueryParam("from", from)
+	req.SetQueryParam("to", to)
+	if options != nil && options.Metric != nil {
+		req.SetQueryParam("metric", *options.Metric)
 	}
-	if options != nil && options.EndDate != nil {
-		req.SetQueryParam("end_date", (*options.EndDate).String())
-	}
-	if options != nil && options.MetricID != nil {
-		req.SetQueryParam("metric_id", formatValue(*options.MetricID))
-	}
-	var out UsageResponse
+	var out UsageReport
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RetrieveSummary sends GET /api/v1/usage/summary.
+// RetrieveUnattributed sends GET /api/v2/customers/{id_or_external_id}/usage/unattributed.
 //
-// # Get usage summary
+// # Get a customer's unattributed usage
 //
-// Retrieve aggregated usage data across all customers for the tenant.
-func (a *Usage) RetrieveSummary(ctx context.Context, startDate Date, endDate Date, options *UsageRetrieveSummaryOptions, opts ...RequestOption) (*UsageResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/usage/summary", opts)
+// Its usage no subscription bills: while only subscriptions for resources price a metric (none
+// for the customer itself), the events attributed to none of their resources.
+func (a *Usage) RetrieveUnattributed(ctx context.Context, idOrExternalID string, options *UsageRetrieveUnattributedOptions, opts ...RequestOption) (*UnattributedUsage, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/usage/unattributed", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetQueryParam("start_date", startDate.String())
-	req.SetQueryParam("end_date", endDate.String())
-	if options != nil && options.MetricID != nil {
-		req.SetQueryParam("metric_id", formatValue(*options.MetricID))
+	if options != nil && options.From != nil {
+		req.SetQueryParam("from", *options.From)
 	}
-	var out UsageResponse
+	if options != nil && options.To != nil {
+		req.SetQueryParam("to", *options.To)
+	}
+	var out UnattributedUsage
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RetrieveForSubscription sends GET /api/v2/subscriptions/{id_or_external_id}/usage.
+//
+// # Get a subscription's usage
+//
+// Usage of each metric it bills over `[from, to)`, the current period by default. For the
+// current period it also carries, in beta, the costs so far and where the period is heading
+// (`projected_quantity`, `projected_costs`, `projected_totals`). That reading, quantities
+// included, is shared for up to 30 seconds (`computed_at`); sending events drops it, but
+// metering takes a few seconds to count them. To poll for events just sent, pass `from` and
+// `to`: a range is read afresh each time. Counts towards the usage reads' rate limit.
+func (a *Usage) RetrieveForSubscription(ctx context.Context, idOrExternalID string, options *UsageRetrieveForSubscriptionOptions, opts ...RequestOption) (*UsageReport, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/usage", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.From != nil {
+		req.SetQueryParam("from", *options.From)
+	}
+	if options != nil && options.To != nil {
+		req.SetQueryParam("to", *options.To)
+	}
+	if options != nil && options.Metric != nil {
+		req.SetQueryParam("metric", *options.Metric)
+	}
+	var out UsageReport
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Estimate an event's fee
+//
+// What the event would add to the subscription's next invoice if ingested now, given this
+// period's usage; nothing is written. With tiers, volumes or packages, it is what the period's
+// price gains with the event. Before discounts, credits and tax. Counts towards the usage reads'
+// rate limit.
+func (a *Usage) Estimate(ctx context.Context, idOrExternalID string, estimateUsage EstimateUsage, opts ...RequestOption) (*UsageEstimate, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/usage/estimate", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetJSONBody(estimateUsage)
+	var out UsageEstimate
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RetrieveSummary sends GET /api/v2/usage/summary.
+//
+// # Get the usage summary
+//
+// The tenant's usage of each live metric (or of `metric`) over `[from, to)`, all customers
+// together; 366 days at most. Counts towards the usage cost reads' rate limit.
+func (a *Usage) RetrieveSummary(ctx context.Context, from string, to string, options *UsageRetrieveSummaryOptions, opts ...RequestOption) (*UsageReport, error) {
+	req := newRequest(http.MethodGet, "/api/v2/usage/summary", opts)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetQueryParam("from", from)
+	req.SetQueryParam("to", to)
+	if options != nil && options.Metric != nil {
+		req.SetQueryParam("metric", *options.Metric)
+	}
+	var out UsageReport
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

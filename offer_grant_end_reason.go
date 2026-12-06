@@ -5,18 +5,20 @@ package meteroid
 // OfferGrantEndReason is one of [AllOfferGrantEndReasonValues], or a value this SDK version
 // does not know.
 //
-// Why a grant ended.
+// Why a grant ended: `withdrawn` its subscription never started; `subscription_ended` its
+// subscription ended; `window_ended` its window is over; `revoked` ended early on request;
+// `plan_changed` its subscription moved off the plans its coupon is restricted to.
 type OfferGrantEndReason string
 
 // Known values of OfferGrantEndReason.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	OfferGrantEndReasonWithdrawn         OfferGrantEndReason = "WITHDRAWN"
-	OfferGrantEndReasonSubscriptionEnded OfferGrantEndReason = "SUBSCRIPTION_ENDED"
-	OfferGrantEndReasonWindowEnded       OfferGrantEndReason = "WINDOW_ENDED"
-	OfferGrantEndReasonRevoked           OfferGrantEndReason = "REVOKED"
-	OfferGrantEndReasonPlanChanged       OfferGrantEndReason = "PLAN_CHANGED"
+	OfferGrantEndReasonWithdrawn         OfferGrantEndReason = "withdrawn"
+	OfferGrantEndReasonSubscriptionEnded OfferGrantEndReason = "subscription_ended"
+	OfferGrantEndReasonWindowEnded       OfferGrantEndReason = "window_ended"
+	OfferGrantEndReasonRevoked           OfferGrantEndReason = "revoked"
+	OfferGrantEndReasonPlanChanged       OfferGrantEndReason = "plan_changed"
 )
 
 // AllOfferGrantEndReasonValues lists every OfferGrantEndReason value known to this SDK version.

@@ -4,15 +4,65 @@ package meteroid
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
 
 // CheckoutSessionsListOptions carries the optional query and header parameters of
 // [CheckoutSessions.List]. Leave a field nil to omit it.
 type CheckoutSessionsListOptions struct {
-	CustomerID *CustomerID
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	Status *CheckoutSessionStatus
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+
+	// The customer's id, or its external id.
+	Customer *string
+
+	// Only the sessions of this subscription, by id or external id: the one an `on_checkout`
+	// subscription was created with, or one that created it.
+	Subscription *string
+
+	// Only the sessions in one of these statuses: repeat the parameter for several
+	// (`?status=created&status=awaiting_payment`).
+	Status []CheckoutStatus
+}
+
+// CheckoutSessionsCreateOptions carries the optional query and header parameters of
+// [CheckoutSessions.Create]. Leave a field nil to omit it.
+type CheckoutSessionsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CheckoutSessionsCancelOptions carries the optional query and header parameters of
+// [CheckoutSessions.Cancel]. Leave a field nil to omit it.
+type CheckoutSessionsCancelOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CheckoutSessionsCompleteOptions carries the optional query and header parameters of
+// [CheckoutSessions.Complete]. Leave a field nil to omit it.
+type CheckoutSessionsCompleteOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // CheckoutSessions groups the checkout sessions operations of the Meteroid API.
@@ -20,63 +70,169 @@ type CheckoutSessions struct {
 	client *Client
 }
 
-// List checkout sessions
-func (a *CheckoutSessions) List(ctx context.Context, options *CheckoutSessionsListOptions, opts ...RequestOption) (*ListCheckoutSessionsResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/checkout-sessions", opts)
+// fetchList sends GET /api/v2/checkout-sessions and decodes the response, for [CheckoutSessions.List].
+func (a *CheckoutSessions) fetchList(ctx context.Context, options *CheckoutSessionsListOptions, opts ...RequestOption) (*CheckoutSessionList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/checkout-sessions", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.CustomerID != nil {
-		req.SetQueryParam("customer_id", formatValue(*options.CustomerID))
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Status != nil {
-		req.SetQueryParam("status", formatValue(*options.Status))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	var out ListCheckoutSessionsResponse
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	if options != nil && options.Customer != nil {
+		req.SetQueryParam("customer", *options.Customer)
+	}
+	if options != nil && options.Subscription != nil {
+		req.SetQueryParam("subscription", *options.Subscription)
+	}
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
+		}
+	}
+	var out CheckoutSessionList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// CheckoutSessionsListPage is a page of [CheckoutSessions.List]. It embeds the
+// decoded [CheckoutSessionList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded CheckoutSessionList.
+type CheckoutSessionsListPage struct {
+	CheckoutSessionList
+
+	// Items holds the items of this page.
+	Items []CheckoutSession
+
+	next func(ctx context.Context) (*CheckoutSessionsListPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *CheckoutSessionsListPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *CheckoutSessionsListPage) NextPage(ctx context.Context) (*CheckoutSessionsListPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
+	}
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the CheckoutSessionList of the page, as received.
+func (p CheckoutSessionsListPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.CheckoutSessionList)
+}
+
+func (p *CheckoutSessionsListPage) pageItems() []CheckoutSession { return p.Items }
+
+// List checkout sessions
+//
+// The tenant's plan checkouts, newest first unless `order=asc`, paged by cursor, without their
+// page (`url`, read on a single one). Top-up checkouts are not listed.
+//
+// [CheckoutSessions.ListAutoPaging] iterates over every item instead.
+func (a *CheckoutSessions) List(ctx context.Context, options *CheckoutSessionsListOptions, opts ...RequestOption) (*CheckoutSessionsListPage, error) {
+	var params CheckoutSessionsListOptions
+	if options != nil {
+		params = *options
+	}
+	resp, err := a.fetchList(ctx, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &CheckoutSessionsListPage{CheckoutSessionList: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if !resp.HasMore {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*CheckoutSessionsListPage, error) {
+		return a.List(ctx, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListAutoPaging iterates over every item of [CheckoutSessions.List], fetching
+// further pages on demand.
+func (a *CheckoutSessions) ListAutoPaging(ctx context.Context, options *CheckoutSessionsListOptions, opts ...RequestOption) *AutoPager[CheckoutSession] {
+	return newAutoPager[CheckoutSession](ctx, func(ctx context.Context) (*CheckoutSessionsListPage, error) {
+		return a.List(ctx, options, opts...)
+	})
 }
 
 // Create a checkout session
-func (a *CheckoutSessions) Create(ctx context.Context, createCheckoutSessionRequest CreateCheckoutSessionRequest, opts ...RequestOption) (*CreateCheckoutSessionResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/checkout-sessions", opts)
+//
+// A hosted checkout of a plan for a customer, checked as `POST /subscriptions` checks a
+// subscription. The customer pays on `url`, which creates the subscription. Expires in an hour
+// unless `expires_in_hours` says otherwise.
+func (a *CheckoutSessions) Create(ctx context.Context, createCheckoutSession CreateCheckoutSession, options *CheckoutSessionsCreateOptions, opts ...RequestOption) (*CheckoutSession, error) {
+	req := newRequest(http.MethodPost, "/api/v2/checkout-sessions", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(createCheckoutSessionRequest)
-	var out CreateCheckoutSessionResponse
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createCheckoutSession)
+	var out CheckoutSession
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/checkout-sessions/{id}.
+// Retrieve sends GET /api/v2/checkout-sessions/{id}.
 //
-// Get a checkout session by ID
-func (a *CheckoutSessions) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*GetCheckoutSessionResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/checkout-sessions/{id}", opts)
+// # Get a checkout session
+//
+// With its hosted page while the customer can pay.
+func (a *CheckoutSessions) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*CheckoutSession, error) {
+	req := newRequest(http.MethodGet, "/api/v2/checkout-sessions/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	var out GetCheckoutSessionResponse
+	var out CheckoutSession
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -84,19 +240,57 @@ func (a *CheckoutSessions) Retrieve(ctx context.Context, id string, opts ...Requ
 }
 
 // Cancel a checkout session
-func (a *CheckoutSessions) Cancel(ctx context.Context, id string, opts ...RequestOption) (*CancelCheckoutSessionResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/checkout-sessions/{id}/cancel", opts)
+//
+// Only while the customer has not paid (`created` or `awaiting_payment`); its page then
+// refuses the payment.
+func (a *CheckoutSessions) Cancel(ctx context.Context, id string, options *CheckoutSessionsCancelOptions, opts ...RequestOption) (*CheckoutSession, error) {
+	req := newRequest(http.MethodPost, "/api/v2/checkout-sessions/{id}/cancel", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	var out CancelCheckoutSessionResponse
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out CheckoutSession
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Complete a checkout on the test gateway
+//
+// Pays a checkout as its hosted page would, with a new test card that succeeds, for the amount
+// the page shows: its subscription is created (`on_checkout`: activated) as the customer's
+// payment creates it. For tests and server-side integrations on a test instance: only a
+// checkout whose customer pays by card on the test gateway is completed this way.
+func (a *CheckoutSessions) Complete(ctx context.Context, id string, options *CheckoutSessionsCompleteOptions, opts ...RequestOption) (*CheckoutSession, error) {
+	req := newRequest(http.MethodPost, "/api/v2/checkout-sessions/{id}/complete", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out CheckoutSession
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

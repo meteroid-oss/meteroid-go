@@ -5,10 +5,14 @@ package meteroid
 import "encoding/json"
 
 // ShippingAddress is the ShippingAddress object of the Meteroid API.
+//
+// Where goods are shipped: the billing address, or another.
 type ShippingAddress struct {
+	// Where goods are shipped, when not to the billing address.
 	Address *Address `json:"address,omitempty"`
 
-	SameAsBilling bool `json:"same_as_billing"`
+	// Goods are shipped to the billing address; `address` is then not read. `false` by default.
+	SameAsBilling *bool `json:"same_as_billing,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -21,7 +25,7 @@ func (v *ShippingAddress) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "ShippingAddress", "same_as_billing")
+	fields, err := objectFields(data, "ShippingAddress")
 	if err != nil {
 		return err
 	}

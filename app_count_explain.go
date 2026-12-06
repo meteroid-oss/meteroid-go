@@ -9,7 +9,7 @@ import (
 
 // AppCountExplain is the AppCountExplain object of the Meteroid API.
 //
-// A limit counted by your app, per path: the exact count, the last set, and the adds since.
+// A limit counted by your app: the count, the last `set` and the adds since.
 type AppCountExplain struct {
 	AddsSince int64 `json:"adds_since"`
 
@@ -20,14 +20,10 @@ type AppCountExplain struct {
 	// RFC 3339 timestamp.
 	LastAddAt *time.Time `json:"last_add_at,omitempty"`
 
-	// RFC 3339 timestamp.
-	LastSetAt *time.Time `json:"last_set_at,omitempty"`
+	LastSet *LastSet `json:"last_set,omitempty"`
 
-	LastSetKey *string `json:"last_set_key,omitempty"`
-
-	LastSetValue *string `json:"last_set_value,omitempty"`
-
-	Path string `json:"path"`
+	// The resource counted; absent for the customer as a whole.
+	Resource *LevelResource `json:"resource,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -40,11 +36,11 @@ func (v *AppCountExplain) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "AppCountExplain", "adds_since", "adds_sum", "count", "path")
+	fields, err := objectFields(data, "AppCountExplain", "adds_since", "adds_sum", "count")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "adds_since", "adds_sum", "count", "last_add_at", "last_set_at", "last_set_key", "last_set_value", "path")
+	v.ExtraFields = extraFields(fields, "adds_since", "adds_sum", "count", "last_add_at", "last_set", "resource")
 	return nil
 }
 

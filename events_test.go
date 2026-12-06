@@ -9,19 +9,19 @@ import (
 )
 
 func TestEvents_Ingest(t *testing.T) {
-	client, requests := mock(200, "application/json", `{}`)
-	call(t, client.Events().Ingest, decode[meteroid.IngestEventsRequest](t, `{"events":[{"code":"sample","customer_id":"sample","event_id":"sample"}]}`))
-	expect(t, requests, "POST /api/v1/events/ingest")
+	client, requests := mock(200, "application/json", `{"accepted":-9007199254740993,"rejected":[{"event_id":"sample","index":-9007199254740993,"message":"sample","path":"sample"}]}`)
+	call(t, client.Events().Ingest, decode[meteroid.IngestEvents](t, `{"events":[{"code":"sample","customer":"sample","event_id":"sample"}]}`), nil)
+	expect(t, requests, "POST /api/v2/events/ingest")
 }
 
 func TestEvents_Amend(t *testing.T) {
 	client, requests := mock(200, "application/json", `{"ingested_at":"2023-12-31T23:59:59.999-05:30"}`)
-	call(t, client.Events().Amend, "event_id", decode[meteroid.AmendEventRequest](t, `{"properties":{"alpha":"sample"},"timestamp":"2023-12-31T23:59:59.999-05:30"}`))
-	expect(t, requests, "POST /api/v1/events/event_id/amend")
+	call(t, client.Events().Amend, "id", decode[meteroid.AmendEvent](t, `{"customer":"sample","properties":{"alpha":"sample"},"timestamp":"2024-03-15T10:30:45.123+02:00"}`), nil)
+	expect(t, requests, "POST /api/v2/events/id/amend")
 }
 
 func TestEvents_Void(t *testing.T) {
 	client, requests := mock(200, "application/json", `{"ingested_at":"2023-12-31T23:59:59.999-05:30"}`)
-	call(t, client.Events().Void, "event_id", decode[meteroid.VoidEventRequest](t, `{}`))
-	expect(t, requests, "POST /api/v1/events/event_id/void")
+	call(t, client.Events().Void, "id", decode[meteroid.VoidEvent](t, `{"customer":"sample"}`), nil)
+	expect(t, requests, "POST /api/v2/events/id/void")
 }

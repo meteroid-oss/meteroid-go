@@ -4,19 +4,21 @@ package meteroid
 
 // DiscardReason is one of [AllDiscardReasonValues], or a value this SDK version
 // does not know.
+//
+// Why a row changed nothing.
 type DiscardReason string
 
 // Known values of DiscardReason.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	DiscardReasonReplacedByHigherTier DiscardReason = "REPLACED_BY_HIGHER_TIER"
-	DiscardReasonLostWithinTier       DiscardReason = "LOST_WITHIN_TIER"
-	DiscardReasonNoEffect             DiscardReason = "NO_EFFECT"
-	DiscardReasonNoBaseOnLevel        DiscardReason = "NO_BASE_ON_LEVEL"
-	DiscardReasonEffectNotAllowed     DiscardReason = "EFFECT_NOT_ALLOWED"
-	DiscardReasonConditionNotMet      DiscardReason = "CONDITION_NOT_MET"
-	DiscardReasonNotInEffect          DiscardReason = "NOT_IN_EFFECT"
+	DiscardReasonReplacedByHigherTier DiscardReason = "replaced_by_higher_tier"
+	DiscardReasonLostWithinTier       DiscardReason = "lost_within_tier"
+	DiscardReasonNoEffect             DiscardReason = "no_effect"
+	DiscardReasonNoBaseOnLevel        DiscardReason = "no_base_on_level"
+	DiscardReasonEffectNotAllowed     DiscardReason = "effect_not_allowed"
+	DiscardReasonConditionNotMet      DiscardReason = "condition_not_met"
+	DiscardReasonNotInEffect          DiscardReason = "not_in_effect"
 )
 
 // AllDiscardReasonValues lists every DiscardReason value known to this SDK version.

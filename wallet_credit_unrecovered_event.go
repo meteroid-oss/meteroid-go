@@ -8,53 +8,25 @@ import (
 )
 
 // WalletCreditUnrecoveredEvent is the WalletCreditUnrecoveredEvent object of the Meteroid API.
+//
+// The payload of `wallet.credit_unrecovered` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletCreditUnrecoveredEventData`.
 type WalletCreditUnrecoveredEvent struct {
-	// `PAYMENT_DISPUTED` (lost to a dispute or chargeback), `PAYMENT_REVERSED` (a failed
-	// collection clawed back), `PAYMENT_REFUNDED` (a payment refunded without a credit note, at
-	// the provider or as an overpayment, after the credit it backed was spent) or
-	// `CREDIT_NOTE_REFUNDED`.
-	Cause string `json:"cause"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// The refund credit note that caused the loss; absent for a reversed payment.
-	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
+	// When the event was recorded.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// Unspent credit taken back from the wallet at the same time, in minor units.
-	CreditTakenBack int64 `json:"credit_taken_back"`
+	Data WalletCreditUnrecoveredEventData `json:"data"`
 
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Spent credit this event adds to the loss, in minor units. A failed collection reopens its
-	// invoice, which collects it again; a dispute's loss stays unless the dispute is won.
-	// `wallet.credit_recovered` reports what comes back.
-	CreditUnrecovered int64 `json:"credit_unrecovered"`
-
-	// The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-	// this event applies.
-	CreditUnrecoveredTotal int64 `json:"credit_unrecovered_total"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// The invoice whose money bought the credit; absent for a payment no invoice took (a
-	// plan-change payment kept as credit).
-	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
-
-	// The payment whose reversal or reinstatement moved the loss; always set when `invoice_id`
-	// is absent.
-	PaymentID *PaymentTransactionID `json:"payment_id,omitempty"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "wallet.credit_unrecovered" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -67,16 +39,19 @@ func (v *WalletCreditUnrecoveredEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletCreditUnrecoveredEvent", "cause", "credit_taken_back", "credit_unrecovered", "credit_unrecovered_total", "customer_id", "id", "timestamp", "type")
+	fields, err := objectFields(data, "WalletCreditUnrecoveredEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "cause", "credit_note_id", "credit_taken_back", "credit_unit", "credit_unit_precision", "credit_unrecovered", "credit_unrecovered_total", "currency", "customer_id", "invoice_id", "payment_id", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v WalletCreditUnrecoveredEvent) MarshalJSON() ([]byte, error) {
 	type plain WalletCreditUnrecoveredEvent
+	if v.Type == "" {
+		v.Type = "wallet.credit_unrecovered"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

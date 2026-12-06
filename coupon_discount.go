@@ -6,6 +6,10 @@ import "encoding/json"
 
 // CouponDiscount is a tagged union discriminated by the type field.
 //
+// What a coupon takes off: a `percentage` or a `fixed` amount off each invoice it discounts (the
+// subscription's period invoices, never a change's adjustment invoice: an add-on, seats or a
+// plan change bought mid-period), or promotional `credit` added to the customer's balance.
+//
 // When [CouponDiscount.IsKnown] reports true, exactly one variant pointer is
 // set, matching Type. A variant added to the API after this SDK
 // version was released still decodes without error, but with every variant
@@ -37,22 +41,22 @@ type CouponDiscountType string
 
 // Discriminator values for CouponDiscount.
 const (
-	CouponDiscountPercentage CouponDiscountType = "PERCENTAGE"
-	CouponDiscountFixed      CouponDiscountType = "FIXED"
-	CouponDiscountCredit     CouponDiscountType = "CREDIT"
+	CouponDiscountPercentage CouponDiscountType = "percentage"
+	CouponDiscountFixed      CouponDiscountType = "fixed"
+	CouponDiscountCredit     CouponDiscountType = "credit"
 )
 
-// NewCouponDiscountPercentage builds a CouponDiscount holding the PERCENTAGE variant.
+// NewCouponDiscountPercentage builds a CouponDiscount holding the percentage variant.
 func NewCouponDiscountPercentage(value PercentageDiscount) CouponDiscount {
 	return CouponDiscount{Type: CouponDiscountPercentage, Percentage: &value}
 }
 
-// NewCouponDiscountFixed builds a CouponDiscount holding the FIXED variant.
+// NewCouponDiscountFixed builds a CouponDiscount holding the fixed variant.
 func NewCouponDiscountFixed(value FixedDiscount) CouponDiscount {
 	return CouponDiscount{Type: CouponDiscountFixed, Fixed: &value}
 }
 
-// NewCouponDiscountCredit builds a CouponDiscount holding the CREDIT variant.
+// NewCouponDiscountCredit builds a CouponDiscount holding the credit variant.
 func NewCouponDiscountCredit(value CreditDiscount) CouponDiscount {
 	return CouponDiscount{Type: CouponDiscountCredit, Credit: &value}
 }
@@ -86,17 +90,17 @@ func (u CouponDiscount) MarshalJSON() ([]byte, error) {
 		if u.Percentage == nil {
 			return nil, &UnionError{Union: "CouponDiscount", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "PERCENTAGE", u.Percentage)
+		return marshalUnionVariant("type", "percentage", u.Percentage)
 	case CouponDiscountFixed:
 		if u.Fixed == nil {
 			return nil, &UnionError{Union: "CouponDiscount", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "FIXED", u.Fixed)
+		return marshalUnionVariant("type", "fixed", u.Fixed)
 	case CouponDiscountCredit:
 		if u.Credit == nil {
 			return nil, &UnionError{Union: "CouponDiscount", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "CREDIT", u.Credit)
+		return marshalUnionVariant("type", "credit", u.Credit)
 	}
 
 	if len(u.raw) > 0 {

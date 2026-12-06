@@ -5,12 +5,16 @@ package meteroid
 import "encoding/json"
 
 // CustomTaxRate is the CustomTaxRate object of the Meteroid API.
+//
+// A tax rate applied to this customer's invoices in place of the computed ones.
 type CustomTaxRate struct {
+	// The tax's name, printed on the invoice (`VAT`, `GST`).
 	Name string `json:"name"`
 
-	// A decimal string; a JSON number is read too.
+	// A percentage as a decimal string: `"20"` is 20%.
 	Rate string `json:"rate"`
 
+	// The tax's accounting code, kept on the invoice's tax breakdown.
 	TaxCode string `json:"tax_code"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

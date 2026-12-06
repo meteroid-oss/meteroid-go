@@ -6,6 +6,9 @@ import "encoding/json"
 
 // FeatureType is a tagged union discriminated by the type field.
 //
+// What a feature is. Its type, `value_type`, `counted_by`, `metric` and `credit_unit` are fixed
+// once created.
+//
 // When [FeatureType.IsKnown] reports true, exactly one variant pointer is
 // set, matching Type. A variant added to the API after this SDK
 // version was released still decodes without error, but with every variant
@@ -18,11 +21,11 @@ type FeatureType struct {
 	Type FeatureTypeType `json:"type"`
 
 	// Boolean is set when Type is FeatureTypeBoolean.
-	Boolean *BooleanFeatureType `json:"-"`
-	// Metered is set when Type is FeatureTypeMetered.
-	Metered *MeteredFeatureType `json:"-"`
-	// Config is set when Type is FeatureTypeConfig.
-	Config *ConfigFeatureType `json:"-"`
+	Boolean *BooleanFeature `json:"-"`
+	// Value is set when Type is FeatureTypeValue.
+	Value *ValueFeature `json:"-"`
+	// Limit is set when Type is FeatureTypeLimit.
+	Limit *LimitFeature `json:"-"`
 
 	// raw keeps the payload of a variant this SDK version does not know about, so
 	// that decoding and re-encoding an unknown variant preserves every field and
@@ -37,24 +40,24 @@ type FeatureTypeType string
 
 // Discriminator values for FeatureType.
 const (
-	FeatureTypeBoolean FeatureTypeType = "BOOLEAN"
-	FeatureTypeMetered FeatureTypeType = "METERED"
-	FeatureTypeConfig  FeatureTypeType = "CONFIG"
+	FeatureTypeBoolean FeatureTypeType = "boolean"
+	FeatureTypeValue   FeatureTypeType = "value"
+	FeatureTypeLimit   FeatureTypeType = "limit"
 )
 
-// NewFeatureTypeBoolean builds a FeatureType holding the BOOLEAN variant.
-func NewFeatureTypeBoolean(value BooleanFeatureType) FeatureType {
+// NewFeatureTypeBoolean builds a FeatureType holding the boolean variant.
+func NewFeatureTypeBoolean(value BooleanFeature) FeatureType {
 	return FeatureType{Type: FeatureTypeBoolean, Boolean: &value}
 }
 
-// NewFeatureTypeMetered builds a FeatureType holding the METERED variant.
-func NewFeatureTypeMetered(value MeteredFeatureType) FeatureType {
-	return FeatureType{Type: FeatureTypeMetered, Metered: &value}
+// NewFeatureTypeValue builds a FeatureType holding the value variant.
+func NewFeatureTypeValue(value ValueFeature) FeatureType {
+	return FeatureType{Type: FeatureTypeValue, Value: &value}
 }
 
-// NewFeatureTypeConfig builds a FeatureType holding the CONFIG variant.
-func NewFeatureTypeConfig(value ConfigFeatureType) FeatureType {
-	return FeatureType{Type: FeatureTypeConfig, Config: &value}
+// NewFeatureTypeLimit builds a FeatureType holding the limit variant.
+func NewFeatureTypeLimit(value LimitFeature) FeatureType {
+	return FeatureType{Type: FeatureTypeLimit, Limit: &value}
 }
 
 // IsKnown reports whether Type is one of the variants this SDK version
@@ -63,7 +66,7 @@ func NewFeatureTypeConfig(value ConfigFeatureType) FeatureType {
 // [FeatureType.Raw].
 func (u FeatureType) IsKnown() bool {
 	switch u.Type {
-	case FeatureTypeBoolean, FeatureTypeMetered, FeatureTypeConfig:
+	case FeatureTypeBoolean, FeatureTypeValue, FeatureTypeLimit:
 		return true
 	}
 	return false
@@ -86,17 +89,17 @@ func (u FeatureType) MarshalJSON() ([]byte, error) {
 		if u.Boolean == nil {
 			return nil, &UnionError{Union: "FeatureType", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "BOOLEAN", u.Boolean)
-	case FeatureTypeMetered:
-		if u.Metered == nil {
+		return marshalUnionVariant("type", "boolean", u.Boolean)
+	case FeatureTypeValue:
+		if u.Value == nil {
 			return nil, &UnionError{Union: "FeatureType", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "METERED", u.Metered)
-	case FeatureTypeConfig:
-		if u.Config == nil {
+		return marshalUnionVariant("type", "value", u.Value)
+	case FeatureTypeLimit:
+		if u.Limit == nil {
 			return nil, &UnionError{Union: "FeatureType", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "CONFIG", u.Config)
+		return marshalUnionVariant("type", "limit", u.Limit)
 	}
 
 	if len(u.raw) > 0 {
@@ -125,14 +128,14 @@ func (u *FeatureType) UnmarshalJSON(data []byte) error {
 	*u = FeatureType{Type: tag.Type}
 	switch tag.Type {
 	case FeatureTypeBoolean:
-		u.Boolean = new(BooleanFeatureType)
+		u.Boolean = new(BooleanFeature)
 		return json.Unmarshal(data, u.Boolean)
-	case FeatureTypeMetered:
-		u.Metered = new(MeteredFeatureType)
-		return json.Unmarshal(data, u.Metered)
-	case FeatureTypeConfig:
-		u.Config = new(ConfigFeatureType)
-		return json.Unmarshal(data, u.Config)
+	case FeatureTypeValue:
+		u.Value = new(ValueFeature)
+		return json.Unmarshal(data, u.Value)
+	case FeatureTypeLimit:
+		u.Limit = new(LimitFeature)
+		return json.Unmarshal(data, u.Limit)
 	default:
 		u.raw = append(json.RawMessage(nil), data...)
 		return nil

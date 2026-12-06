@@ -8,55 +8,25 @@ import (
 )
 
 // WalletFundedEvent is the WalletFundedEvent object of the Meteroid API.
+//
+// The payload of `wallet.funded` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletFundedEventData`.
 type WalletFundedEvent struct {
-	// In minor units of `currency` or `credit_unit`.
-	Amount int64 `json:"amount"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// The products whose charges the grant pays; empty when it pays every product.
-	ApplicableProductIDs RequiredSlice[string] `json:"applicable_product_ids"`
+	// When the event was recorded.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// What the grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
+	Data WalletFundedEventData `json:"data"`
 
-	// The grant the credit entered.
-	CreditGrantID CreditGrantID `json:"credit_grant_id"`
-
-	// The credit note that gave the credit back.
-	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
-
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// PAID or PROMOTIONAL: whether the credit applies after or before tax.
-	GrantType CreditGrantType `json:"grant_type"`
-
-	// The invoice that bought the credit, or whose void gave it back.
-	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
-
-	// The credit ledger entry recording the movement.
-	LedgerEntryID LedgerEntryID `json:"ledger_entry_id"`
-
-	// Where the credit came from.
-	Source CreditGrantSource `json:"source"`
-
-	// The subscription the grant belongs to: it pays only that subscription's charges. Null when
-	// it pays any of the customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "wallet.funded" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -69,16 +39,19 @@ func (v *WalletFundedEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletFundedEvent", "amount", "applicable_product_ids", "applies_to", "credit_grant_id", "customer_id", "grant_type", "ledger_entry_id", "source", "id", "timestamp", "type")
+	fields, err := objectFields(data, "WalletFundedEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "applicable_product_ids", "applies_to", "credit_grant_id", "credit_note_id", "credit_unit", "credit_unit_precision", "currency", "customer_id", "grant_type", "invoice_id", "ledger_entry_id", "source", "subscription_id", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v WalletFundedEvent) MarshalJSON() ([]byte, error) {
 	type plain WalletFundedEvent
+	if v.Type == "" {
+		v.Type = "wallet.funded"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

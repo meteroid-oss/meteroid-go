@@ -9,23 +9,25 @@ import (
 
 // OfferGrantEndedEventData is the OfferGrantEndedEventData object of the Meteroid API.
 //
-// A grant of an offer applied to a subscription ended: its window over, or before it.
+// A grant of an offer applied to a subscription ended: its window over, its subscription
+// ended or never started, or ended early on request.
 type OfferGrantEndedEventData struct {
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
+	// When it ended.
 	// RFC 3339 timestamp.
 	EndedAt time.Time `json:"ended_at"`
 
-	GrantID OfferGrantID `json:"grant_id"`
+	// The grant, as the subscription's `grants` read it.
+	Grant SubscriptionGrant `json:"grant"`
 
-	// What it gave; absent for a kind this version does not know.
-	Kind *OfferGrantType `json:"kind,omitempty"`
-
-	OfferID OfferID `json:"offer_id"`
+	// The offer that gave it.
+	Offer OfferRef `json:"offer"`
 
 	Reason OfferGrantEndReason `json:"reason"`
 
-	SubscriptionID SubscriptionID `json:"subscription_id"`
+	// The subscription, as `GET /subscriptions/{id}` reads it.
+	Subscription Subscription `json:"subscription"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -38,11 +40,11 @@ func (v *OfferGrantEndedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "OfferGrantEndedEventData", "customer_id", "ended_at", "grant_id", "offer_id", "reason", "subscription_id")
+	fields, err := objectFields(data, "OfferGrantEndedEventData", "customer", "ended_at", "grant", "offer", "reason", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "customer_id", "ended_at", "grant_id", "kind", "offer_id", "reason", "subscription_id")
+	v.ExtraFields = extraFields(fields, "customer", "ended_at", "grant", "offer", "reason", "subscription")
 	return nil
 }
 

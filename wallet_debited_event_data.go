@@ -6,50 +6,24 @@ import "encoding/json"
 
 // WalletDebitedEventData is the WalletDebitedEventData object of the Meteroid API.
 //
-// Credit left a customer's wallet.
+// Credit leaving a wallet: applied to an invoice, taken back by a credit note, or removed by hand.
 type WalletDebitedEventData struct {
-	// Who removed the credit by hand. Absent when an invoice, a credit note or a reversed
-	// payment moved it.
-	Actor *Actor `json:"actor,omitempty"`
+	// Who removed it by hand.
+	Actor *EventActor `json:"actor,omitempty"`
 
-	// In minor units of `currency` or `credit_unit`.
-	Amount int64 `json:"amount"`
+	// The grant the credit left, as `GET /customers/{id_or_external_id}/credit-grants/{id}` reads it.
+	CreditGrant CustomerCreditGrant `json:"credit_grant"`
 
-	// The products whose charges the grant pays; empty when it pays every product.
-	ApplicableProductIDs RequiredSlice[string] `json:"applicable_product_ids"`
+	Customer CustomerRef `json:"customer"`
 
-	// What the grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
+	// The movement, as `GET /customers/{id}/credit-ledger` lists it.
+	LedgerEntry LedgerEntry `json:"ledger_entry"`
 
-	// The grant the credit left.
-	CreditGrantID CreditGrantID `json:"credit_grant_id"`
-
-	// The credit note that took the credit back.
-	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
-
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// The invoice the credit was applied to.
-	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
-
-	// The credit ledger entry recording the movement.
-	LedgerEntryID LedgerEntryID `json:"ledger_entry_id"`
-
-	// Why the credit moved, as shown on the ledger.
+	// Why the credit left, as it was recorded.
 	Reason string `json:"reason"`
 
-	// The subscription the grant belongs to: it pays only that subscription's charges. Null when
-	// it pays any of the customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
+	// The wallet after the movement, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -62,11 +36,11 @@ func (v *WalletDebitedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletDebitedEventData", "amount", "applicable_product_ids", "applies_to", "credit_grant_id", "customer_id", "ledger_entry_id", "reason")
+	fields, err := objectFields(data, "WalletDebitedEventData", "credit_grant", "customer", "ledger_entry", "reason", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "actor", "amount", "applicable_product_ids", "applies_to", "credit_grant_id", "credit_note_id", "credit_unit", "credit_unit_precision", "currency", "customer_id", "invoice_id", "ledger_entry_id", "reason", "subscription_id")
+	v.ExtraFields = extraFields(fields, "actor", "credit_grant", "customer", "ledger_entry", "reason", "wallet")
 	return nil
 }
 

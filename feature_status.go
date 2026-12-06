@@ -5,16 +5,18 @@ package meteroid
 // FeatureStatus is one of [AllFeatureStatusValues], or a value this SDK version
 // does not know.
 //
-// Lifecycle status of a feature.
+// Where a feature is: `active`, entitling as its rows say; `disabled`, entitling no one, its
+// rows kept; `archived`, hidden with its rows until unarchived, its code free for another
+// feature.
 type FeatureStatus string
 
 // Known values of FeatureStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	FeatureStatusActive   FeatureStatus = "ACTIVE"
-	FeatureStatusDisabled FeatureStatus = "DISABLED"
-	FeatureStatusArchived FeatureStatus = "ARCHIVED"
+	FeatureStatusActive   FeatureStatus = "active"
+	FeatureStatusDisabled FeatureStatus = "disabled"
+	FeatureStatusArchived FeatureStatus = "archived"
 )
 
 // AllFeatureStatusValues lists every FeatureStatus value known to this SDK version.

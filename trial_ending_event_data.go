@@ -6,27 +6,26 @@ import "encoding/json"
 
 // TrialEndingEventData is the TrialEndingEventData object of the Meteroid API.
 //
-// A subscription's trial ends soon.
+// A subscription's trial ends within 7 days, once per trial end (at its start when it is
+// shorter).
 type TrialEndingEventData struct {
 	// When billing starts, the trial converting at its end; absent when its end cancels the
-	// subscription or waits for a decision.
-	BillingStartsOn *Date `json:"billing_starts_on,omitempty"`
+	// subscription, switches plan or waits for a decision.
+	BillingStartDate *Date `json:"billing_start_date,omitempty"`
 
-	CustomerID CustomerID `json:"customer_id"`
-
-	// Whether the trial billed nothing: always for a trial started now.
-	Free bool `json:"free"`
-
-	// Whether the subscription has a payment method it is charged or invoiced with.
-	HasPaymentMethod *bool `json:"has_payment_method,omitempty"`
-
-	SubscriptionID SubscriptionID `json:"subscription_id"`
+	Customer CustomerRef `json:"customer"`
 
 	// The trial's end, exclusive.
-	TrialEnd Date `json:"trial_end"`
+	EndDate Date `json:"end_date"`
 
-	// The trial offer it was redeemed from.
-	TrialOfferID *string `json:"trial_offer_id,omitempty"`
+	// What the trial's end is estimated to charge first, when it converts.
+	FirstChargeEstimate *FirstChargeEstimate `json:"first_charge_estimate,omitempty"`
+
+	// Whether the subscription has a payment method it is charged or invoiced with.
+	HasPaymentMethod bool `json:"has_payment_method"`
+
+	// The subscription, as `GET /subscriptions/{id}` reads it.
+	Subscription Subscription `json:"subscription"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -39,11 +38,11 @@ func (v *TrialEndingEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "TrialEndingEventData", "customer_id", "free", "subscription_id", "trial_end")
+	fields, err := objectFields(data, "TrialEndingEventData", "customer", "end_date", "has_payment_method", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "billing_starts_on", "customer_id", "free", "has_payment_method", "subscription_id", "trial_end", "trial_offer_id")
+	v.ExtraFields = extraFields(fields, "billing_start_date", "customer", "end_date", "first_charge_estimate", "has_payment_method", "subscription")
 	return nil
 }
 

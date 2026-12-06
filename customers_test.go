@@ -9,55 +9,43 @@ import (
 )
 
 func TestCustomers_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_27","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_67","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_39","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_40","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"-0.000123","tax_code":"sample"}],"status":"reverse_charge"},"type":"individual","updated_at":"2023-12-31T23:59:59.999-05:30"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.Customers().List, nil)
-	expect(t, requests, "GET /api/v1/customers")
+	expect(t, requests, "GET /api/v2/customers")
 }
 
 func TestCustomers_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}`)
-	call(t, client.Customers().Create, decode[meteroid.CustomerCreateRequest](t, `{}`))
-	expect(t, requests, "POST /api/v1/customers")
+	client, requests := mock(200, "application/json", `{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}`)
+	call(t, client.Customers().Create, decode[meteroid.CreateCustomer](t, `{}`), nil)
+	expect(t, requests, "POST /api/v2/customers")
 }
 
 func TestCustomers_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}`)
-	call(t, client.Customers().Retrieve, "id_or_alias")
-	expect(t, requests, "GET /api/v1/customers/id_or_alias")
-}
-
-func TestCustomers_Replace(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}`)
-	call(t, client.Customers().Replace, "id_or_alias", decode[meteroid.CustomerUpdateRequest](t, `{"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83"}`))
-	expect(t, requests, "PUT /api/v1/customers/id_or_alias")
-}
-
-func TestCustomers_Archive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Customers().Archive, "id_or_alias")
-	expect(t, requests, "DELETE /api/v1/customers/id_or_alias")
+	client, requests := mock(200, "application/json", `{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}`)
+	call(t, client.Customers().Retrieve, "id_or_external_id")
+	expect(t, requests, "GET /api/v2/customers/id_or_external_id")
 }
 
 func TestCustomers_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}`)
-	call(t, client.Customers().Update, "id_or_alias", decode[meteroid.CustomerPatchRequest](t, `{}`))
-	expect(t, requests, "PATCH /api/v1/customers/id_or_alias")
+	client, requests := mock(200, "application/json", `{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}`)
+	call(t, client.Customers().Update, "id_or_external_id", decode[meteroid.UpdateCustomer](t, `{}`))
+	expect(t, requests, "PATCH /api/v2/customers/id_or_external_id")
 }
 
-func TestCustomers_ListEntitlements(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"attributes_ignored":["sample"],"data":[{"feature":{"code":"sample","id":"feature_id_41","name":"sample"},"levels":[{"path":"sample","policy":{"at_limit":"DENY","resets":"BILLING_CYCLE"}}],"scope":"resource","value":{"type":"BOOLEAN","enabled":true}}],"etag":"sample","warnings":["sample"]}`)
-	call(t, client.Customers().ListEntitlements, "id_or_alias", nil)
-	expect(t, requests, "GET /api/v1/customers/id_or_alias/entitlements")
+func TestCustomers_Archive(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}`)
+	call(t, client.Customers().Archive, "id_or_external_id", nil)
+	expect(t, requests, "POST /api/v2/customers/id_or_external_id/archive")
 }
 
 func TestCustomers_CreatePortalToken(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","portal_link":"sample","portal_url":"sample","token":"sample"}`)
-	call(t, client.Customers().CreatePortalToken, "id_or_alias", decode[meteroid.CustomerPortalTokenRequest](t, `{}`))
-	expect(t, requests, "POST /api/v1/customers/id_or_alias/portal-token")
+	client, requests := mock(200, "application/json", `{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","token":"sample","url":"sample"}`)
+	call(t, client.Customers().CreatePortalToken, "id_or_external_id", decode[meteroid.CreatePortalToken](t, `{}`), nil)
+	expect(t, requests, "POST /api/v2/customers/id_or_external_id/portal-token")
 }
 
 func TestCustomers_Unarchive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Customers().Unarchive, "id_or_alias")
-	expect(t, requests, "POST /api/v1/customers/id_or_alias/unarchive")
+	client, requests := mock(200, "application/json", `{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}`)
+	call(t, client.Customers().Unarchive, "id_or_external_id", nil)
+	expect(t, requests, "POST /api/v2/customers/id_or_external_id/unarchive")
 }

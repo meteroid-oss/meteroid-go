@@ -6,19 +6,20 @@ import "encoding/json"
 
 // PriceChangeLine is the PriceChangeLine object of the Meteroid API.
 //
-// One of a subscription's prices, before and after a rollout's change.
+// One of a subscription's prices, before and after the change.
 type PriceChangeLine struct {
 	Change PriceLineChange `json:"change"`
 
-	// The one amount it is priced by, in the currency's major unit; absent for tiers or packages,
-	// for a price added (`current`) or removed (`new`).
+	// The one amount it is priced by, in the currency's major unit; absent for tiers or
+	// packages, and for a price added.
 	Current *string `json:"current,omitempty"`
 
 	Name string `json:"name"`
 
+	// The same after the change; absent for a price removed.
 	New *string `json:"new,omitempty"`
 
-	// Billed by usage: its rate changes, the period amounts do not show it.
+	// Billed by usage: its rate changes, the period's amounts do not show it.
 	Usage bool `json:"usage"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

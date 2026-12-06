@@ -8,12 +8,16 @@ import "encoding/json"
 //
 // The public endpoints your installations talk to.
 type LicensingEndpoints struct {
+	// Where an installation activates a license with its activation code.
 	ActivateURL string `json:"activate_url"`
 
+	// Where an installation reports usage events with its license credentials.
 	EventsURL string `json:"events_url"`
 
+	// The JWKS of the signing keys, to verify licenses with.
 	JwksURL string `json:"jwks_url"`
 
+	// Where an installation refreshes its license.
 	RefreshURL string `json:"refresh_url"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

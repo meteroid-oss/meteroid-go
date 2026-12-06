@@ -11,27 +11,24 @@ import (
 // CreditsGrantsListOptions carries the optional query and header parameters of
 // [CreditsGrants.List]. Leave a field nil to omit it.
 type CreditsGrantsListOptions struct {
-	// Only grants in this currency.
-	Currency *Currency
+	// Only the grants in this currency (ISO 4217).
+	Currency *string
 
-	// Only grants in this credit unit (its code); excludes `currency`.
+	// Only the grants in this credit unit (its code); excludes `currency`.
 	CreditUnit *string
 
-	Status *CreditGrantStatus
+	// Only the grants in one of these statuses: repeat the parameter for several
+	// (`?status=pending&status=active`).
+	Status []GrantStatus
 
-	// Only the grants that belong to this subscription (`sub_…`); excludes
-	// `usable_by_subscription_id`.
-	SubscriptionID *string
+	// Only the grants that belong to this subscription, by id or external id.
+	Subscription *string
 
-	// Only the credit this subscription (`sub_…`) can use: its own grants and the customer's
-	// grants that belong to no subscription. Excludes `subscription_id`.
-	UsableBySubscriptionID *string
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Page number (0-indexed)
-	Page *int32
-
-	// Number of items per page
-	PerPage *int32
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 }
 
 // CreditsGrants groups the credits grants operations of the Meteroid API.
@@ -39,41 +36,41 @@ type CreditsGrants struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/customers/{id_or_alias}/credit-grants and decodes the response, for [CreditsGrants.List].
-func (a *CreditsGrants) fetchList(ctx context.Context, idOrAlias string, options *CreditsGrantsListOptions, opts ...RequestOption) (*CreditGrantListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/credit-grants", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// fetchList sends GET /api/v2/customers/{id_or_external_id}/credit-grants and decodes the response, for [CreditsGrants.List].
+func (a *CreditsGrants) fetchList(ctx context.Context, idOrExternalID string, options *CreditsGrantsListOptions, opts ...RequestOption) (*CustomerCreditGrantList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/credit-grants", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.Currency != nil {
-		req.SetQueryParam("currency", formatValue(*options.Currency))
+		req.SetQueryParam("currency", *options.Currency)
 	}
 	if options != nil && options.CreditUnit != nil {
 		req.SetQueryParam("credit_unit", *options.CreditUnit)
 	}
-	if options != nil && options.Status != nil {
-		req.SetQueryParam("status", formatValue(*options.Status))
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
+		}
 	}
-	if options != nil && options.SubscriptionID != nil {
-		req.SetQueryParam("subscription_id", *options.SubscriptionID)
+	if options != nil && options.Subscription != nil {
+		req.SetQueryParam("subscription", *options.Subscription)
 	}
-	if options != nil && options.UsableBySubscriptionID != nil {
-		req.SetQueryParam("usable_by_subscription_id", *options.UsableBySubscriptionID)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
-	}
-	var out CreditGrantListResponse
+	var out CustomerCreditGrantList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -81,13 +78,13 @@ func (a *CreditsGrants) fetchList(ctx context.Context, idOrAlias string, options
 }
 
 // CreditsGrantsListPage is a page of [CreditsGrants.List]. It embeds the
-// decoded [CreditGrantListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded CreditGrantListResponse.
+// decoded [CustomerCreditGrantList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded CustomerCreditGrantList.
 type CreditsGrantsListPage struct {
-	CreditGrantListResponse
+	CustomerCreditGrantList
 
 	// Items holds the items of this page.
-	Items []CreditGrant
+	Items []CustomerCreditGrant
 
 	next func(ctx context.Context) (*CreditsGrantsListPage, error)
 }
@@ -106,79 +103,108 @@ func (p *CreditsGrantsListPage) NextPage(ctx context.Context) (*CreditsGrantsLis
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the CreditGrantListResponse of the page, as received.
+// MarshalJSON encodes the CustomerCreditGrantList of the page, as received.
 func (p CreditsGrantsListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.CreditGrantListResponse)
+	return json.Marshal(&p.CustomerCreditGrantList)
 }
 
-func (p *CreditsGrantsListPage) pageItems() []CreditGrant { return p.Items }
+func (p *CreditsGrantsListPage) pageItems() []CustomerCreditGrant { return p.Items }
 
-// List credit grants
+// List a customer's credit grants
 //
-// A customer's credit grants, newest first, in every currency and credit unit unless filtered.
+// Newest first, in every currency and credit unit unless filtered. Paged by cursor: a grant
+// recorded meanwhile is on the first page, and shifts none of the others.
 //
 // [CreditsGrants.ListAutoPaging] iterates over every item instead.
-func (a *CreditsGrants) List(ctx context.Context, idOrAlias string, options *CreditsGrantsListOptions, opts ...RequestOption) (*CreditsGrantsListPage, error) {
+func (a *CreditsGrants) List(ctx context.Context, idOrExternalID string, options *CreditsGrantsListOptions, opts ...RequestOption) (*CreditsGrantsListPage, error) {
 	var params CreditsGrantsListOptions
 	if options != nil {
 		params = *options
 	}
-	resp, err := a.fetchList(ctx, idOrAlias, &params, opts...)
+	resp, err := a.fetchList(ctx, idOrExternalID, &params, opts...)
 	if err != nil {
 		return nil, err
 	}
-	page := &CreditsGrantsListPage{CreditGrantListResponse: *resp, Items: resp.Data}
+	page := &CreditsGrantsListPage{CustomerCreditGrantList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*CreditsGrantsListPage, error) {
-		return a.List(ctx, idOrAlias, &params, opts...)
+		return a.List(ctx, idOrExternalID, &params, opts...)
 	}
 	return page, nil
 }
 
 // ListAutoPaging iterates over every item of [CreditsGrants.List], fetching
 // further pages on demand.
-func (a *CreditsGrants) ListAutoPaging(ctx context.Context, idOrAlias string, options *CreditsGrantsListOptions, opts ...RequestOption) *AutoPager[CreditGrant] {
-	return newAutoPager[CreditGrant](ctx, func(ctx context.Context) (*CreditsGrantsListPage, error) {
-		return a.List(ctx, idOrAlias, options, opts...)
+func (a *CreditsGrants) ListAutoPaging(ctx context.Context, idOrExternalID string, options *CreditsGrantsListOptions, opts ...RequestOption) *AutoPager[CustomerCreditGrant] {
+	return newAutoPager[CustomerCreditGrant](ctx, func(ctx context.Context) (*CreditsGrantsListPage, error) {
+		return a.List(ctx, idOrExternalID, options, opts...)
 	})
 }
 
-// Create a credit grant
+// Create sends POST /api/v2/customers/{id_or_external_id}/credit-grants.
 //
-// Grants credit without charging or invoicing: PROMOTIONAL credit for free, or PAID credit the
-// customer paid for outside Meteroid ("Paid outside Meteroid"). A PAID currency grant whose
-// `cost` is below its `amount` is split into a PAID grant for the cost and a PROMOTIONAL bonus
-// grant for the rest, returned as `bonus_grant_id`; a `cost` above the `amount` is refused.
-// For a customer of a French invoicing entity, PAID credit that cost more than zero needs a
-// `reference` to the invoice or receipt of its payment. Sell credit through Meteroid with a
-// top-up.
-func (a *CreditsGrants) Create(ctx context.Context, idOrAlias string, idempotencyKey string, createCreditGrantRequest CreateCreditGrantRequest, opts ...RequestOption) (*CreditGrant, error) {
-	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/credit-grants", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// # Grant credit
+//
+// Credit given (`promotional`), or paid for outside of Meteroid (`paid`), without charging or
+// invoicing. Credit pays usage from when it takes effect: usage of a period that ended before it,
+// back-billed later, stays due (back-billed fixed fees are paid). An `Idempotency-Key` is
+// required.
+func (a *CreditsGrants) Create(ctx context.Context, idOrExternalID string, idempotencyKey string, createCreditGrant CreateCreditGrant, opts ...RequestOption) (*CustomerCreditGrant, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/credit-grants", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
-	req.SetJSONBody(createCreditGrantRequest)
-	var out CreditGrant
+	req.SetJSONBody(createCreditGrant)
+	var out CustomerCreditGrant
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Retrieve sends GET /api/v2/customers/{id_or_external_id}/credit-grants/{id}.
+//
+// # Get a customer's credit grant
+//
+// As the customer's credit grants list it: what is left of it, its state now, what it pays.
+func (a *CreditsGrants) Retrieve(ctx context.Context, idOrExternalID string, id string, opts ...RequestOption) (*CustomerCreditGrant, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/credit-grants/{id}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out CustomerCreditGrant
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

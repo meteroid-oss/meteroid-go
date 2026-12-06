@@ -9,46 +9,23 @@ import (
 
 // CreditGrantExpiredEventData is the CreditGrantExpiredEventData object of the Meteroid API.
 //
-// A credit grant expired, or the subscription it belongs to ended, with credit left, which
-// lapsed.
+// What was left of a grant lapsed: it expired, or the subscription it was for ended.
 type CreditGrantExpiredEventData struct {
-	// The products whose charges the grant pays; empty when it pays every product.
-	ApplicableProductIDs RequiredSlice[string] `json:"applicable_product_ids"`
+	// The grant, as `GET /customers/{id_or_external_id}/credit-grants/{id}` reads it.
+	CreditGrant CustomerCreditGrant `json:"credit_grant"`
 
-	// What the grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
+	Customer CustomerRef `json:"customer"`
 
-	// The grant that expired.
-	CreditGrantID CreditGrantID `json:"credit_grant_id"`
-
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// Unspent credit that lapsed, in minor units of `currency` or `credit_unit`.
+	// In minor units of the wallet.
 	ExpiredAmount int64 `json:"expired_amount"`
 
-	// When the grant expired, or its subscription ended.
 	// RFC 3339 timestamp.
 	ExpiredAt time.Time `json:"expired_at"`
 
-	// The credit ledger entry recording the expiry.
-	LedgerEntryID LedgerEntryID `json:"ledger_entry_id"`
+	// The lapse, as `GET /customers/{id}/credit-ledger` lists it.
+	LedgerEntry LedgerEntry `json:"ledger_entry"`
 
-	// SUBSCRIPTION_ENDED when the subscription the grant belongs to ended at or before the grant's
-	// expiry, EXPIRED otherwise.
-	Reason CreditGrantLapseReason `json:"reason"`
-
-	// The subscription the grant belongs to: it pays only that subscription's charges. Null when
-	// it pays any of the customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
+	Reason GrantLapseReason `json:"reason"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -61,11 +38,11 @@ func (v *CreditGrantExpiredEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditGrantExpiredEventData", "applicable_product_ids", "applies_to", "credit_grant_id", "customer_id", "expired_amount", "expired_at", "ledger_entry_id", "reason")
+	fields, err := objectFields(data, "CreditGrantExpiredEventData", "credit_grant", "customer", "expired_amount", "expired_at", "ledger_entry", "reason")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "applicable_product_ids", "applies_to", "credit_grant_id", "credit_unit", "credit_unit_precision", "currency", "customer_id", "expired_amount", "expired_at", "ledger_entry_id", "reason", "subscription_id")
+	v.ExtraFields = extraFields(fields, "credit_grant", "customer", "expired_amount", "expired_at", "ledger_entry", "reason")
 	return nil
 }
 

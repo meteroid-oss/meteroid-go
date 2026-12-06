@@ -9,56 +9,55 @@ import (
 
 // AutoTopUp is the AutoTopUp object of the Meteroid API.
 //
-// Automatic top-up of the credit that applies to ALL charges: it charges the customer's payment
-// method when the balance falls below `threshold`.
+// Automatic top-up of the credit that pays any charge: it charges the customer's payment method
+// when the balance falls to `threshold`. Threshold, amount and target are credit in minor units
+// of the wallet; for a credit unit wallet, the minimum, maximum and caps are money in minor
+// units of the customer's currency.
 type AutoTopUp struct {
-	// FIXED only: credit bought each time, in minor units of the wallet.
+	// With `fixed`: the credit each top-up buys.
 	Amount *int64 `json:"amount,omitempty"`
 
-	// When an operator attested that the customer agreed to automatic charges on exactly these
-	// terms. Absent when the customer confirmed them in their portal, or the terms changed since.
+	// When an operator attested the customer agreed to these terms; absent when the customer
+	// confirmed them in the portal.
 	// RFC 3339 timestamp.
 	CustomerConsentAttestedAt *time.Time `json:"customer_consent_attested_at,omitempty"`
 
-	// Most charged in a rolling day, tax included. For a credit unit wallet caps are money, in
-	// minor units of the customer's currency.
+	// Most charged in a rolling day, tax included.
 	DailyCap *int64 `json:"daily_cap,omitempty"`
 
-	// Why the last charge failed; may carry payment provider detail.
+	// Why the last charge failed.
 	LastError *string `json:"last_error,omitempty"`
 
-	// The last charge that succeeded.
+	// When the last top-up was paid.
 	// RFC 3339 timestamp.
 	LastSucceededAt *time.Time `json:"last_succeeded_at,omitempty"`
 
-	// Largest single charge, in the same money as `minimum`.
+	// Largest single charge.
 	Maximum *int64 `json:"maximum,omitempty"`
 
-	// FIXED buys `amount` each time; TO_TARGET buys back up to `target`.
+	// How much each top-up buys.
 	Method AutoTopUpMethod `json:"method"`
 
-	// Smallest single charge. For a credit unit wallet it is money (the price before tax, in
-	// minor units of the customer's currency), like the caps; the threshold, amount and target
-	// are credits.
+	// Smallest single charge.
 	Minimum *int64 `json:"minimum,omitempty"`
 
 	// Most charged in a calendar month (UTC), tax included.
 	MonthlyCap *int64 `json:"monthly_cap,omitempty"`
 
-	// Absent charges the customer's default payment method.
-	PaymentMethodID *string `json:"payment_method_id"`
+	// The payment method charged; the customer's default when absent.
+	PaymentMethod *CustomerPaymentMethodID `json:"payment_method,omitempty"`
 
-	// ACTIVE, DISABLED (terms kept) or SUSPENDED after repeated failed charges.
+	// Whether it charges.
 	Status AutoTopUpStatus `json:"status"`
 
-	// Set while SUSPENDED: since when.
+	// When it was suspended; absent unless `status` is `suspended`.
 	// RFC 3339 timestamp.
 	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
 
-	// TO_TARGET only: the balance a top-up brings the wallet back to, in minor units.
+	// With `to_target`: the balance each top-up buys back up to.
 	Target *int64 `json:"target,omitempty"`
 
-	// Tops up once the balance is at or below this, in minor units of the wallet.
+	// The balance a top-up is bought at, once it falls to it.
 	Threshold int64 `json:"threshold"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -76,7 +75,7 @@ func (v *AutoTopUp) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "customer_consent_attested_at", "daily_cap", "last_error", "last_succeeded_at", "maximum", "method", "minimum", "monthly_cap", "payment_method_id", "status", "suspended_at", "target", "threshold")
+	v.ExtraFields = extraFields(fields, "amount", "customer_consent_attested_at", "daily_cap", "last_error", "last_succeeded_at", "maximum", "method", "minimum", "monthly_cap", "payment_method", "status", "suspended_at", "target", "threshold")
 	return nil
 }
 
