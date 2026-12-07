@@ -4,14 +4,17 @@ package meteroid
 
 // AutoTopUpMethod is one of [AllAutoTopUpMethodValues], or a value this SDK version
 // does not know.
+//
+// `fixed` buys `amount` each time the balance falls to the threshold; `to_target` buys back up
+// to `target`.
 type AutoTopUpMethod string
 
 // Known values of AutoTopUpMethod.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	AutoTopUpMethodFixed    AutoTopUpMethod = "FIXED"
-	AutoTopUpMethodToTarget AutoTopUpMethod = "TO_TARGET"
+	AutoTopUpMethodFixed    AutoTopUpMethod = "fixed"
+	AutoTopUpMethodToTarget AutoTopUpMethod = "to_target"
 )
 
 // AllAutoTopUpMethodValues lists every AutoTopUpMethod value known to this SDK version.

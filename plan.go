@@ -8,70 +8,56 @@ import (
 )
 
 // Plan is the Plan object of the Meteroid API.
+//
+// A plan: a price sheet sold in versions. Its live fields (name, description, listing) change
+// in place; what it bills is in its versions, written through a draft and published.
 type Plan struct {
-	AvailableParameters AvailableParameters `json:"available_parameters"`
+	// The number of the version new subscriptions get.
+	ActiveVersion *int32 `json:"active_version,omitempty"`
 
-	BillingCycles *int32 `json:"billing_cycles,omitempty"`
+	// `status` is `archived`, as every archivable resource says it.
+	Archived bool `json:"archived"`
 
+	// Unique per tenant, immutable; paths take it in place of the id.
+	Code string `json:"code"`
+
+	// When the plan was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	// What usage does once the credit it draws on runs out. Absent on a draft whose rule was not
-	// chosen yet: publishing sets the default (`pause` when the version grants credit or prices
-	// usage in a credit unit, `invoice` otherwise).
-	CreditExhaustedRule *CreditExhaustedRule `json:"credit_exhausted_rule,omitempty"`
-
-	Currency Currency `json:"currency"`
-
+	// What the plan is, in the tenant's words.
 	Description *string `json:"description,omitempty"`
 
-	Entitlements []Entitlement `json:"entitlements,omitempty"`
+	// The product family it is sold in.
+	Family ProductFamilyRef `json:"family"`
 
+	// A draft is being written: read it with `?version=draft`.
+	HasDraft bool `json:"has_draft"`
+
+	// The plan's id, `plan_…`.
 	ID PlanID `json:"id"`
 
-	// Subscriptions to this plan are issued a software license automatically.
-	IssuesLicense *bool `json:"issues_license,omitempty"`
+	// How it reads on its family's pricing page and self-serve ladder.
+	Listing Listing `json:"listing"`
 
-	// Plan-level minimum commitment. When a billing period's charges in scope, before discounts,
-	// total less than `minimum_commitment.amount`, the invoice that closes the period adds a
-	// "Minimum commitment" true-up line for the difference. A partial period is prorated by day.
-	MinimumCommitment *MinimumCommitment `json:"minimum_commitment,omitempty"`
-
+	// What a buyer reads, on the pricing page, the portal and invoices.
 	Name string `json:"name"`
 
-	NetTerms int32 `json:"net_terms"`
+	// Its start offer, the same on every version: a trial, grants or both; absent when it has
+	// none.
+	Offer *PlanOffer `json:"offer,omitempty"`
 
-	// What a buyer picks when buying the plan, e.g. "Annual"; the first is the default. Pass an
-	// option's `alias` as `option` when creating a subscription or a checkout session.
-	Options []PlanOption `json:"options,omitempty"`
+	// The resource type its subscriptions are for; none: the customer.
+	SoldFor *ResourceTypeRef `json:"sold_for,omitempty"`
 
-	PeriodStartDay *int32 `json:"period_start_day,omitempty"`
+	// Draft, active, inactive or archived.
+	Status PlanStatus `json:"status"`
 
-	PlanType PlanTypeEnum `json:"plan_type"`
+	// Standard, free or custom.
+	Type PlanType `json:"type"`
 
-	PriceComponents RequiredSlice[PriceComponent] `json:"price_components"`
-
-	ProductFamily ProductFamily `json:"product_family"`
-
-	SelfServiceRank *int32 `json:"self_service_rank,omitempty"`
-
-	// The resource type its subscriptions are for; absent for the customer. A mismatch at
-	// subscription creation is a warning, never a refusal.
-	SoldForResourceTypeID *ResourceTypeID `json:"sold_for_resource_type_id,omitempty"`
-
-	Status PlanStatusEnum `json:"status"`
-
-	// The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of
-	// them at invoice time instead of being added on top, so the customer pays the quoted
-	// price whatever rate applies. A customer who bears no tax (reverse charge, exempt,
-	// export) still pays it in full. Defaults to `false`.
-	TaxInclusive bool `json:"tax_inclusive"`
-
-	Trial *TrialConfig `json:"trial,omitempty"`
-
-	Version int32 `json:"version"`
-
-	VersionID PlanVersionID `json:"version_id"`
+	// The version asked (`?version=`); left out of lists.
+	Version *PlanVersion `json:"version,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -84,11 +70,11 @@ func (v *Plan) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Plan", "available_parameters", "created_at", "currency", "id", "name", "net_terms", "plan_type", "price_components", "product_family", "status", "tax_inclusive", "version", "version_id")
+	fields, err := objectFields(data, "Plan", "archived", "code", "created_at", "family", "has_draft", "id", "listing", "name", "status", "type")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "available_parameters", "billing_cycles", "created_at", "credit_exhausted_rule", "currency", "description", "entitlements", "id", "issues_license", "minimum_commitment", "name", "net_terms", "options", "period_start_day", "plan_type", "price_components", "product_family", "self_service_rank", "sold_for_resource_type_id", "status", "tax_inclusive", "trial", "version", "version_id")
+	v.ExtraFields = extraFields(fields, "active_version", "archived", "code", "created_at", "description", "family", "has_draft", "id", "listing", "name", "offer", "sold_for", "status", "type", "version")
 	return nil
 }
 

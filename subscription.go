@@ -8,101 +8,132 @@ import (
 )
 
 // Subscription is the Subscription object of the Meteroid API.
+//
+// A subscription read whole.
 type Subscription struct {
-	// When the subscription was activated (first payment or activation condition met)
-	// RFC 3339 timestamp.
-	ActivatedAt *time.Time `json:"activated_at,omitempty"`
+	// What starts it.
+	Activation Activation `json:"activation"`
 
-	// If false, invoices will stay in Draft until manually reviewed and finalized. Default to true.
-	AutoAdvanceInvoices bool `json:"auto_advance_invoices"`
-
+	// The day of the month its periods start on, 1 to 31 (a shorter month starts its period on
+	// its last day).
 	BillingDayAnchor int32 `json:"billing_day_anchor"`
 
-	// When billing started (after any trial period)
-	BillingStartDate *Date `json:"billing_start_date,omitempty"`
+	// How often it renews.
+	Cadence Cadence `json:"cadence"`
 
-	// Automatically try to charge the customer's configured payment method on finalize.
-	ChargeAutomatically bool `json:"charge_automatically"`
-
-	// When the subscription was created
+	// When it was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	Currency Currency `json:"currency"`
+	// What it is billed in (ISO 4217). A subscription billing nothing follows its customer's
+	// currency until it bills (`currency_provisional`).
+	Currency string `json:"currency"`
 
-	// Current billing period end date
-	CurrentPeriodEnd *Date `json:"current_period_end,omitempty"`
+	// Its currency follows its customer's: it bills nothing yet, and the first money it bills
+	// fixes it (ADR-0028).
+	CurrencyProvisional bool `json:"currency_provisional"`
 
-	// Current billing period start date
-	CurrentPeriodStart Date `json:"current_period_start"`
+	// The billing period it is in.
+	CurrentPeriod CurrentPeriod `json:"current_period"`
 
-	// User-defined custom property values, keyed by definition `key`.
-	CustomProperties json.RawMessage `json:"custom_properties"`
+	// Values of the tenant's subscription properties, by key.
+	CustomProperties RequiredMap[json.RawMessage] `json:"custom_properties"`
 
-	CustomerAlias *string `json:"customer_alias,omitempty"`
+	// The customer billed.
+	Customer CustomerRef `json:"customer"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	// Its start, end, billing start, activation and ending.
+	Dates Dates `json:"dates"`
 
-	CustomerName string `json:"customer_name"`
+	// The integrator's own id, unique per tenant; paths take it in place of the id.
+	ExternalID *string `json:"external_id,omitempty"`
 
-	// When the subscription ends (if set)
-	EndDate *Date `json:"end_date,omitempty"`
+	// What the offers applied to it give: each grant with its window, where it came from and
+	// what it wrote.
+	Grants RequiredSlice[SubscriptionGrant] `json:"grants"`
 
+	// The subscription's id, `sub_…`.
 	ID SubscriptionID `json:"id"`
 
-	// Default memo for invoices
-	InvoiceMemo *string `json:"invoice_memo,omitempty"`
+	// How it is invoiced.
+	Invoicing Invoicing `json:"invoicing"`
 
-	// Monthly recurring revenue in cents
-	MrrCents int64 `json:"mrr_cents"`
+	// Monthly recurring revenue, tax excluded.
+	Mrr Money `json:"mrr"`
 
-	// Payment terms in days (0 = due on issue)
-	NetTerms int32 `json:"net_terms"`
+	// How its invoices are paid; absent: as its invoicing entity offers.
+	PaymentMethods *PaymentMethods `json:"payment_methods,omitempty"`
 
-	// Payment methods configuration (Online, BankTransfer, or External)
-	PaymentMethodsConfig *PaymentMethodsConfig `json:"payment_methods_config,omitempty"`
+	// The plan, with the version and option it is on.
+	Plan PlanRef `json:"plan"`
 
-	// Billing period (monthly, annual, etc.)
-	Period BillingPeriodEnum `json:"period"`
+	// The stored resource it is for (a workspace, a project), fixed once active: it bills the
+	// metrics attributed to that resource's type, for the events carrying its key value. Absent:
+	// the whole customer.
+	Resource *ResourceRef `json:"resource,omitempty"`
 
-	PlanDescription *string `json:"plan_description,omitempty"`
+	// Where it is in its life.
+	Status SubscriptionStatus `json:"status"`
 
-	PlanID PlanID `json:"plan_id"`
-
-	PlanName string `json:"plan_name"`
-
-	// The plan option it bought; absent for a subscription made before plan options.
-	PlanOptionID *PlanOptionID `json:"plan_option_id,omitempty"`
-
-	PlanVersion int32 `json:"plan_version"`
-
-	PlanVersionID PlanVersionID `json:"plan_version_id"`
-
-	PurchaseOrder *string `json:"purchase_order,omitempty"`
-
-	// The stored resource it is for, fixed once active; absent for the whole customer.
-	ResourceID *ResourceID `json:"resource_id,omitempty"`
-
-	// When the subscription contract starts (benefits apply from this date)
-	StartDate Date `json:"start_date"`
-
-	Status SubscriptionStatusEnum `json:"status"`
-
-	// The subscription's prices are quoted tax-included (snapshotted from its plan version).
+	// Its prices are quoted tax included (its plan version's, when it was created).
 	TaxInclusive bool `json:"tax_inclusive"`
 
-	// Trial duration in days
-	TrialDuration *int32 `json:"trial_duration,omitempty"`
+	// Its trial; absent when it has none.
+	Trial *SubscriptionTrial `json:"trial,omitempty"`
 
-	// Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
-	// (the key as `property`, its key value as `value`).
-	UsageFilter *UsageFilter `json:"usage_filter,omitempty"`
-
-	// Deprecated: with `usage_filter`, the start date.
+	// When it, or anything read of it, last changed.
 	// RFC 3339 timestamp.
-	//
-	// Deprecated: this field is deprecated in the Meteroid API.
-	UsageFilterEffectiveFrom *time.Time `json:"usage_filter_effective_from,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
+
+	// The add-ons it holds.
+	AddOns RequiredSlice[SubscribedAddOn] `json:"add_ons"`
+
+	// The cancellation waiting for its date; absent when none is scheduled.
+	Cancellation *Cancellation `json:"cancellation,omitempty"`
+
+	// The charges it bills: its plan's, its add-ons' and those added to it.
+	Charges RequiredSlice[SubscriptionCharge] `json:"charges"`
+
+	// Answered by `POST /subscriptions` with `activation: on_checkout`: the checkout session
+	// the customer pays on, which activates it. Absent otherwise.
+	CheckoutSession *SubscriptionCheckout `json:"checkout_session,omitempty"`
+
+	// What its contract bills once, apart from its charges: an early-termination fee, a
+	// milestone of its payment schedule billed or billed by its ending. Absent when none.
+	ContractCharges []ContractCharge `json:"contract_charges,omitzero"`
+
+	// The codes redeemed on it, oldest first: a code's own discount, or the offer it gives.
+	Coupons RequiredSlice[AppliedCoupon] `json:"coupons"`
+
+	// Its own entitlement rows, the subscription tier (`set` only).
+	EntitlementOverrides RequiredSlice[Entitlement] `json:"entitlement_overrides"`
+
+	// The level of each usage-levels charge, by product code, as the usage it includes:
+	// `{"api": "10000"}`, its free level too (whose charge reads as an allowance, a `usage`
+	// charge with `included` and its overage price).
+	Levels RequiredMap[string] `json:"levels"`
+
+	// With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+	// to its resource's type, so it bills none of their usage.
+	MetricsNotAttributed RequiredSlice[string] `json:"metrics_not_attributed"`
+
+	// The floor on what it is billed each period; absent when it has none.
+	Minimum *Minimum `json:"minimum,omitempty"`
+
+	// How the customer portal treats it: its own portal policy and the actions it sets over the
+	// policy it follows.
+	Portal *SubscriptionPortal `json:"portal,omitempty"`
+
+	// The managed quantities it holds (seats), by code.
+	Quantities RequiredMap[QuantityState] `json:"quantities"`
+
+	// The changes waiting for their date, soonest first.
+	Schedule RequiredSlice[ScheduledChange] `json:"schedule"`
+
+	// Read whole, what it is sold with as it stands: `plan_sold_for_mismatch` (the plan is sold
+	// for another resource type than the subscription's resource, or for the customer),
+	// `metric_not_attributed` (its resource never bills some metrics it prices).
+	Warnings RequiredSlice[string] `json:"warnings"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -115,11 +146,11 @@ func (v *Subscription) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Subscription", "auto_advance_invoices", "billing_day_anchor", "charge_automatically", "created_at", "currency", "current_period_start", "customer_id", "customer_name", "id", "mrr_cents", "net_terms", "period", "plan_id", "plan_name", "plan_version", "plan_version_id", "start_date", "status", "tax_inclusive")
+	fields, err := objectFields(data, "Subscription", "activation", "billing_day_anchor", "cadence", "created_at", "currency", "currency_provisional", "current_period", "custom_properties", "customer", "dates", "grants", "id", "invoicing", "mrr", "plan", "status", "tax_inclusive", "updated_at", "add_ons", "charges", "coupons", "entitlement_overrides", "levels", "metrics_not_attributed", "quantities", "schedule", "warnings")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "activated_at", "auto_advance_invoices", "billing_day_anchor", "billing_start_date", "charge_automatically", "created_at", "currency", "current_period_end", "current_period_start", "custom_properties", "customer_alias", "customer_id", "customer_name", "end_date", "id", "invoice_memo", "mrr_cents", "net_terms", "payment_methods_config", "period", "plan_description", "plan_id", "plan_name", "plan_option_id", "plan_version", "plan_version_id", "purchase_order", "resource_id", "start_date", "status", "tax_inclusive", "trial_duration", "usage_filter", "usage_filter_effective_from")
+	v.ExtraFields = extraFields(fields, "activation", "billing_day_anchor", "cadence", "created_at", "currency", "currency_provisional", "current_period", "custom_properties", "customer", "dates", "external_id", "grants", "id", "invoicing", "mrr", "payment_methods", "plan", "resource", "status", "tax_inclusive", "trial", "updated_at", "add_ons", "cancellation", "charges", "checkout_session", "contract_charges", "coupons", "entitlement_overrides", "levels", "metrics_not_attributed", "minimum", "portal", "quantities", "schedule", "warnings")
 	return nil
 }
 

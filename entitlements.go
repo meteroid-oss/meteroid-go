@@ -4,25 +4,298 @@ package meteroid
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
+
+// EntitlementsListForCustomerOptions carries the optional query and header parameters of
+// [Entitlements.ListForCustomer]. Leave a field nil to omit it.
+type EntitlementsListForCustomerOptions struct {
+	// A stored resource of the customer, by id
+	Resource *string
+
+	// With `resource[key]`: a resource, stored or not, by its type's code
+	ResourceType *string
+
+	// With `resource[type]`: the resource's key value
+	ResourceKey *string
+
+	// Asserted attributes, as `attributes[<type>.<attribute>]=<value>`; a stored resource's own win
+	Attributes map[string]string
+
+	// The `ETag` of a previous answer
+	IfNoneMatch *string
+}
+
+// EntitlementsRetrieveForCustomerOptions carries the optional query and header parameters of
+// [Entitlements.RetrieveForCustomer]. Leave a field nil to omit it.
+type EntitlementsRetrieveForCustomerOptions struct {
+	// A stored resource of the customer, by id
+	Resource *string
+
+	// With `resource[key]`: a resource, stored or not, by its type's code
+	ResourceType *string
+
+	// With `resource[type]`: the resource's key value
+	ResourceKey *string
+
+	// Asserted attributes, as `attributes[<type>.<attribute>]=<value>`
+	Attributes map[string]string
+}
+
+// EntitlementsCheckByQueryOptions carries the optional query and header parameters of
+// [Entitlements.CheckByQuery]. Leave a field nil to omit it.
+type EntitlementsCheckByQueryOptions struct {
+	// The units about to be used, a decimal string; 1 by default. `0` asks whether the customer
+	// is still within the limit: refused once usage is already past a limit that refuses, as a
+	// credit balance below 0 is.
+	Requested *string
+
+	// A limit counted by your app: the count to check, instead of the last one reported.
+	CurrentCount *string
+
+	// Adds how each level's value was made (`explain` on each level).
+	Explain *bool
+
+	// A stored resource of the customer, by id
+	Resource *string
+
+	// With `resource[key]`: a resource, stored or not, by its type's code
+	ResourceType *string
+
+	// With `resource[type]`: the resource's key value
+	ResourceKey *string
+
+	// Asserted attributes, as `attributes[<type>.<attribute>]=<value>`
+	Attributes map[string]string
+}
+
+// EntitlementsListHistoryOptions carries the optional query and header parameters of
+// [Entitlements.ListHistory]. Leave a field nil to omit it.
+type EntitlementsListHistoryOptions struct {
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+}
 
 // Entitlements groups the entitlements operations of the Meteroid API.
 type Entitlements struct {
 	client *Client
 }
 
-// Retrieve sends GET /api/v1/entitlements/{entitlement_id}.
+// Overrides returns the overrides API.
+func (a *Entitlements) Overrides() *EntitlementsOverrides {
+	return &EntitlementsOverrides{client: a.client}
+}
+
+// ListForCustomer sends GET /api/v2/customers/{id_or_external_id}/entitlements.
 //
-// Get entitlement details
-func (a *Entitlements) Retrieve(ctx context.Context, entitlementID string, opts ...RequestOption) (*Entitlement, error) {
-	req := newRequest(http.MethodGet, "/api/v1/entitlements/{entitlement_id}", opts)
-	req.SetPathParam("entitlement_id", entitlementID)
+// # List what a customer may use
+//
+// Every feature, for the customer and for the resource named by `resource` (a stored
+// resource's id) or `resource[type]` and `resource[key]`. The `ETag` changes with values, not
+// usage: send it as `If-None-Match` for a `304`. Usage that cannot be read leaves out `used`,
+// with the warning `usage_unavailable`.
+func (a *Entitlements) ListForCustomer(ctx context.Context, idOrExternalID string, options *EntitlementsListForCustomerOptions, opts ...RequestOption) (*EntitlementSnapshot, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/entitlements", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.Resource != nil {
+		req.SetQueryParam("resource", *options.Resource)
+	}
+	if options != nil && options.ResourceType != nil {
+		req.SetQueryParam("resource[type]", *options.ResourceType)
+	}
+	if options != nil && options.ResourceKey != nil {
+		req.SetQueryParam("resource[key]", *options.ResourceKey)
+	}
+	if options != nil && options.Attributes != nil {
+		req.AddStructuredQueryParam("attributes", options.Attributes, queryDeepObject)
+	}
+	if options != nil && options.IfNoneMatch != nil {
+		req.SetHeader("If-None-Match", *options.IfNoneMatch)
+	}
+	var out EntitlementSnapshot
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Check an entitlement
+//
+// Whether the customer may use `requested` more of a feature now. The customer and the
+// `resource`, if named, must both allow. A limit that bills overage never refuses: `in_overage`
+// says the request goes past it. If a refusing limit's usage cannot be read, the check refuses
+// with `usage_unavailable` (`reason_type: unavailable`) and a `retry_at` 30 seconds ahead.
+func (a *Entitlements) Check(ctx context.Context, idOrExternalID string, checkEntitlement CheckEntitlement, opts ...RequestOption) (*EntitlementCheck, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/entitlements/check", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetJSONBody(checkEntitlement)
+	var out EntitlementCheck
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RetrieveForCustomer sends GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}.
+//
+// # Get what a customer may use of a feature
+//
+// One feature of the snapshot (code or id), with the same query and the same warnings; it
+// carries no `ETag`.
+func (a *Entitlements) RetrieveForCustomer(ctx context.Context, idOrExternalID string, feature string, options *EntitlementsRetrieveForCustomerOptions, opts ...RequestOption) (*CustomerEntitlementRead, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/entitlements/{feature}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("feature", feature)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.Resource != nil {
+		req.SetQueryParam("resource", *options.Resource)
+	}
+	if options != nil && options.ResourceType != nil {
+		req.SetQueryParam("resource[type]", *options.ResourceType)
+	}
+	if options != nil && options.ResourceKey != nil {
+		req.SetQueryParam("resource[key]", *options.ResourceKey)
+	}
+	if options != nil && options.Attributes != nil {
+		req.AddStructuredQueryParam("attributes", options.Attributes, queryDeepObject)
+	}
+	var out CustomerEntitlementRead
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CheckByQuery sends GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}/check.
+//
+// Check an entitlement (GET)
+//
+// The `GET` form of `POST …/entitlements/check`, its inputs as query parameters: `resource`
+// (an id) or `resource[type]` and `resource[key]`, and `attributes[<type>.<attribute>]=<value>`.
+func (a *Entitlements) CheckByQuery(ctx context.Context, idOrExternalID string, feature string, options *EntitlementsCheckByQueryOptions, opts ...RequestOption) (*EntitlementCheck, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/entitlements/{feature}/check", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("feature", feature)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.Requested != nil {
+		req.SetQueryParam("requested", *options.Requested)
+	}
+	if options != nil && options.CurrentCount != nil {
+		req.SetQueryParam("current_count", *options.CurrentCount)
+	}
+	if options != nil && options.Explain != nil {
+		req.SetQueryParam("explain", formatBool(*options.Explain))
+	}
+	if options != nil && options.Resource != nil {
+		req.SetQueryParam("resource", *options.Resource)
+	}
+	if options != nil && options.ResourceType != nil {
+		req.SetQueryParam("resource[type]", *options.ResourceType)
+	}
+	if options != nil && options.ResourceKey != nil {
+		req.SetQueryParam("resource[key]", *options.ResourceKey)
+	}
+	if options != nil && options.Attributes != nil {
+		req.AddStructuredQueryParam("attributes", options.Attributes, queryDeepObject)
+	}
+	var out EntitlementCheck
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ReportUsage sends POST /api/v2/customers/{id_or_external_id}/entitlements/{feature}/usage.
+//
+// # Report usage counted by your app
+//
+// For a limit your app counts: `set` the count, or `add` to it, for the customer or one
+// resource. An `Idempotency-Key` is required and kept with the count for the tenant's retention
+// (7 days by default): a retry answers its first count, applying nothing. A report older than
+// the last `set` is recorded and changes nothing.
+func (a *Entitlements) ReportUsage(ctx context.Context, idOrExternalID string, feature string, idempotencyKey string, reportUsage ReportUsage, opts ...RequestOption) (*AppCount, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/entitlements/{feature}/usage", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("feature", feature)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	req.SetJSONBody(reportUsage)
+	var out AppCount
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Retrieve sends GET /api/v2/entitlements/{id}.
+//
+// # Get an entitlement
+//
+// The open version of a row, whatever owns it: a feature's defaults, a plan version, an add-on,
+// a subscription or a customer. A revoked row is not found; its history still reads.
+func (a *Entitlements) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*Entitlement, error) {
+	req := newRequest(http.MethodGet, "/api/v2/entitlements/{id}", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Entitlement
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -31,39 +304,160 @@ func (a *Entitlements) Retrieve(ctx context.Context, entitlementID string, opts 
 	return &out, nil
 }
 
-// Delete an entitlement
-//
-// Revokes the row; its history stays readable.
-func (a *Entitlements) Delete(ctx context.Context, entitlementID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodDelete, "/api/v1/entitlements/{entitlement_id}", opts)
-	req.SetPathParam("entitlement_id", entitlementID)
+// fetchListHistory sends GET /api/v2/entitlements/{id}/history and decodes the response, for [Entitlements.ListHistory].
+func (a *Entitlements) fetchListHistory(ctx context.Context, id string, options *EntitlementsListHistoryOptions, opts ...RequestOption) (*EntitlementHistory, error) {
+	req := newRequest(http.MethodGet, "/api/v2/entitlements/{id}/history", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	var out EntitlementHistory
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
-// Update an entitlement
-//
-// Revokes the row and writes a successor under the same id, carrying the changes; the history
-// keeps both. The new value must match the feature's kind.
-func (a *Entitlements) Update(ctx context.Context, entitlementID string, updateEntitlementRequest UpdateEntitlementRequest, opts ...RequestOption) (*Entitlement, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/entitlements/{entitlement_id}", opts)
-	req.SetPathParam("entitlement_id", entitlementID)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+// EntitlementsListHistoryPage is a page of [Entitlements.ListHistory]. It embeds the
+// decoded [EntitlementHistory], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded EntitlementHistory.
+type EntitlementsListHistoryPage struct {
+	EntitlementHistory
+
+	// Items holds the items of this page.
+	Items []Entitlement
+
+	next func(ctx context.Context) (*EntitlementsListHistoryPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *EntitlementsListHistoryPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *EntitlementsListHistoryPage) NextPage(ctx context.Context) (*EntitlementsListHistoryPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
 	}
-	req.SetJSONBody(updateEntitlementRequest)
-	var out Entitlement
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the EntitlementHistory of the page, as received.
+func (p EntitlementsListHistoryPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.EntitlementHistory)
+}
+
+func (p *EntitlementsListHistoryPage) pageItems() []Entitlement { return p.Items }
+
+// ListHistory sends GET /api/v2/entitlements/{id}/history and returns the first page of results.
+//
+// # List an entitlement's history
+//
+// Every version of the row, newest first: each edit revoked the version before it, and a
+// revoked row's last version carries `revoked_at` and `revoked_by`.
+//
+// [Entitlements.ListHistoryAutoPaging] iterates over every item instead.
+func (a *Entitlements) ListHistory(ctx context.Context, id string, options *EntitlementsListHistoryOptions, opts ...RequestOption) (*EntitlementsListHistoryPage, error) {
+	var params EntitlementsListHistoryOptions
+	if options != nil {
+		params = *options
+	}
+	resp, err := a.fetchListHistory(ctx, id, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &EntitlementsListHistoryPage{EntitlementHistory: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if !resp.HasMore {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*EntitlementsListHistoryPage, error) {
+		return a.ListHistory(ctx, id, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListHistoryAutoPaging iterates over every item of [Entitlements.ListHistory], fetching
+// further pages on demand.
+func (a *Entitlements) ListHistoryAutoPaging(ctx context.Context, id string, options *EntitlementsListHistoryOptions, opts ...RequestOption) *AutoPager[Entitlement] {
+	return newAutoPager[Entitlement](ctx, func(ctx context.Context) (*EntitlementsListHistoryPage, error) {
+		return a.ListHistory(ctx, id, options, opts...)
+	})
+}
+
+// ListForSubscription sends GET /api/v2/subscriptions/{id_or_external_id}/entitlements.
+//
+// # List what a subscription grants
+//
+// Each feature the subscription includes, with the value deciding at its level (another
+// subscription's when it decides, this one's own then in `own_grant`), its policy and its usage,
+// then the features no subscription includes (defaults and overrides). Not paged: a tenant's
+// features are its catalog.
+func (a *Entitlements) ListForSubscription(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*SubscriptionEntitlementList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/entitlements", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out SubscriptionEntitlementList
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RetrieveForSubscription sends GET /api/v2/subscriptions/{id_or_external_id}/entitlements/{feature}.
+//
+// # Get what a subscription grants of a feature
+//
+// The feature (code or id) as the subscription's list reads it: one entry per level it is
+// included at, sorted by resource. A feature the list does not hold is not found.
+func (a *Entitlements) RetrieveForSubscription(ctx context.Context, idOrExternalID string, feature string, opts ...RequestOption) (*SubscriptionEntitlementList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/entitlements/{feature}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("feature", feature)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out SubscriptionEntitlementList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

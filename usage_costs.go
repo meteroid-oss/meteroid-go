@@ -2,17 +2,54 @@
 
 package meteroid
 
-// UsageCosts groups the usage costs operations of the Meteroid API.
+import (
+	"encoding/json"
+	"time"
+)
+
+// UsageCosts is the UsageCosts object of the Meteroid API.
+//
+// A metric's usage and cost per bucket over `[from, to)`, cut at UTC boundaries, within the
+// billing periods pricing it.
 type UsageCosts struct {
-	client *Client
+	// The buckets, oldest first.
+	Buckets RequiredSlice[CostBucket] `json:"buckets"`
+
+	// The start, inclusive.
+	// RFC 3339 timestamp.
+	From time.Time `json:"from"`
+
+	// How long each bucket is.
+	Granularity Granularity `json:"granularity"`
+
+	// The metric.
+	Metric MetricRef `json:"metric"`
+
+	// The end, exclusive.
+	// RFC 3339 timestamp.
+	To time.Time `json:"to"`
+
+	// ExtraFields holds the properties this SDK version does not know, as
+	// decoded, and sends them along when encoding.
+	ExtraFields map[string]json.RawMessage `json:"-"`
 }
 
-// Customer returns the customer API.
-func (a *UsageCosts) Customer() *UsageCostsCustomer {
-	return &UsageCostsCustomer{client: a.client}
+// UnmarshalJSON implements json.Unmarshaler, keeping unknown properties in ExtraFields.
+func (v *UsageCosts) UnmarshalJSON(data []byte) error {
+	type plain UsageCosts
+	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
+		return err
+	}
+	fields, err := objectFields(data, "UsageCosts", "buckets", "from", "granularity", "metric", "to")
+	if err != nil {
+		return err
+	}
+	v.ExtraFields = extraFields(fields, "buckets", "from", "granularity", "metric", "to")
+	return nil
 }
 
-// Subscription returns the subscription API.
-func (a *UsageCosts) Subscription() *UsageCostsSubscription {
-	return &UsageCostsSubscription{client: a.client}
+// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+func (v UsageCosts) MarshalJSON() ([]byte, error) {
+	type plain UsageCosts
+	return marshalWithExtra(plain(v), v.ExtraFields)
 }

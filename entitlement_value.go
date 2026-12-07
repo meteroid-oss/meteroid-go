@@ -6,6 +6,11 @@ import "encoding/json"
 
 // EntitlementValue is a tagged union discriminated by the type field.
 //
+// The value a row gives, of the feature's type. A boolean takes `on` or `off`. A limit takes
+// `limit`, `unlimited` or `off`: `off` means not entitled at all, while a limit of 0 is
+// entitled to none. A limit counted from credits takes `on` or `off`: its amount is the
+// customer's balance. A value feature takes `number`, `text` (also a select's option) or `json`.
+//
 // When [EntitlementValue.IsKnown] reports true, exactly one variant pointer is
 // set, matching Type. A variant added to the API after this SDK
 // version was released still decodes without error, but with every variant
@@ -17,12 +22,20 @@ type EntitlementValue struct {
 	// EntitlementValue* constants.
 	Type EntitlementValueType `json:"type"`
 
-	// Boolean is set when Type is EntitlementValueBoolean.
-	Boolean *BooleanEntitlementValue `json:"-"`
-	// Metered is set when Type is EntitlementValueMetered.
-	Metered *MeteredEntitlementValue `json:"-"`
-	// Config is set when Type is EntitlementValueConfig.
-	Config *ConfigEntitlementValue `json:"-"`
+	// On is set when Type is EntitlementValueOn.
+	On *OnValue `json:"-"`
+	// Off is set when Type is EntitlementValueOff.
+	Off *OffValue `json:"-"`
+	// Limit is set when Type is EntitlementValueLimit.
+	Limit *LimitValue `json:"-"`
+	// Unlimited is set when Type is EntitlementValueUnlimited.
+	Unlimited *UnlimitedValue `json:"-"`
+	// Number is set when Type is EntitlementValueNumber.
+	Number *NumberValue `json:"-"`
+	// Text is set when Type is EntitlementValueText.
+	Text *TextValue `json:"-"`
+	// JSON is set when Type is EntitlementValueJSON.
+	JSON *JSONValue `json:"-"`
 
 	// raw keeps the payload of a variant this SDK version does not know about, so
 	// that decoding and re-encoding an unknown variant preserves every field and
@@ -37,24 +50,48 @@ type EntitlementValueType string
 
 // Discriminator values for EntitlementValue.
 const (
-	EntitlementValueBoolean EntitlementValueType = "BOOLEAN"
-	EntitlementValueMetered EntitlementValueType = "METERED"
-	EntitlementValueConfig  EntitlementValueType = "CONFIG"
+	EntitlementValueOn        EntitlementValueType = "on"
+	EntitlementValueOff       EntitlementValueType = "off"
+	EntitlementValueLimit     EntitlementValueType = "limit"
+	EntitlementValueUnlimited EntitlementValueType = "unlimited"
+	EntitlementValueNumber    EntitlementValueType = "number"
+	EntitlementValueText      EntitlementValueType = "text"
+	EntitlementValueJSON      EntitlementValueType = "json"
 )
 
-// NewEntitlementValueBoolean builds a EntitlementValue holding the BOOLEAN variant.
-func NewEntitlementValueBoolean(value BooleanEntitlementValue) EntitlementValue {
-	return EntitlementValue{Type: EntitlementValueBoolean, Boolean: &value}
+// NewEntitlementValueOn builds a EntitlementValue holding the on variant.
+func NewEntitlementValueOn(value OnValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueOn, On: &value}
 }
 
-// NewEntitlementValueMetered builds a EntitlementValue holding the METERED variant.
-func NewEntitlementValueMetered(value MeteredEntitlementValue) EntitlementValue {
-	return EntitlementValue{Type: EntitlementValueMetered, Metered: &value}
+// NewEntitlementValueOff builds a EntitlementValue holding the off variant.
+func NewEntitlementValueOff(value OffValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueOff, Off: &value}
 }
 
-// NewEntitlementValueConfig builds a EntitlementValue holding the CONFIG variant.
-func NewEntitlementValueConfig(value ConfigEntitlementValue) EntitlementValue {
-	return EntitlementValue{Type: EntitlementValueConfig, Config: &value}
+// NewEntitlementValueLimit builds a EntitlementValue holding the limit variant.
+func NewEntitlementValueLimit(value LimitValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueLimit, Limit: &value}
+}
+
+// NewEntitlementValueUnlimited builds a EntitlementValue holding the unlimited variant.
+func NewEntitlementValueUnlimited(value UnlimitedValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueUnlimited, Unlimited: &value}
+}
+
+// NewEntitlementValueNumber builds a EntitlementValue holding the number variant.
+func NewEntitlementValueNumber(value NumberValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueNumber, Number: &value}
+}
+
+// NewEntitlementValueText builds a EntitlementValue holding the text variant.
+func NewEntitlementValueText(value TextValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueText, Text: &value}
+}
+
+// NewEntitlementValueJSON builds a EntitlementValue holding the json variant.
+func NewEntitlementValueJSON(value JSONValue) EntitlementValue {
+	return EntitlementValue{Type: EntitlementValueJSON, JSON: &value}
 }
 
 // IsKnown reports whether Type is one of the variants this SDK version
@@ -63,7 +100,7 @@ func NewEntitlementValueConfig(value ConfigEntitlementValue) EntitlementValue {
 // [EntitlementValue.Raw].
 func (u EntitlementValue) IsKnown() bool {
 	switch u.Type {
-	case EntitlementValueBoolean, EntitlementValueMetered, EntitlementValueConfig:
+	case EntitlementValueOn, EntitlementValueOff, EntitlementValueLimit, EntitlementValueUnlimited, EntitlementValueNumber, EntitlementValueText, EntitlementValueJSON:
 		return true
 	}
 	return false
@@ -82,21 +119,41 @@ func (u EntitlementValue) Raw() json.RawMessage {
 // MarshalJSON implements json.Marshaler.
 func (u EntitlementValue) MarshalJSON() ([]byte, error) {
 	switch u.Type {
-	case EntitlementValueBoolean:
-		if u.Boolean == nil {
+	case EntitlementValueOn:
+		if u.On == nil {
 			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "BOOLEAN", u.Boolean)
-	case EntitlementValueMetered:
-		if u.Metered == nil {
+		return marshalUnionVariant("type", "on", u.On)
+	case EntitlementValueOff:
+		if u.Off == nil {
 			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "METERED", u.Metered)
-	case EntitlementValueConfig:
-		if u.Config == nil {
+		return marshalUnionVariant("type", "off", u.Off)
+	case EntitlementValueLimit:
+		if u.Limit == nil {
 			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
-		return marshalUnionVariant("type", "CONFIG", u.Config)
+		return marshalUnionVariant("type", "limit", u.Limit)
+	case EntitlementValueUnlimited:
+		if u.Unlimited == nil {
+			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "unlimited", u.Unlimited)
+	case EntitlementValueNumber:
+		if u.Number == nil {
+			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "number", u.Number)
+	case EntitlementValueText:
+		if u.Text == nil {
+			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "text", u.Text)
+	case EntitlementValueJSON:
+		if u.JSON == nil {
+			return nil, &UnionError{Union: "EntitlementValue", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "json", u.JSON)
 	}
 
 	if len(u.raw) > 0 {
@@ -124,15 +181,27 @@ func (u *EntitlementValue) UnmarshalJSON(data []byte) error {
 
 	*u = EntitlementValue{Type: tag.Type}
 	switch tag.Type {
-	case EntitlementValueBoolean:
-		u.Boolean = new(BooleanEntitlementValue)
-		return json.Unmarshal(data, u.Boolean)
-	case EntitlementValueMetered:
-		u.Metered = new(MeteredEntitlementValue)
-		return json.Unmarshal(data, u.Metered)
-	case EntitlementValueConfig:
-		u.Config = new(ConfigEntitlementValue)
-		return json.Unmarshal(data, u.Config)
+	case EntitlementValueOn:
+		u.On = new(OnValue)
+		return json.Unmarshal(data, u.On)
+	case EntitlementValueOff:
+		u.Off = new(OffValue)
+		return json.Unmarshal(data, u.Off)
+	case EntitlementValueLimit:
+		u.Limit = new(LimitValue)
+		return json.Unmarshal(data, u.Limit)
+	case EntitlementValueUnlimited:
+		u.Unlimited = new(UnlimitedValue)
+		return json.Unmarshal(data, u.Unlimited)
+	case EntitlementValueNumber:
+		u.Number = new(NumberValue)
+		return json.Unmarshal(data, u.Number)
+	case EntitlementValueText:
+		u.Text = new(TextValue)
+		return json.Unmarshal(data, u.Text)
+	case EntitlementValueJSON:
+		u.JSON = new(JSONValue)
+		return json.Unmarshal(data, u.JSON)
 	default:
 		u.raw = append(json.RawMessage(nil), data...)
 		return nil

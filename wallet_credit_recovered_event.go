@@ -8,46 +8,25 @@ import (
 )
 
 // WalletCreditRecoveredEvent is the WalletCreditRecoveredEvent object of the Meteroid API.
+//
+// The payload of `wallet.credit_recovered` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletCreditRecoveredEventData`.
 type WalletCreditRecoveredEvent struct {
-	// Cause of the loss this recovers: `PAYMENT_DISPUTED`, `PAYMENT_REVERSED`,
-	// `PAYMENT_REFUNDED` or `CREDIT_NOTE_REFUNDED`.
-	Cause string `json:"cause"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// The refund credit note behind the loss; absent for a reversed payment.
-	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
+	// When the event was recorded.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// Spent credit an earlier `wallet.credit_unrecovered` reported that is backed again, in
-	// minor units: the money came back, or the credit was returned and taken back.
-	CreditRecovered int64 `json:"credit_recovered"`
+	Data WalletCreditRecoveredEventData `json:"data"`
 
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-	// this event applies.
-	CreditUnrecoveredTotal int64 `json:"credit_unrecovered_total"`
-
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// The invoice whose money bought the credit; absent for a payment no invoice took.
-	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
-
-	// The payment whose reinstatement recovered it, if one did; always set when `invoice_id`
-	// is absent.
-	PaymentID *PaymentTransactionID `json:"payment_id,omitempty"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "wallet.credit_recovered" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -60,16 +39,19 @@ func (v *WalletCreditRecoveredEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletCreditRecoveredEvent", "cause", "credit_recovered", "credit_unrecovered_total", "customer_id", "id", "timestamp", "type")
+	fields, err := objectFields(data, "WalletCreditRecoveredEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "cause", "credit_note_id", "credit_recovered", "credit_unit", "credit_unit_precision", "credit_unrecovered_total", "currency", "customer_id", "invoice_id", "payment_id", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v WalletCreditRecoveredEvent) MarshalJSON() ([]byte, error) {
 	type plain WalletCreditRecoveredEvent
+	if v.Type == "" {
+		v.Type = "wallet.credit_recovered"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

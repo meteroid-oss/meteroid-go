@@ -9,39 +9,24 @@ import (
 
 // CreditGrantUpdatedEventData is the CreditGrantUpdatedEventData object of the Meteroid API.
 //
-// A credit grant not in effect yet was dated again (the trial its offer counts from moved): its
-// dates now. No credit moved.
+// A grant not in effect yet was dated again, as the trial its offer counts from moved; no credit
+// moved.
 type CreditGrantUpdatedEventData struct {
-	// The products whose charges the grant pays; empty when it pays every product.
-	ApplicableProductIDs RequiredSlice[string] `json:"applicable_product_ids"`
+	// The grant, as `GET /customers/{id_or_external_id}/credit-grants/{id}` reads it.
+	CreditGrant CustomerCreditGrant `json:"credit_grant"`
 
-	// What the grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
+	Customer CustomerRef `json:"customer"`
 
-	CreditGrantID CreditGrantID `json:"credit_grant_id"`
-
-	// The credit unit (its code) the grant is in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Absent when the grant is in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// When the grant's credit becomes usable.
+	// When its credit becomes usable, as dated again.
 	// RFC 3339 timestamp.
 	EffectiveAt time.Time `json:"effective_at"`
 
-	// When its credit expires; null when it never does.
+	// When its credit expires, as dated again; absent when it never does.
 	// RFC 3339 timestamp.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
-	// The subscription the grant belongs to: it pays only that subscription's charges. Null when
-	// it pays any of the customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id,omitempty"`
+	// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -54,11 +39,11 @@ func (v *CreditGrantUpdatedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditGrantUpdatedEventData", "applicable_product_ids", "applies_to", "credit_grant_id", "customer_id", "effective_at")
+	fields, err := objectFields(data, "CreditGrantUpdatedEventData", "credit_grant", "customer", "effective_at", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "applicable_product_ids", "applies_to", "credit_grant_id", "credit_unit", "credit_unit_precision", "currency", "customer_id", "effective_at", "expires_at", "subscription_id")
+	v.ExtraFields = extraFields(fields, "credit_grant", "customer", "effective_at", "expires_at", "wallet")
 	return nil
 }
 

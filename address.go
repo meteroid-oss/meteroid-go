@@ -5,18 +5,26 @@ package meteroid
 import "encoding/json"
 
 // Address is the Address object of the Meteroid API.
+//
+// A postal address; every part may be left out.
 type Address struct {
+	// The city or locality.
 	City *string `json:"city,omitempty"`
 
+	// ISO 3166-1 alpha-2.
 	Country *CountryCode `json:"country,omitempty"`
 
+	// The street and number.
 	Line1 *string `json:"line1,omitempty"`
 
+	// The rest of the street address: a building, a suite, a floor.
 	Line2 *string `json:"line2,omitempty"`
 
-	State *string `json:"state,omitempty"`
+	// The postal or ZIP code.
+	PostalCode *string `json:"postal_code,omitempty"`
 
-	ZipCode *string `json:"zip_code,omitempty"`
+	// State, province or region.
+	State *string `json:"state,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -33,7 +41,7 @@ func (v *Address) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "city", "country", "line1", "line2", "state", "zip_code")
+	v.ExtraFields = extraFields(fields, "city", "country", "line1", "line2", "postal_code", "state")
 	return nil
 }
 

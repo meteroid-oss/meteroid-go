@@ -9,45 +9,49 @@ import (
 
 // ConnectedAccount is the ConnectedAccount object of the Meteroid API.
 //
-// A connected account (relationship between platform and connected org)
+// An organization connected to the platform: one it created and onboarded (`express`), or one
+// that authorized it through OAuth (`standard`).
 type ConnectedAccount struct {
-	// For express accounts in pending status, this may be None until onboarding completes
-	ConnectedOrganizationID *OrganizationID `json:"connected_organization_id"`
+	// The organization the account is, once onboarded.
+	ConnectedOrganization *OrganizationID `json:"connected_organization"`
 
-	// Tenant ID for express accounts (single-tenant). None for standard accounts (use tenant header).
-	ConnectedTenantID *TenantID `json:"connected_tenant_id"`
-
-	ConnectionType ConnectionType `json:"connection_type"`
+	// An express account's tenant. A standard account's tenant is named per request
+	// (`x-meteroid-tenant`), its first one by default.
+	ConnectedTenant *TenantID `json:"connected_tenant"`
 
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
 	ID ConnectedAccountID `json:"id"`
 
-	Metadata json.RawMessage `json:"metadata,omitempty"`
+	// An express account's invitation; none for a standard account.
+	Invitation *Invitation `json:"invitation"`
 
+	// The platform's own JSON object.
+	Metadata map[string]json.RawMessage `json:"metadata"`
+
+	// Null until the account is onboarded.
 	// RFC 3339 timestamp.
-	OnboardingCompletedAt *time.Time `json:"onboarding_completed_at,omitempty"`
+	OnboardingCompletedAt *time.Time `json:"onboarding_completed_at"`
 
+	// `express`: the platform's API key acts for it, no user signs in; `full`: its owner also
+	// signs in.
 	OnboardingMode OnboardingMode `json:"onboarding_mode"`
 
-	// Country code for the organization to be created (express flow only)
-	PendingCountry *CountryCode `json:"pending_country,omitempty"`
+	// The customer the platform bills the account as, in the platform's own tenant.
+	PlatformCustomer *CustomerRef `json:"platform_customer"`
 
-	// Email of the user being invited (express flow only)
-	PendingEmail *string `json:"pending_email,omitempty"`
-
-	// Name of the organization to be created (express flow only)
-	PendingOrganizationName *string `json:"pending_organization_name,omitempty"`
-
-	PlatformCustomerID *CustomerID `json:"platform_customer_id"`
-
-	PlatformOrganizationID OrganizationID `json:"platform_organization_id"`
-
+	// When it was disconnected; none while connected.
 	// RFC 3339 timestamp.
-	RevokedAt *time.Time `json:"revoked_at,omitempty"`
+	RevokedAt *time.Time `json:"revoked_at"`
 
+	// `pending` until onboarded, `active` while the platform may act for it, `revoked` once
+	// disconnected, `suspended` while access is suspended.
 	Status ConnectionStatus `json:"status"`
+
+	// `express`: created and onboarded by the platform; `standard`: an organization that
+	// authorized the platform through OAuth.
+	Type ConnectionType `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -60,11 +64,11 @@ func (v *ConnectedAccount) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "ConnectedAccount", "connection_type", "created_at", "id", "onboarding_mode", "platform_organization_id", "status")
+	fields, err := objectFields(data, "ConnectedAccount", "created_at", "id", "onboarding_mode", "status", "type")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "connected_organization_id", "connected_tenant_id", "connection_type", "created_at", "id", "metadata", "onboarding_completed_at", "onboarding_mode", "pending_country", "pending_email", "pending_organization_name", "platform_customer_id", "platform_organization_id", "revoked_at", "status")
+	v.ExtraFields = extraFields(fields, "connected_organization", "connected_tenant", "created_at", "id", "invitation", "metadata", "onboarding_completed_at", "onboarding_mode", "platform_customer", "revoked_at", "status", "type")
 	return nil
 }
 

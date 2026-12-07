@@ -4,17 +4,22 @@ package meteroid
 
 // InvoiceStatus is one of [AllInvoiceStatusValues], or a value this SDK version
 // does not know.
+//
+// Where an invoice is in its life: `draft`, still computed, its lines following the usage until
+// it is finalized; `finalized`, issued; `uncollectible`, issued then written off; `void`, issued
+// then cancelled; `closed`, never issued (a period that settled with nothing to bill, or a draft
+// deleted).
 type InvoiceStatus string
 
 // Known values of InvoiceStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	InvoiceStatusDraft         InvoiceStatus = "DRAFT"
-	InvoiceStatusFinalized     InvoiceStatus = "FINALIZED"
-	InvoiceStatusUncollectible InvoiceStatus = "UNCOLLECTIBLE"
-	InvoiceStatusVoid          InvoiceStatus = "VOID"
-	InvoiceStatusClosed        InvoiceStatus = "CLOSED"
+	InvoiceStatusDraft         InvoiceStatus = "draft"
+	InvoiceStatusFinalized     InvoiceStatus = "finalized"
+	InvoiceStatusUncollectible InvoiceStatus = "uncollectible"
+	InvoiceStatusVoid          InvoiceStatus = "void"
+	InvoiceStatusClosed        InvoiceStatus = "closed"
 )
 
 // AllInvoiceStatusValues lists every InvoiceStatus value known to this SDK version.

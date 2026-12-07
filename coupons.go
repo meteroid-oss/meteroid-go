@@ -11,18 +11,76 @@ import (
 // CouponsListOptions carries the optional query and header parameters of
 // [Coupons.List]. Leave a field nil to omit it.
 type CouponsListOptions struct {
-	Search *string
+	// Only the coupons in one of these statuses (repeat the parameter for several); every
+	// coupon not archived when left out.
+	Status []CouponStatus
 
-	Filter *CouponFilter
+	// The archived coupons too; refused with `status`, which lists `archived` itself.
+	IncludeArchived *bool
 
-	// Sort order. Format: `column.direction`. Allowed columns: `code`, `created_at`, `expires_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-	OrderBy *string
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Page number (0-indexed)
-	Page *int32
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 
-	// Number of items per page
-	PerPage *int32
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// CouponsCreateOptions carries the optional query and header parameters of
+// [Coupons.Create]. Leave a field nil to omit it.
+type CouponsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CouponsArchiveOptions carries the optional query and header parameters of
+// [Coupons.Archive]. Leave a field nil to omit it.
+type CouponsArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CouponsDisableOptions carries the optional query and header parameters of
+// [Coupons.Disable]. Leave a field nil to omit it.
+type CouponsDisableOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CouponsEnableOptions carries the optional query and header parameters of
+// [Coupons.Enable]. Leave a field nil to omit it.
+type CouponsEnableOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CouponsUnarchiveOptions carries the optional query and header parameters of
+// [Coupons.Unarchive]. Leave a field nil to omit it.
+type CouponsUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Coupons groups the coupons operations of the Meteroid API.
@@ -30,30 +88,36 @@ type Coupons struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/coupons and decodes the response, for [Coupons.List].
-func (a *Coupons) fetchList(ctx context.Context, options *CouponsListOptions, opts ...RequestOption) (*CouponListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/coupons", opts)
+// fetchList sends GET /api/v2/coupons and decodes the response, for [Coupons.List].
+func (a *Coupons) fetchList(ctx context.Context, options *CouponsListOptions, opts ...RequestOption) (*CouponList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/coupons", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
+		}
 	}
-	if options != nil && options.Filter != nil {
-		req.SetQueryParam("filter", formatValue(*options.Filter))
+	if options != nil && options.IncludeArchived != nil {
+		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
 	}
-	var out CouponListResponse
+	var out CouponList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -61,10 +125,10 @@ func (a *Coupons) fetchList(ctx context.Context, options *CouponsListOptions, op
 }
 
 // CouponsListPage is a page of [Coupons.List]. It embeds the
-// decoded [CouponListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded CouponListResponse.
+// decoded [CouponList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded CouponList.
 type CouponsListPage struct {
-	CouponListResponse
+	CouponList
 
 	// Items holds the items of this page.
 	Items []Coupon
@@ -86,14 +150,17 @@ func (p *CouponsListPage) NextPage(ctx context.Context) (*CouponsListPage, error
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the CouponListResponse of the page, as received.
+// MarshalJSON encodes the CouponList of the page, as received.
 func (p CouponsListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.CouponListResponse)
+	return json.Marshal(&p.CouponList)
 }
 
 func (p *CouponsListPage) pageItems() []Coupon { return p.Items }
 
 // List coupons
+//
+// The tenant's coupons newest first unless `order=asc`, paged by cursor: every coupon not
+// archived, or those of `status`.
 //
 // [Coupons.ListAutoPaging] iterates over every item instead.
 func (a *Coupons) List(ctx context.Context, options *CouponsListOptions, opts ...RequestOption) (*CouponsListPage, error) {
@@ -105,19 +172,22 @@ func (a *Coupons) List(ctx context.Context, options *CouponsListOptions, opts ..
 	if err != nil {
 		return nil, err
 	}
-	page := &CouponsListPage{CouponListResponse: *resp, Items: resp.Data}
+	page := &CouponsListPage{CouponList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*CouponsListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -133,15 +203,27 @@ func (a *Coupons) ListAutoPaging(ctx context.Context, options *CouponsListOption
 }
 
 // Create a coupon
-func (a *Coupons) Create(ctx context.Context, createCouponRequest CreateCouponRequest, opts ...RequestOption) (*Coupon, error) {
-	req := newRequest(http.MethodPost, "/api/v1/coupons", opts)
+//
+// Creates an enabled coupon giving either a `discount` (or promotional credit) or a catalog
+// `offer`, never both. A code a live coupon holds, ignoring case, is refused
+// (`409 code_taken`). Promotional credit takes no duration and is never `reusable`; an offer
+// takes no duration or add-ons, and is not `reusable` when it gives credit.
+func (a *Coupons) Create(ctx context.Context, createCoupon CreateCoupon, options *CouponsCreateOptions, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodPost, "/api/v2/coupons", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(createCouponRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createCoupon)
 	var out Coupon
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -149,17 +231,22 @@ func (a *Coupons) Create(ctx context.Context, createCouponRequest CreateCouponRe
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/coupons/{coupon_id}.
+// Retrieve sends GET /api/v2/coupons/{id_or_code}.
 //
-// Get coupon details
-func (a *Coupons) Retrieve(ctx context.Context, couponID string, opts ...RequestOption) (*Coupon, error) {
-	req := newRequest(http.MethodGet, "/api/v1/coupons/{coupon_id}", opts)
-	req.SetPathParam("coupon_id", couponID)
+// # Get a coupon
+//
+// By id, or by code: the live coupon of that code, else the newest archived one.
+func (a *Coupons) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodGet, "/api/v2/coupons/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Coupon
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -169,17 +256,26 @@ func (a *Coupons) Retrieve(ctx context.Context, couponID string, opts ...Request
 }
 
 // Update a coupon
-func (a *Coupons) Update(ctx context.Context, couponID string, updateCouponRequest UpdateCouponRequest, opts ...RequestOption) (*Coupon, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/coupons/{coupon_id}", opts)
-	req.SetPathParam("coupon_id", couponID)
+//
+// A JSON merge patch. The code, the redemption limit and `reusable` never change, nor does what
+// a coupon gives: a discount of its own (changed, it reaches later redemptions only, and is
+// refused while an open quote offers the coupon) or a catalog offer (another reaches later
+// redemptions only).
+func (a *Coupons) Update(ctx context.Context, idOrCode string, updateCoupon UpdateCoupon, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/coupons/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(updateCouponRequest)
+	req.SetJSONBody(updateCoupon)
 	var out Coupon
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -188,53 +284,138 @@ func (a *Coupons) Update(ctx context.Context, couponID string, updateCouponReque
 }
 
 // Archive a coupon
-func (a *Coupons) Archive(ctx context.Context, couponID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/archive", opts)
-	req.SetPathParam("coupon_id", couponID)
+//
+// It can no longer be redeemed, and its code is free for a new coupon; its redemptions keep
+// what they were given.
+func (a *Coupons) Archive(ctx context.Context, idOrCode string, options *CouponsArchiveOptions, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodPost, "/api/v2/coupons/{id_or_code}/archive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Coupon
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Check a code
+//
+// Whether the code would be redeemed now, and what it would give; nothing is written or held.
+// Checked on a running `subscription`, a new subscription of a `plan`, or the code alone, with
+// the `customer`'s eligibility if sent. Always `200` for a well-formed request, even
+// for an unknown code (`valid: false`, `not_found`).
+func (a *Coupons) Check(ctx context.Context, idOrCode string, checkCoupon CheckCoupon, opts ...RequestOption) (*CouponCheck, error) {
+	req := newRequest(http.MethodPost, "/api/v2/coupons/{id_or_code}/check", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetJSONBody(checkCoupon)
+	var out CouponCheck
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Disable a coupon
-func (a *Coupons) Disable(ctx context.Context, couponID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/disable", opts)
-	req.SetPathParam("coupon_id", couponID)
+//
+// Not redeemable until enabled again; its redemptions keep what they were given.
+func (a *Coupons) Disable(ctx context.Context, idOrCode string, options *CouponsDisableOptions, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodPost, "/api/v2/coupons/{id_or_code}/disable", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Coupon
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Enable a coupon
-func (a *Coupons) Enable(ctx context.Context, couponID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/enable", opts)
-	req.SetPathParam("coupon_id", couponID)
+//
+// Redeemable again, unless it is expired, used up or archived. Enabling an enabled coupon
+// changes nothing.
+func (a *Coupons) Enable(ctx context.Context, idOrCode string, options *CouponsEnableOptions, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodPost, "/api/v2/coupons/{id_or_code}/enable", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Coupon
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Unarchive a coupon
-func (a *Coupons) Unarchive(ctx context.Context, couponID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/coupons/{coupon_id}/unarchive", opts)
-	req.SetPathParam("coupon_id", couponID)
+//
+// Refused while a live coupon holds its code.
+func (a *Coupons) Unarchive(ctx context.Context, idOrCode string, options *CouponsUnarchiveOptions, opts ...RequestOption) (*Coupon, error) {
+	req := newRequest(http.MethodPost, "/api/v2/coupons/{id_or_code}/unarchive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Coupon
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

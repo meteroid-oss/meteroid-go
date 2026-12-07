@@ -4,22 +4,26 @@ package meteroid
 
 // CustomPropertyType is one of [AllCustomPropertyTypeValues], or a value this SDK version
 // does not know.
+//
+// What a property's value is: `text`, `number`, `boolean`, `date` (`YYYY-MM-DD`), `datetime`
+// (RFC 3339), `single_select` (one of `config.options`), `multi_select` (some of them), `json`
+// (any JSON value), `url` or `email`.
 type CustomPropertyType string
 
 // Known values of CustomPropertyType.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	CustomPropertyTypeText         CustomPropertyType = "TEXT"
-	CustomPropertyTypeNumber       CustomPropertyType = "NUMBER"
-	CustomPropertyTypeBoolean      CustomPropertyType = "BOOLEAN"
-	CustomPropertyTypeDate         CustomPropertyType = "DATE"
-	CustomPropertyTypeDatetime     CustomPropertyType = "DATETIME"
-	CustomPropertyTypeSingleSelect CustomPropertyType = "SINGLE_SELECT"
-	CustomPropertyTypeMultiSelect  CustomPropertyType = "MULTI_SELECT"
-	CustomPropertyTypeJSON         CustomPropertyType = "JSON"
-	CustomPropertyTypeURL          CustomPropertyType = "URL"
-	CustomPropertyTypeEmail        CustomPropertyType = "EMAIL"
+	CustomPropertyTypeText         CustomPropertyType = "text"
+	CustomPropertyTypeNumber       CustomPropertyType = "number"
+	CustomPropertyTypeBoolean      CustomPropertyType = "boolean"
+	CustomPropertyTypeDate         CustomPropertyType = "date"
+	CustomPropertyTypeDatetime     CustomPropertyType = "datetime"
+	CustomPropertyTypeSingleSelect CustomPropertyType = "single_select"
+	CustomPropertyTypeMultiSelect  CustomPropertyType = "multi_select"
+	CustomPropertyTypeJSON         CustomPropertyType = "json"
+	CustomPropertyTypeURL          CustomPropertyType = "url"
+	CustomPropertyTypeEmail        CustomPropertyType = "email"
 )
 
 // AllCustomPropertyTypeValues lists every CustomPropertyType value known to this SDK version.

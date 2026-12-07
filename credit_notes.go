@@ -6,30 +6,39 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 )
 
 // CreditNotesListOptions carries the optional query and header parameters of
 // [CreditNotes.List]. Leave a field nil to omit it.
 type CreditNotesListOptions struct {
-	// Filter by customer ID
-	CustomerID *CustomerID
+	// Only this customer's: its id or external id.
+	Customer *string
 
-	// Filter by invoice ID
-	InvoiceID *InvoiceID
+	// Only those crediting this invoice, by id.
+	Invoice *string
 
-	Status *CreditNoteStatus
+	// Only this subscription's, by id or external id.
+	Subscription *string
 
-	// Free-text search over credit note number.
-	Search *string
+	// Only those in one of these statuses: repeat the parameter for several
+	// (`?status=draft&status=finalized`).
+	Status []CreditNoteStatus
 
-	// Sort order. Format: `column.direction`. Allowed columns: `created_at`, `credit_note_number`, `total`, `status`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-	OrderBy *string
+	// Only those created after this moment (RFC 3339).
+	CreatedAfter *time.Time
 
-	// Page number (0-indexed)
-	Page *int32
+	// Only those created before this moment (RFC 3339).
+	CreatedBefore *time.Time
 
-	// Number of items per page
-	PerPage *int32
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
 }
 
 // CreditNotes groups the credit notes operations of the Meteroid API.
@@ -37,38 +46,48 @@ type CreditNotes struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/credit-notes and decodes the response, for [CreditNotes.List].
-func (a *CreditNotes) fetchList(ctx context.Context, options *CreditNotesListOptions, opts ...RequestOption) (*CreditNoteListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/credit-notes", opts)
+// fetchList sends GET /api/v2/credit-notes and decodes the response, for [CreditNotes.List].
+func (a *CreditNotes) fetchList(ctx context.Context, options *CreditNotesListOptions, opts ...RequestOption) (*CreditNoteList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/credit-notes", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.CustomerID != nil {
-		req.SetQueryParam("customer_id", formatValue(*options.CustomerID))
+	if options != nil && options.Customer != nil {
+		req.SetQueryParam("customer", *options.Customer)
 	}
-	if options != nil && options.InvoiceID != nil {
-		req.SetQueryParam("invoice_id", formatValue(*options.InvoiceID))
+	if options != nil && options.Invoice != nil {
+		req.SetQueryParam("invoice", *options.Invoice)
 	}
-	if options != nil && options.Status != nil {
-		req.SetQueryParam("status", formatValue(*options.Status))
+	if options != nil && options.Subscription != nil {
+		req.SetQueryParam("subscription", *options.Subscription)
 	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
+		}
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.CreatedAfter != nil {
+		req.SetQueryParam("created_after", formatTime(*options.CreatedAfter))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.CreatedBefore != nil {
+		req.SetQueryParam("created_before", formatTime(*options.CreatedBefore))
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	var out CreditNoteListResponse
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out CreditNoteList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -76,10 +95,10 @@ func (a *CreditNotes) fetchList(ctx context.Context, options *CreditNotesListOpt
 }
 
 // CreditNotesListPage is a page of [CreditNotes.List]. It embeds the
-// decoded [CreditNoteListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded CreditNoteListResponse.
+// decoded [CreditNoteList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded CreditNoteList.
 type CreditNotesListPage struct {
-	CreditNoteListResponse
+	CreditNoteList
 
 	// Items holds the items of this page.
 	Items []CreditNote
@@ -101,16 +120,17 @@ func (p *CreditNotesListPage) NextPage(ctx context.Context) (*CreditNotesListPag
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the CreditNoteListResponse of the page, as received.
+// MarshalJSON encodes the CreditNoteList of the page, as received.
 func (p CreditNotesListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.CreditNoteListResponse)
+	return json.Marshal(&p.CreditNoteList)
 }
 
 func (p *CreditNotesListPage) pageItems() []CreditNote { return p.Items }
 
 // List credit notes
 //
-// List a tenant's credit notes, optionally filtered by customer, invoice or status.
+// The tenant's credit notes, newest first unless `order=asc`, paged by cursor, without their
+// lines.
 //
 // [CreditNotes.ListAutoPaging] iterates over every item instead.
 func (a *CreditNotes) List(ctx context.Context, options *CreditNotesListOptions, opts ...RequestOption) (*CreditNotesListPage, error) {
@@ -122,19 +142,22 @@ func (a *CreditNotes) List(ctx context.Context, options *CreditNotesListOptions,
 	if err != nil {
 		return nil, err
 	}
-	page := &CreditNotesListPage{CreditNoteListResponse: *resp, Items: resp.Data}
+	page := &CreditNotesListPage{CreditNoteList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*CreditNotesListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -149,21 +172,53 @@ func (a *CreditNotes) ListAutoPaging(ctx context.Context, options *CreditNotesLi
 	})
 }
 
-// Retrieve sends GET /api/v1/credit-notes/{credit_note_id}.
+// Create sends POST /api/v2/credit-notes.
 //
-// # Get credit note
+// # Issue a credit note
 //
-// Retrieve a single credit note by ID.
-func (a *CreditNotes) Retrieve(ctx context.Context, creditNoteID string, opts ...RequestOption) (*CreditNote, error) {
-	req := newRequest(http.MethodGet, "/api/v1/credit-notes/{credit_note_id}", opts)
-	req.SetPathParam("credit_note_id", creditNoteID)
+// Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
+// the dashboard does: the credit goes back as `type` says (to the customer's
+// balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
+// Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+// credits twice.
+func (a *CreditNotes) Create(ctx context.Context, idempotencyKey string, issueCreditNote IssueCreditNote, opts ...RequestOption) (*CreditNote, error) {
+	req := newRequest(http.MethodPost, "/api/v2/credit-notes", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	req.SetJSONBody(issueCreditNote)
+	var out CreditNote
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Retrieve sends GET /api/v2/credit-notes/{id}.
+//
+// # Get a credit note
+//
+// With its lines, rendered as an invoice's.
+func (a *CreditNotes) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*CreditNote, error) {
+	req := newRequest(http.MethodGet, "/api/v2/credit-notes/{id}", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out CreditNote
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -172,27 +227,23 @@ func (a *CreditNotes) Retrieve(ctx context.Context, creditNoteID string, opts ..
 	return &out, nil
 }
 
-// UpdateCustomProperties sends PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties.
+// Update a credit note
 //
-// # Update credit note custom properties
-//
-// Merge custom property values onto a credit note (send a key with `null` to remove it).
-// Values are validated against the tenant's `CREDIT_NOTE` property definitions. Allowed at any
-// status — custom properties are external workflow metadata and stay editable after the credit
-// note is finalized.
-func (a *CreditNotes) UpdateCustomProperties(ctx context.Context, creditNoteID string, creditNoteCustomPropertiesRequest CreditNoteCustomPropertiesRequest, opts ...RequestOption) (*CreditNote, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/credit-notes/{credit_note_id}/custom-properties", opts)
-	req.SetPathParam("credit_note_id", creditNoteID)
+// A JSON merge patch of its custom properties.
+func (a *CreditNotes) Update(ctx context.Context, id string, updateCreditNote UpdateCreditNote, opts ...RequestOption) (*CreditNote, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/credit-notes/{id}", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(creditNoteCustomPropertiesRequest)
+	req.SetJSONBody(updateCreditNote)
 	var out CreditNote
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -200,43 +251,48 @@ func (a *CreditNotes) UpdateCustomProperties(ctx context.Context, creditNoteID s
 	return &out, nil
 }
 
-// Download sends GET /api/v1/credit-notes/{credit_note_id}/download.
+// DownloadPdf sends GET /api/v2/credit-notes/{id}/pdf.
+//
+// # Download a credit note's PDF
+//
+// `404` until it is generated, shortly after the note is finalized: see `files.pdf`.
 //
 // It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
 // and close it.
-func (a *CreditNotes) Download(ctx context.Context, creditNoteID string, opts ...RequestOption) (*BinaryResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/credit-notes/{credit_note_id}/download", opts)
-	req.SetPathParam("credit_note_id", creditNoteID)
+func (a *CreditNotes) DownloadPdf(ctx context.Context, id string, opts ...RequestOption) (*BinaryResponse, error) {
+	req := newRequest(http.MethodGet, "/api/v2/credit-notes/{id}/pdf", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	return a.client.executeBinary(ctx, req)
 }
 
-// DownloadXML sends GET /api/v1/credit-notes/{credit_note_id}/xml.
+// DownloadXML sends GET /api/v2/credit-notes/{id}/xml.
 //
-// # Download credit note e-invoice XML
+// # Download a credit note's e-invoice
 //
-// Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
-// Factur-X the same XML is also embedded in the PDF.
+// The structured e-invoice (EN 16931 XML) issued with it. `404` when it was not issued as one.
 //
 // It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
 // and close it.
-func (a *CreditNotes) DownloadXML(ctx context.Context, creditNoteID string, opts ...RequestOption) (*BinaryResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/credit-notes/{credit_note_id}/xml", opts)
-	req.SetPathParam("credit_note_id", creditNoteID)
+func (a *CreditNotes) DownloadXML(ctx context.Context, id string, opts ...RequestOption) (*BinaryResponse, error) {
+	req := newRequest(http.MethodGet, "/api/v2/credit-notes/{id}/xml", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	return a.client.executeBinary(ctx, req)
 }

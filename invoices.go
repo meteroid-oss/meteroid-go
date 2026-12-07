@@ -6,30 +6,107 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 )
 
 // InvoicesListOptions carries the optional query and header parameters of
 // [Invoices.List]. Leave a field nil to omit it.
 type InvoicesListOptions struct {
-	// Filter by customer ID or alias
-	CustomerID *string
+	// Only this customer's: its id or external id.
+	Customer *string
 
-	SubscriptionID *SubscriptionID
+	// Only this subscription's, by id or external id; with the consolidated invoices its drafts
+	// were merged into.
+	Subscription *string
 
-	Statuses []InvoiceStatus
+	// Only those in one of these statuses: repeat the parameter for several
+	// (`?status=draft&status=finalized`).
+	Status []InvoiceStatus
 
-	// Only invoices whose e-invoice was generated, or failed. Invoices from entities that
-	// had not opted in carry no status and match neither.
-	EinvoicingStatus *EInvoicingStatus
+	// Only those in one of these payment statuses; repeat the parameter for several.
+	PaymentStatus []PaymentStatus
 
-	// Sort order. Format: `column.direction`. Allowed columns: `invoice_number`, `customer_name`, `amount`, `invoice_date`, `status`, `payment_status`. Direction: `asc` or `desc`. Default: `invoice_date.desc`.
-	OrderBy *string
+	// ISO 4217, like `EUR`.
+	Currency *string
 
-	// Page number (0-indexed)
-	Page *int32
+	// Only those finalized after this moment (RFC 3339).
+	IssuedAfter *time.Time
 
-	// Number of items per page
-	PerPage *int32
+	// Only those whose `updated_at` is after this moment (RFC 3339): created or changed since,
+	// a draft's every edit included. A change can commit under a time earlier than one already
+	// read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again
+	// unchanged.
+	UpdatedAfter *time.Time
+
+	// Only those created after this moment (RFC 3339).
+	CreatedAfter *time.Time
+
+	// Only those created before this moment (RFC 3339).
+	CreatedBefore *time.Time
+
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// InvoicesFinalizeOptions carries the optional query and header parameters of
+// [Invoices.Finalize]. Leave a field nil to omit it.
+type InvoicesFinalizeOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// InvoicesMarkPaidOptions carries the optional query and header parameters of
+// [Invoices.MarkPaid]. Leave a field nil to omit it.
+type InvoicesMarkPaidOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// InvoicesMarkUncollectibleOptions carries the optional query and header parameters of
+// [Invoices.MarkUncollectible]. Leave a field nil to omit it.
+type InvoicesMarkUncollectibleOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// InvoicesRefreshOptions carries the optional query and header parameters of
+// [Invoices.Refresh]. Leave a field nil to omit it.
+type InvoicesRefreshOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// InvoicesVoidOptions carries the optional query and header parameters of
+// [Invoices.Void]. Leave a field nil to omit it.
+type InvoicesVoidOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Invoices groups the invoices operations of the Meteroid API.
@@ -42,40 +119,59 @@ func (a *Invoices) Payments() *InvoicesPayments {
 	return &InvoicesPayments{client: a.client}
 }
 
-// fetchList sends GET /api/v1/invoices and decodes the response, for [Invoices.List].
-func (a *Invoices) fetchList(ctx context.Context, options *InvoicesListOptions, opts ...RequestOption) (*InvoiceListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/invoices", opts)
+// fetchList sends GET /api/v2/invoices and decodes the response, for [Invoices.List].
+func (a *Invoices) fetchList(ctx context.Context, options *InvoicesListOptions, opts ...RequestOption) (*InvoiceList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/invoices", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.CustomerID != nil {
-		req.SetQueryParam("customer_id", *options.CustomerID)
+	if options != nil && options.Customer != nil {
+		req.SetQueryParam("customer", *options.Customer)
 	}
-	if options != nil && options.SubscriptionID != nil {
-		req.SetQueryParam("subscription_id", formatValue(*options.SubscriptionID))
+	if options != nil && options.Subscription != nil {
+		req.SetQueryParam("subscription", *options.Subscription)
 	}
-	if options != nil && len(options.Statuses) > 0 {
-		for _, item := range options.Statuses {
-			req.AddQueryParam("statuses", formatValue(item))
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
 		}
 	}
-	if options != nil && options.EinvoicingStatus != nil {
-		req.SetQueryParam("einvoicing_status", formatValue(*options.EinvoicingStatus))
+	if options != nil && len(options.PaymentStatus) > 0 {
+		for _, item := range options.PaymentStatus {
+			req.AddQueryParam("payment_status", formatValue(item))
+		}
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.Currency != nil {
+		req.SetQueryParam("currency", *options.Currency)
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.IssuedAfter != nil {
+		req.SetQueryParam("issued_after", formatTime(*options.IssuedAfter))
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.UpdatedAfter != nil {
+		req.SetQueryParam("updated_after", formatTime(*options.UpdatedAfter))
 	}
-	var out InvoiceListResponse
+	if options != nil && options.CreatedAfter != nil {
+		req.SetQueryParam("created_after", formatTime(*options.CreatedAfter))
+	}
+	if options != nil && options.CreatedBefore != nil {
+		req.SetQueryParam("created_before", formatTime(*options.CreatedBefore))
+	}
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out InvoiceList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -83,10 +179,10 @@ func (a *Invoices) fetchList(ctx context.Context, options *InvoicesListOptions, 
 }
 
 // InvoicesListPage is a page of [Invoices.List]. It embeds the
-// decoded [InvoiceListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded InvoiceListResponse.
+// decoded [InvoiceList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded InvoiceList.
 type InvoicesListPage struct {
-	InvoiceListResponse
+	InvoiceList
 
 	// Items holds the items of this page.
 	Items []Invoice
@@ -108,14 +204,18 @@ func (p *InvoicesListPage) NextPage(ctx context.Context) (*InvoicesListPage, err
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the InvoiceListResponse of the page, as received.
+// MarshalJSON encodes the InvoiceList of the page, as received.
 func (p InvoicesListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.InvoiceListResponse)
+	return json.Marshal(&p.InvoiceList)
 }
 
 func (p *InvoicesListPage) pageItems() []Invoice { return p.Items }
 
-// List invoices with optional filtering by customer, subscription, or status.
+// List invoices
+//
+// The tenant's invoices, newest first unless `order=asc`, paged by cursor, without what is read
+// on a single one (lines, payments, credit notes). An invoice merged into a consolidated one is listed under
+// its subscription only.
 //
 // [Invoices.ListAutoPaging] iterates over every item instead.
 func (a *Invoices) List(ctx context.Context, options *InvoicesListOptions, opts ...RequestOption) (*InvoicesListPage, error) {
@@ -127,19 +227,22 @@ func (a *Invoices) List(ctx context.Context, options *InvoicesListOptions, opts 
 	if err != nil {
 		return nil, err
 	}
-	page := &InvoicesListPage{InvoiceListResponse: *resp, Items: resp.Data}
+	page := &InvoicesListPage{InvoiceList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*InvoicesListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -154,21 +257,51 @@ func (a *Invoices) ListAutoPaging(ctx context.Context, options *InvoicesListOpti
 	})
 }
 
-// Retrieve sends GET /api/v1/invoices/{invoice_id}.
+// Create a one-off invoice
 //
-// # Get invoice
-//
-// Retrieve a single invoice with its payment transactions.
-func (a *Invoices) Retrieve(ctx context.Context, invoiceID string, opts ...RequestOption) (*Invoice, error) {
-	req := newRequest(http.MethodGet, "/api/v1/invoices/{invoice_id}", opts)
-	req.SetPathParam("invoice_id", invoiceID)
+// An invoice written by hand to a customer, beside any subscription: its lines priced as
+// `quantity × unit_price`, each taxed at its `tax_rate`, totalled by the store as the dashboard's
+// editor prices them. A draft unless `status: finalized`, which issues it at once. An
+// `Idempotency-Key` is required: a retry never bills twice.
+func (a *Invoices) Create(ctx context.Context, idempotencyKey string, createInvoice CreateInvoice, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	req.SetJSONBody(createInvoice)
+	var out Invoice
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Retrieve sends GET /api/v2/invoices/{id}.
+//
+// # Get an invoice
+//
+// With its lines as they were billed (tiers, packages, dimension rates and levels as
+// sublines), its taxes, coupons, payments and credit notes. A draft reads as it would be issued
+// today.
+func (a *Invoices) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodGet, "/api/v2/invoices/{id}", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -177,27 +310,28 @@ func (a *Invoices) Retrieve(ctx context.Context, invoiceID string, opts ...Reque
 	return &out, nil
 }
 
-// UpdateCustomProperties sends PATCH /api/v1/invoices/{invoice_id}/custom-properties.
+// Update an invoice
 //
-// # Update invoice custom properties
-//
-// Merge custom property values onto an invoice (send a key with `null` to remove it).
-// Values are validated against the tenant's `INVOICE` property definitions. Allowed at any
-// status — custom properties are external workflow metadata and stay editable after the invoice
-// is finalized.
-func (a *Invoices) UpdateCustomProperties(ctx context.Context, invoiceID string, invoiceCustomPropertiesRequest InvoiceCustomPropertiesRequest, opts ...RequestOption) (*Invoice, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/invoices/{invoice_id}/custom-properties", opts)
-	req.SetPathParam("invoice_id", invoiceID)
+// A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
+// purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
+// each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
+// from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
+// in credits.
+func (a *Invoices) Update(ctx context.Context, id string, updateInvoice UpdateInvoice, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/invoices/{id}", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(invoiceCustomPropertiesRequest)
+	req.SetJSONBody(updateInvoice)
 	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -205,95 +339,166 @@ func (a *Invoices) UpdateCustomProperties(ctx context.Context, invoiceID string,
 	return &out, nil
 }
 
-// Download invoice PDF
+// Finalize a draft
 //
-// Download the PDF document for an invoice.
+// Issues it now: priced a last time, numbered, dated, then sent and collected as its
+// subscription or customer says. Its PDF follows shortly (`files.pdf`).
+func (a *Invoices) Finalize(ctx context.Context, id string, options *InvoicesFinalizeOptions, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/finalize", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Invoice
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// MarkPaid sends POST /api/v2/invoices/{id}/mark-paid.
+//
+// # Mark an invoice paid
+//
+// Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
+// is paid. A part of it is recorded with `POST …/payments`.
+func (a *Invoices) MarkPaid(ctx context.Context, id string, markPaid MarkPaid, options *InvoicesMarkPaidOptions, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/mark-paid", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(markPaid)
+	var out Invoice
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// MarkUncollectible sends POST /api/v2/invoices/{id}/mark-uncollectible.
+//
+// # Mark an invoice uncollectible
+//
+// Writes off an issued invoice and stops its reminders. Marking it again changes nothing.
+func (a *Invoices) MarkUncollectible(ctx context.Context, id string, options *InvoicesMarkUncollectibleOptions, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/mark-uncollectible", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Invoice
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreatePaymentLink sends POST /api/v2/invoices/{id}/payment-link.
+//
+// # Issue a payment link
+//
+// The hosted page where the customer pays an issued, unpaid invoice, as in its email and PDF.
+// Refused for a draft, void or written-off invoice (`invoice_not_finalized`), and for one
+// paid, carried forward or consolidated (`conflict`). Safe to retry: it returns the same link
+// while it lasts.
+func (a *Invoices) CreatePaymentLink(ctx context.Context, id string, opts ...RequestOption) (*InvoicePaymentLink, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/payment-link", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out InvoicePaymentLink
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DownloadPdf sends GET /api/v2/invoices/{id}/pdf.
+//
+// # Download an invoice's PDF
+//
+// `404` until it is generated, shortly after the invoice is issued: see `files.pdf`.
 //
 // It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
 // and close it.
-func (a *Invoices) Download(ctx context.Context, invoiceID string, opts ...RequestOption) (*BinaryResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/invoices/{invoice_id}/download", opts)
-	req.SetPathParam("invoice_id", invoiceID)
+func (a *Invoices) DownloadPdf(ctx context.Context, id string, opts ...RequestOption) (*BinaryResponse, error) {
+	req := newRequest(http.MethodGet, "/api/v2/invoices/{id}/pdf", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	return a.client.executeBinary(ctx, req)
 }
 
-// MarkPaid sends POST /api/v1/invoices/{invoice_id}/mark-paid.
+// Refresh a draft
 //
-// # Mark an invoice as paid
-//
-// Record an external payment for the entire remaining balance of a finalized invoice. The amount
-// must match the remaining balance.
-func (a *Invoices) MarkPaid(ctx context.Context, invoiceID string, idempotencyKey string, recordInvoicePaymentRequest RecordInvoicePaymentRequest, opts ...RequestOption) (*Transaction, error) {
-	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/mark-paid", opts)
-	req.SetPathParam("invoice_id", invoiceID)
+// Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
+// also refreshed in the background; this forces it, after late events for instance). Refused
+// while a payment of it is in progress, or once it is merged into a consolidated invoice.
+func (a *Invoices) Refresh(ctx context.Context, id string, options *InvoicesRefreshOptions, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/refresh", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetHeader("Idempotency-Key", idempotencyKey)
-	req.SetJSONBody(recordInvoicePaymentRequest)
-	var out Transaction
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// MarkUncollectible sends POST /api/v1/invoices/{invoice_id}/mark-uncollectible.
-//
-// # Mark an invoice as uncollectible
-//
-// Transition a finalized invoice to uncollectible and stop its payment reminders.
-func (a *Invoices) MarkUncollectible(ctx context.Context, invoiceID string, idempotencyKey string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/mark-uncollectible", opts)
-	req.SetPathParam("invoice_id", invoiceID)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetHeader("Idempotency-Key", idempotencyKey)
-	return a.client.execute(ctx, req, nil)
-}
-
-// Refresh invoice
-//
-// Recompute a draft invoice against current usage, credits, coupons and tax, and return it.
-// Drafts are also refreshed periodically in the background; use this to force it, e.g. after
-// ingesting late events. Rejected while a payment for the invoice is in progress or when the
-// invoice was merged into a consolidated parent.
-func (a *Invoices) Refresh(ctx context.Context, invoiceID string, opts ...RequestOption) (*Invoice, error) {
-	req := newRequest(http.MethodPost, "/api/v1/invoices/{invoice_id}/refresh", opts)
-	req.SetPathParam("invoice_id", invoiceID)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
 	}
 	var out Invoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -302,25 +507,55 @@ func (a *Invoices) Refresh(ctx context.Context, invoiceID string, opts ...Reques
 	return &out, nil
 }
 
-// DownloadXML sends GET /api/v1/invoices/{invoice_id}/xml.
+// Void an invoice
 //
-// # Download invoice e-invoice XML
+// Cancels an issued invoice: nothing more is collected on it, and what it billed is given back
+// as the store voids it (credit it granted lapses).
+func (a *Invoices) Void(ctx context.Context, id string, options *InvoicesVoidOptions, opts ...RequestOption) (*Invoice, error) {
+	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/void", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Invoice
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DownloadXML sends GET /api/v2/invoices/{id}/xml.
 //
-// Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
-// Factur-X the same XML is also embedded in the PDF.
+// # Download an invoice's e-invoice
+//
+// The structured e-invoice (EN 16931 XML) issued with it; for Factur-X, the same XML is in the
+// PDF. `404` when e-invoicing is off or the invoice could not be issued as one: see
+// `einvoicing_status`.
 //
 // It returns once the headers arrive: read the body as it streams in, or whole with Bytes,
 // and close it.
-func (a *Invoices) DownloadXML(ctx context.Context, invoiceID string, opts ...RequestOption) (*BinaryResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/invoices/{invoice_id}/xml", opts)
-	req.SetPathParam("invoice_id", invoiceID)
+func (a *Invoices) DownloadXML(ctx context.Context, id string, opts ...RequestOption) (*BinaryResponse, error) {
+	req := newRequest(http.MethodGet, "/api/v2/invoices/{id}/xml", opts)
+	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	return a.client.executeBinary(ctx, req)
 }

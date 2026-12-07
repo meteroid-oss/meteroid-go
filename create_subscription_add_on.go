@@ -5,11 +5,18 @@ package meteroid
 import "encoding/json"
 
 // CreateSubscriptionAddOn is the CreateSubscriptionAddOn object of the Meteroid API.
+//
+// An add-on bought with a new subscription or quote: at its catalog price, or at its own
+// (`override`).
 type CreateSubscriptionAddOn struct {
-	AddOnID AddOnID `json:"add_on_id"`
+	// The add-on, by code or id.
+	AddOn string `json:"add_on"`
 
-	Customization *SubscriptionAddOnCustomization `json:"customization,omitempty"`
+	// Its price for this subscription in place of its catalog price; the catalog price when left
+	// out.
+	Override *AddOnOverride `json:"override,omitempty"`
 
+	// Instances held, a whole number from 1 to 2147483647; 1 when left out.
 	Quantity *int32 `json:"quantity,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -23,11 +30,11 @@ func (v *CreateSubscriptionAddOn) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreateSubscriptionAddOn", "add_on_id")
+	fields, err := objectFields(data, "CreateSubscriptionAddOn", "add_on")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "add_on_id", "customization", "quantity")
+	v.ExtraFields = extraFields(fields, "add_on", "override", "quantity")
 	return nil
 }
 

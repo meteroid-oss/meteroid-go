@@ -9,31 +9,28 @@ import (
 
 // AutoTopUpCapReachedEventData is the AutoTopUpCapReachedEventData object of the Meteroid API.
 //
-// A spending cap stopped an automatic top-up.
+// A spending cap held back an automatic top-up. Amounts in minor units of `currency`.
 type AutoTopUpCapReachedEventData struct {
-	// What the suppressed top-up would have charged, tax included once it was quoted (before
-	// tax when the cap stopped it before then). Caps are always money: for a credit unit wallet,
-	// `currency` is the customer's currency.
 	AttemptedAmount int64 `json:"attempted_amount"`
 
-	// The cap, tax included, in minor units of `currency`.
 	Cap int64 `json:"cap"`
 
-	// The currency the cap and the charge are in (ISO 4217).
+	// The money the cap counts (ISO 4217): the customer's currency for a credit unit wallet.
 	Currency string `json:"currency"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
-	// `DAILY` (rolling day) or `MONTHLY` (calendar month, UTC).
+	// The cap's period: `daily` or `monthly`.
 	Period string `json:"period"`
 
-	// End of the capped period.
 	// RFC 3339 timestamp.
 	PeriodEnd time.Time `json:"period_end"`
 
-	// Start of the capped period.
 	// RFC 3339 timestamp.
 	PeriodStart time.Time `json:"period_start"`
+
+	// The wallet, with its automatic top-up, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -46,11 +43,11 @@ func (v *AutoTopUpCapReachedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "AutoTopUpCapReachedEventData", "attempted_amount", "cap", "currency", "customer_id", "period", "period_end", "period_start")
+	fields, err := objectFields(data, "AutoTopUpCapReachedEventData", "attempted_amount", "cap", "currency", "customer", "period", "period_end", "period_start", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "attempted_amount", "cap", "currency", "customer_id", "period", "period_end", "period_start")
+	v.ExtraFields = extraFields(fields, "attempted_amount", "cap", "currency", "customer", "period", "period_end", "period_start", "wallet")
 	return nil
 }
 

@@ -8,20 +8,24 @@ import (
 )
 
 // UsageEvent is the UsageEvent object of the Meteroid API.
+//
+// A usage event a metric read, as metering keeps it.
 type UsageEvent struct {
-	// The event's cost at the price in force, unrounded. Present for per-unit and matrix pricing
-	// only: absent for tiered, volume, package and capacity pricing, whose price depends on the
-	// whole period's usage, and for a metric whose unit conversion rounds.
-	Cost *UsageCost `json:"cost,omitempty"`
+	// Per-unit prices and rates by dimension only: absent for prices depending on the whole
+	// period's usage, and for a metric whose unit conversion rounds.
+	Cost *EventCost `json:"cost,omitempty"`
 
+	// The id the event was ingested with.
 	ID string `json:"id"`
 
+	// Its properties, each value as text.
 	Properties RequiredMap[string] `json:"properties"`
 
-	// Billed units the event adds. Absent when the metric's aggregation cannot be split per
-	// event, or when the event does not count towards the metric.
+	// The billed units it adds; absent when the aggregation cannot be split per event, or the
+	// event does not count.
 	Quantity *string `json:"quantity,omitempty"`
 
+	// When it happened: the `timestamp` it was ingested with.
 	// RFC 3339 timestamp.
 	Timestamp time.Time `json:"timestamp"`
 

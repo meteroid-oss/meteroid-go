@@ -11,32 +11,77 @@ import (
 // PlansListOptions carries the optional query and header parameters of
 // [Plans.List]. Leave a field nil to omit it.
 type PlansListOptions struct {
-	ProductFamilyID *ProductFamilyID
+	// Only the plans of this family, by code or id.
+	Family *string
 
-	// Search by plan name
-	Search *string
+	// Only the plans in one of these statuses (repeat the parameter for several); left out,
+	// every plan but the archived ones.
+	Status []PlanStatus
 
-	// Filter by plan status (can be repeated)
-	Status []PlanStatusEnum
+	// The archived plans too; refused with `status`, which lists `archived` itself.
+	IncludeArchived *bool
 
-	// Filter by plan type (can be repeated)
-	PlanType []PlanTypeEnum
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Sort order. Format: `column.direction`. Allowed columns: `name`, `status`, `plan_type`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-	OrderBy *string
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 
-	// Page number (0-indexed)
-	Page *int32
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
 
-	// Number of items per page
-	PerPage *int32
+// PlansCreateOptions carries the optional query and header parameters of
+// [Plans.Create]. Leave a field nil to omit it.
+type PlansCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // PlansRetrieveOptions carries the optional query and header parameters of
 // [Plans.Retrieve]. Leave a field nil to omit it.
 type PlansRetrieveOptions struct {
-	// Filter by version: "draft", a version number, or omitted for active
-	Version *string
+	Version *GetPlanVersion
+}
+
+// PlansArchiveOptions carries the optional query and header parameters of
+// [Plans.Archive]. Leave a field nil to omit it.
+type PlansArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// PlansUnarchiveOptions carries the optional query and header parameters of
+// [Plans.Unarchive]. Leave a field nil to omit it.
+type PlansUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// PlansListVersionsOptions carries the optional query and header parameters of
+// [Plans.ListVersions]. Leave a field nil to omit it.
+type PlansListVersionsOptions struct {
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first. Send the same one with each
+	// page's cursor.
+	Order *Order
 }
 
 // Plans groups the plans operations of the Meteroid API.
@@ -44,88 +89,44 @@ type Plans struct {
 	client *Client
 }
 
-// Versions returns the versions API.
-func (a *Plans) Versions() *PlansVersions {
-	return &PlansVersions{client: a.client}
+// Draft returns the draft API.
+func (a *Plans) Draft() *PlansDraft {
+	return &PlansDraft{client: a.client}
 }
 
-// ListPlanVersionEntitlements sends GET /api/v1/plan-versions/{plan_version_id}/entitlements.
-//
-// List plan version entitlements
-func (a *Plans) ListPlanVersionEntitlements(ctx context.Context, planVersionID string, opts ...RequestOption) (*ResolvedEntitlementListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/plan-versions/{plan_version_id}/entitlements", opts)
-	req.SetPathParam("plan_version_id", planVersionID)
+// fetchList sends GET /api/v2/plans and decodes the response, for [Plans.List].
+func (a *Plans) fetchList(ctx context.Context, options *PlansListOptions, opts ...RequestOption) (*PlanList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/plans", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	var out ResolvedEntitlementListResponse
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// CreatePlanVersionEntitlement sends POST /api/v1/plan-versions/{plan_version_id}/entitlements.
-//
-// # Create plan version entitlements
-//
-// Entitlements already present on this plan version are skipped.
-func (a *Plans) CreatePlanVersionEntitlement(ctx context.Context, planVersionID string, createEntitlementsRequest CreateEntitlementsRequest, opts ...RequestOption) (*EntitlementListResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/plan-versions/{plan_version_id}/entitlements", opts)
-	req.SetPathParam("plan_version_id", planVersionID)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetJSONBody(createEntitlementsRequest)
-	var out EntitlementListResponse
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// fetchList sends GET /api/v1/plans and decodes the response, for [Plans.List].
-func (a *Plans) fetchList(ctx context.Context, options *PlansListOptions, opts ...RequestOption) (*PlanListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/plans", opts)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	if options != nil && options.ProductFamilyID != nil {
-		req.SetQueryParam("product_family_id", formatValue(*options.ProductFamilyID))
-	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
+	if options != nil && options.Family != nil {
+		req.SetQueryParam("family", *options.Family)
 	}
 	if options != nil && len(options.Status) > 0 {
 		for _, item := range options.Status {
 			req.AddQueryParam("status", formatValue(item))
 		}
 	}
-	if options != nil && len(options.PlanType) > 0 {
-		for _, item := range options.PlanType {
-			req.AddQueryParam("plan_type", formatValue(item))
-		}
+	if options != nil && options.IncludeArchived != nil {
+		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
 	}
-	var out PlanListResponse
+	var out PlanList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -133,10 +134,10 @@ func (a *Plans) fetchList(ctx context.Context, options *PlansListOptions, opts .
 }
 
 // PlansListPage is a page of [Plans.List]. It embeds the
-// decoded [PlanListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded PlanListResponse.
+// decoded [PlanList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded PlanList.
 type PlansListPage struct {
-	PlanListResponse
+	PlanList
 
 	// Items holds the items of this page.
 	Items []Plan
@@ -158,14 +159,17 @@ func (p *PlansListPage) NextPage(ctx context.Context) (*PlansListPage, error) {
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the PlanListResponse of the page, as received.
+// MarshalJSON encodes the PlanList of the page, as received.
 func (p PlansListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.PlanListResponse)
+	return json.Marshal(&p.PlanList)
 }
 
 func (p *PlansListPage) pageItems() []Plan { return p.Items }
 
 // List plans
+//
+// The tenant's plans newest first unless `order=asc`, paged by cursor, each without its versions
+// (read one with `GET /plans/{id_or_code}`). Archived plans are left out unless `status=archived`.
 //
 // [Plans.ListAutoPaging] iterates over every item instead.
 func (a *Plans) List(ctx context.Context, options *PlansListOptions, opts ...RequestOption) (*PlansListPage, error) {
@@ -177,19 +181,22 @@ func (a *Plans) List(ctx context.Context, options *PlansListOptions, opts ...Req
 	if err != nil {
 		return nil, err
 	}
-	page := &PlansListPage{PlanListResponse: *resp, Items: resp.Data}
+	page := &PlansListPage{PlanList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*PlansListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -206,19 +213,24 @@ func (a *Plans) ListAutoPaging(ctx context.Context, options *PlansListOptions, o
 
 // Create a plan
 //
-// Create a new plan with components and pricing. Set `status` to `ACTIVE` to
-// publish immediately, or `DRAFT` to stage for review.
-func (a *Plans) Create(ctx context.Context, createPlanRequest CreatePlanRequest, opts ...RequestOption) (*Plan, error) {
-	req := newRequest(http.MethodPost, "/api/v1/plans", opts)
+// The plan with its first version, a draft, in one transaction. Publish it with
+// `POST /api/v2/plans/{id_or_code}/draft/publish`.
+func (a *Plans) Create(ctx context.Context, createPlan CreatePlan, options *PlansCreateOptions, opts ...RequestOption) (*Plan, error) {
+	req := newRequest(http.MethodPost, "/api/v2/plans", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"422":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(createPlanRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createPlan)
 	var out Plan
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -226,23 +238,27 @@ func (a *Plans) Create(ctx context.Context, createPlanRequest CreatePlanRequest,
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/plans/{plan_id}.
+// Retrieve sends GET /api/v2/plans/{id_or_code}.
 //
-// # Get plan details
+// # Get a plan
 //
-// Retrieve a specific plan. Use `?version=draft` for the draft version,
-// `?version=2` for a specific version number, or omit for the active version.
-func (a *Plans) Retrieve(ctx context.Context, planID string, options *PlansRetrieveOptions, opts ...RequestOption) (*Plan, error) {
-	req := newRequest(http.MethodGet, "/api/v1/plans/{plan_id}", opts)
-	req.SetPathParam("plan_id", planID)
+// The plan's live fields with one of its versions: the active one by default (the draft of a
+// plan never published), `?version=draft`, or `?version=<number>`.
+func (a *Plans) Retrieve(ctx context.Context, idOrCode string, options *PlansRetrieveOptions, opts ...RequestOption) (*Plan, error) {
+	req := newRequest(http.MethodGet, "/api/v2/plans/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.Version != nil {
-		req.SetQueryParam("version", *options.Version)
+		req.SetQueryParam("version", formatValue(*options.Version))
 	}
 	var out Plan
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -251,48 +267,25 @@ func (a *Plans) Retrieve(ctx context.Context, planID string, options *PlansRetri
 	return &out, nil
 }
 
-// Replace a plan
+// Update a plan
 //
-// Full replacement of a plan's version. On a draft plan, updates in-place.
-// On a published plan, creates a new version. Set `status` to `DRAFT` to
-// stage as a new draft without publishing. A usage or capacity component priced in a credit
-// unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
-// its credits as money.
-func (a *Plans) Replace(ctx context.Context, planID string, replacePlanRequest ReplacePlanRequest, opts ...RequestOption) (*Plan, error) {
-	req := newRequest(http.MethodPut, "/api/v1/plans/{plan_id}", opts)
-	req.SetPathParam("plan_id", planID)
+// A JSON merge patch of its live fields: name, description, what it is sold for, listing and
+// start offer, written together or not at all. Versions are written through the draft, the status by `…/archive` and `…/unarchive`.
+func (a *Plans) Update(ctx context.Context, idOrCode string, updatePlan UpdatePlan, opts ...RequestOption) (*Plan, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/plans/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"422":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(replacePlanRequest)
-	var out Plan
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// Update plan metadata
-//
-// Partially update plan-level fields (name, description, self_service_rank, sold for).
-// Does not modify version-level configuration or components.
-func (a *Plans) Update(ctx context.Context, planID string, patchPlanRequest PatchPlanRequest, opts ...RequestOption) (*Plan, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/plans/{plan_id}", opts)
-	req.SetPathParam("plan_id", planID)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetJSONBody(patchPlanRequest)
+	req.SetJSONBody(updatePlan)
 	var out Plan
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -301,30 +294,24 @@ func (a *Plans) Update(ctx context.Context, planID string, patchPlanRequest Patc
 }
 
 // Archive a plan
-func (a *Plans) Archive(ctx context.Context, planID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/plans/{plan_id}/archive", opts)
-	req.SetPathParam("plan_id", planID)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	return a.client.execute(ctx, req, nil)
-}
-
-// Publish a draft plan version
 //
-// Publishes the current draft version, making it the active version.
-func (a *Plans) Publish(ctx context.Context, planID string, opts ...RequestOption) (*Plan, error) {
-	req := newRequest(http.MethodPost, "/api/v1/plans/{plan_id}/publish", opts)
-	req.SetPathParam("plan_id", planID)
+// No longer sold, and off the self-serve ladder; its subscriptions keep it.
+func (a *Plans) Archive(ctx context.Context, idOrCode string, options *PlansArchiveOptions, opts ...RequestOption) (*Plan, error) {
+	req := newRequest(http.MethodPost, "/api/v2/plans/{id_or_code}/archive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
 	}
 	var out Plan
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -334,14 +321,138 @@ func (a *Plans) Publish(ctx context.Context, planID string, opts ...RequestOptio
 }
 
 // Unarchive a plan
-func (a *Plans) Unarchive(ctx context.Context, planID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/plans/{plan_id}/unarchive", opts)
-	req.SetPathParam("plan_id", planID)
+//
+// Sold again; it does not return to the self-serve ladder by itself.
+func (a *Plans) Unarchive(ctx context.Context, idOrCode string, options *PlansUnarchiveOptions, opts ...RequestOption) (*Plan, error) {
+	req := newRequest(http.MethodPost, "/api/v2/plans/{id_or_code}/unarchive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Plan
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// fetchListVersions sends GET /api/v2/plans/{id_or_code}/versions and decodes the response, for [Plans.ListVersions].
+func (a *Plans) fetchListVersions(ctx context.Context, idOrCode string, options *PlansListVersionsOptions, opts ...RequestOption) (*PlanVersionList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/plans/{id_or_code}/versions", opts)
+	req.SetPathParam("id_or_code", idOrCode)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out PlanVersionList
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PlansListVersionsPage is a page of [Plans.ListVersions]. It embeds the
+// decoded [PlanVersionList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded PlanVersionList.
+type PlansListVersionsPage struct {
+	PlanVersionList
+
+	// Items holds the items of this page.
+	Items []PlanVersionSummary
+
+	next func(ctx context.Context) (*PlansListVersionsPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *PlansListVersionsPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *PlansListVersionsPage) NextPage(ctx context.Context) (*PlansListVersionsPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
+	}
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the PlanVersionList of the page, as received.
+func (p PlansListVersionsPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.PlanVersionList)
+}
+
+func (p *PlansListVersionsPage) pageItems() []PlanVersionSummary { return p.Items }
+
+// ListVersions sends GET /api/v2/plans/{id_or_code}/versions and returns the first page of results.
+//
+// # List a plan's versions
+//
+// Every version of the plan, newest first unless `order=asc`, paged by cursor: the published
+// ones and the draft, each without its charges.
+//
+// [Plans.ListVersionsAutoPaging] iterates over every item instead.
+func (a *Plans) ListVersions(ctx context.Context, idOrCode string, options *PlansListVersionsOptions, opts ...RequestOption) (*PlansListVersionsPage, error) {
+	var params PlansListVersionsOptions
+	if options != nil {
+		params = *options
+	}
+	resp, err := a.fetchListVersions(ctx, idOrCode, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &PlansListVersionsPage{PlanVersionList: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if !resp.HasMore {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*PlansListVersionsPage, error) {
+		return a.ListVersions(ctx, idOrCode, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListVersionsAutoPaging iterates over every item of [Plans.ListVersions], fetching
+// further pages on demand.
+func (a *Plans) ListVersionsAutoPaging(ctx context.Context, idOrCode string, options *PlansListVersionsOptions, opts ...RequestOption) *AutoPager[PlanVersionSummary] {
+	return newAutoPager[PlanVersionSummary](ctx, func(ctx context.Context) (*PlansListVersionsPage, error) {
+		return a.ListVersions(ctx, idOrCode, options, opts...)
+	})
 }

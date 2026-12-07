@@ -4,30 +4,36 @@ package meteroid
 
 // EntitlementTier is one of [AllEntitlementTierValues], or a value this SDK version
 // does not know.
+//
+// Where a row sits in the order rows apply in, first to last: the feature's defaults for
+// everyone, its defaults where held, the plan, the plan version, the subscription, its add-ons,
+// the customer's override, and an override for one resource.
 type EntitlementTier string
 
 // Known values of EntitlementTier.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	EntitlementTierDefault          EntitlementTier = "DEFAULT"
-	EntitlementTierPlan             EntitlementTier = "PLAN"
-	EntitlementTierPlanVersion      EntitlementTier = "PLAN_VERSION"
-	EntitlementTierSubscription     EntitlementTier = "SUBSCRIPTION"
-	EntitlementTierAddOn            EntitlementTier = "ADD_ON"
-	EntitlementTierCustomer         EntitlementTier = "CUSTOMER"
-	EntitlementTierResourceOverride EntitlementTier = "RESOURCE_OVERRIDE"
+	EntitlementTierDefaultForEveryone  EntitlementTier = "default_for_everyone"
+	EntitlementTierDefault             EntitlementTier = "default"
+	EntitlementTierPlan                EntitlementTier = "plan"
+	EntitlementTierPlanVersion         EntitlementTier = "plan_version"
+	EntitlementTierSubscription        EntitlementTier = "subscription"
+	EntitlementTierAddOn               EntitlementTier = "add_on"
+	EntitlementTierCustomerOverride    EntitlementTier = "customer_override"
+	EntitlementTierOverrideForResource EntitlementTier = "override_for_resource"
 )
 
 // AllEntitlementTierValues lists every EntitlementTier value known to this SDK version.
 var AllEntitlementTierValues = []EntitlementTier{
+	EntitlementTierDefaultForEveryone,
 	EntitlementTierDefault,
 	EntitlementTierPlan,
 	EntitlementTierPlanVersion,
 	EntitlementTierSubscription,
 	EntitlementTierAddOn,
-	EntitlementTierCustomer,
-	EntitlementTierResourceOverride,
+	EntitlementTierCustomerOverride,
+	EntitlementTierOverrideForResource,
 }
 
 // String returns the wire representation of the value.

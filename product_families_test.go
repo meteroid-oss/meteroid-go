@@ -9,19 +9,37 @@ import (
 )
 
 func TestProductFamilies_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"id":"product_family_id_9","name":"sample"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"product_family_id_90","name":"sample"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.ProductFamilies().List, nil)
-	expect(t, requests, "GET /api/v1/product_families")
+	expect(t, requests, "GET /api/v2/product-families")
 }
 
 func TestProductFamilies_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"id":"product_family_id_35","name":"sample"}`)
-	call(t, client.ProductFamilies().Create, decode[meteroid.ProductFamilyCreateRequest](t, `{"name":"sample"}`))
-	expect(t, requests, "POST /api/v1/product_families")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"product_family_id_44","name":"sample"}`)
+	call(t, client.ProductFamilies().Create, decode[meteroid.CreateProductFamily](t, `{"name":"sample"}`), nil)
+	expect(t, requests, "POST /api/v2/product-families")
 }
 
 func TestProductFamilies_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"id":"product_family_id_35","name":"sample"}`)
-	call(t, client.ProductFamilies().Retrieve, "id_or_alias")
-	expect(t, requests, "GET /api/v1/product_families/id_or_alias")
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"product_family_id_44","name":"sample"}`)
+	call(t, client.ProductFamilies().Retrieve, "id_or_code")
+	expect(t, requests, "GET /api/v2/product-families/id_or_code")
+}
+
+func TestProductFamilies_Update(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"product_family_id_44","name":"sample"}`)
+	call(t, client.ProductFamilies().Update, "id_or_code", decode[meteroid.UpdateProductFamily](t, `{}`))
+	expect(t, requests, "PATCH /api/v2/product-families/id_or_code")
+}
+
+func TestProductFamilies_Archive(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"product_family_id_44","name":"sample"}`)
+	call(t, client.ProductFamilies().Archive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/product-families/id_or_code/archive")
+}
+
+func TestProductFamilies_Unarchive(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"archived":false,"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"product_family_id_44","name":"sample"}`)
+	call(t, client.ProductFamilies().Unarchive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/product-families/id_or_code/unarchive")
 }

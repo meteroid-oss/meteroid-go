@@ -5,9 +5,14 @@ package meteroid
 import "encoding/json"
 
 // OfflineLicense is the OfflineLicense object of the Meteroid API.
+//
+// A signed license for an air-gapped installation, and the license it was signed from.
 type OfflineLicense struct {
-	// The signed license (a JWT) to install in the air-gapped installation.
-	License string `json:"license"`
+	// The license it was signed from.
+	License License `json:"license"`
+
+	// The signed license (a JWT) to install.
+	OfflineLicense string `json:"offline_license"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -20,11 +25,11 @@ func (v *OfflineLicense) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "OfflineLicense", "license")
+	fields, err := objectFields(data, "OfflineLicense", "license", "offline_license")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "license")
+	v.ExtraFields = extraFields(fields, "license", "offline_license")
 	return nil
 }
 

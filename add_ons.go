@@ -11,21 +11,50 @@ import (
 // AddOnsListOptions carries the optional query and header parameters of
 // [AddOns.List]. Leave a field nil to omit it.
 type AddOnsListOptions struct {
-	Search *string
-
-	Currency *string
-
-	// Include archived add-ons in the results (default: false)
+	// Archived add-ons too.
 	IncludeArchived *bool
 
-	// Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-	OrderBy *string
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Page number (0-indexed)
-	Page *int32
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 
-	// Number of items per page
-	PerPage *int32
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// AddOnsCreateOptions carries the optional query and header parameters of
+// [AddOns.Create]. Leave a field nil to omit it.
+type AddOnsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// AddOnsArchiveOptions carries the optional query and header parameters of
+// [AddOns.Archive]. Leave a field nil to omit it.
+type AddOnsArchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// AddOnsUnarchiveOptions carries the optional query and header parameters of
+// [AddOns.Unarchive]. Leave a field nil to omit it.
+type AddOnsUnarchiveOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // AddOns groups the add ons operations of the Meteroid API.
@@ -33,38 +62,31 @@ type AddOns struct {
 	client *Client
 }
 
-// Entitlements returns the entitlements API.
-func (a *AddOns) Entitlements() *AddOnsEntitlements {
-	return &AddOnsEntitlements{client: a.client}
-}
-
-// fetchList sends GET /api/v1/addons and decodes the response, for [AddOns.List].
-func (a *AddOns) fetchList(ctx context.Context, options *AddOnsListOptions, opts ...RequestOption) (*AddOnListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/addons", opts)
+// fetchList sends GET /api/v2/add-ons and decodes the response, for [AddOns.List].
+func (a *AddOns) fetchList(ctx context.Context, options *AddOnsListOptions, opts ...RequestOption) (*AddOnList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/add-ons", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	if options != nil && options.Search != nil {
-		req.SetQueryParam("search", *options.Search)
-	}
-	if options != nil && options.Currency != nil {
-		req.SetQueryParam("currency", *options.Currency)
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.IncludeArchived != nil {
 		req.SetQueryParam("include_archived", formatBool(*options.IncludeArchived))
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
 	}
-	var out AddOnListResponse
+	var out AddOnList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -72,10 +94,10 @@ func (a *AddOns) fetchList(ctx context.Context, options *AddOnsListOptions, opts
 }
 
 // AddOnsListPage is a page of [AddOns.List]. It embeds the
-// decoded [AddOnListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded AddOnListResponse.
+// decoded [AddOnList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded AddOnList.
 type AddOnsListPage struct {
-	AddOnListResponse
+	AddOnList
 
 	// Items holds the items of this page.
 	Items []AddOn
@@ -97,14 +119,17 @@ func (p *AddOnsListPage) NextPage(ctx context.Context) (*AddOnsListPage, error) 
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the AddOnListResponse of the page, as received.
+// MarshalJSON encodes the AddOnList of the page, as received.
 func (p AddOnsListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.AddOnListResponse)
+	return json.Marshal(&p.AddOnList)
 }
 
 func (p *AddOnsListPage) pageItems() []AddOn { return p.Items }
 
 // List add-ons
+//
+// The tenant's add-ons newest first unless `order=asc`, paged by cursor, each with its charge and
+// what it grants. Archived ones are left out unless `include_archived`.
 //
 // [AddOns.ListAutoPaging] iterates over every item instead.
 func (a *AddOns) List(ctx context.Context, options *AddOnsListOptions, opts ...RequestOption) (*AddOnsListPage, error) {
@@ -116,19 +141,22 @@ func (a *AddOns) List(ctx context.Context, options *AddOnsListOptions, opts ...R
 	if err != nil {
 		return nil, err
 	}
-	page := &AddOnsListPage{AddOnListResponse: *resp, Items: resp.Data}
+	page := &AddOnsListPage{AddOnList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*AddOnsListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -144,15 +172,26 @@ func (a *AddOns) ListAutoPaging(ctx context.Context, options *AddOnsListOptions,
 }
 
 // Create an add-on
-func (a *AddOns) Create(ctx context.Context, createAddOnRequest CreateAddOnRequest, opts ...RequestOption) (*AddOn, error) {
-	req := newRequest(http.MethodPost, "/api/v1/addons", opts)
+//
+// A priced charge of an existing product, sold beside plans whose versions offer it. Its
+// prices are per currency and cadence, each `*` (an add-on has no options); a charge without a
+// quantity, a preset or a price is refused.
+func (a *AddOns) Create(ctx context.Context, createAddOn CreateAddOn, options *AddOnsCreateOptions, opts ...RequestOption) (*AddOn, error) {
+	req := newRequest(http.MethodPost, "/api/v2/add-ons", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(createAddOnRequest)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createAddOn)
 	var out AddOn
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -160,17 +199,22 @@ func (a *AddOns) Create(ctx context.Context, createAddOnRequest CreateAddOnReque
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/addons/{addon_id}.
+// Retrieve sends GET /api/v2/add-ons/{id_or_code}.
 //
-// Get add-on details
-func (a *AddOns) Retrieve(ctx context.Context, addonID string, opts ...RequestOption) (*AddOn, error) {
-	req := newRequest(http.MethodGet, "/api/v1/addons/{addon_id}", opts)
-	req.SetPathParam("addon_id", addonID)
+// # Get an add-on
+//
+// By id or code, archived or not, with its charge and what it grants.
+func (a *AddOns) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*AddOn, error) {
+	req := newRequest(http.MethodGet, "/api/v2/add-ons/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out AddOn
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -180,17 +224,23 @@ func (a *AddOns) Retrieve(ctx context.Context, addonID string, opts ...RequestOp
 }
 
 // Update an add-on
-func (a *AddOns) Update(ctx context.Context, addonID string, updateAddOnRequest UpdateAddOnRequest, opts ...RequestOption) (*AddOn, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/addons/{addon_id}", opts)
-	req.SetPathParam("addon_id", addonID)
+//
+// A JSON merge patch of its live fields; `prices` replaces every price of its charge. How the
+// charge bills its product is fixed once created.
+func (a *AddOns) Update(ctx context.Context, idOrCode string, updateAddOn UpdateAddOn, opts ...RequestOption) (*AddOn, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/add-ons/{id_or_code}", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(updateAddOnRequest)
+	req.SetJSONBody(updateAddOn)
 	var out AddOn
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
@@ -199,27 +249,55 @@ func (a *AddOns) Update(ctx context.Context, addonID string, updateAddOnRequest 
 }
 
 // Archive an add-on
-func (a *AddOns) Archive(ctx context.Context, addonID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/addons/{addon_id}/archive", opts)
-	req.SetPathParam("addon_id", addonID)
+//
+// No longer sold; the subscriptions holding it keep it.
+func (a *AddOns) Archive(ctx context.Context, idOrCode string, options *AddOnsArchiveOptions, opts ...RequestOption) (*AddOn, error) {
+	req := newRequest(http.MethodPost, "/api/v2/add-ons/{id_or_code}/archive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out AddOn
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // Unarchive an add-on
-func (a *AddOns) Unarchive(ctx context.Context, addonID string, opts ...RequestOption) error {
-	req := newRequest(http.MethodPost, "/api/v1/addons/{addon_id}/unarchive", opts)
-	req.SetPathParam("addon_id", addonID)
+//
+// Sold again. Unarchiving a live add-on changes nothing.
+func (a *AddOns) Unarchive(ctx context.Context, idOrCode string, options *AddOnsUnarchiveOptions, opts ...RequestOption) (*AddOn, error) {
+	req := newRequest(http.MethodPost, "/api/v2/add-ons/{id_or_code}/unarchive", opts)
+	req.SetPathParam("id_or_code", idOrCode)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	return a.client.execute(ctx, req, nil)
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out AddOn
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

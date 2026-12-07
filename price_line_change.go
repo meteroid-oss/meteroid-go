@@ -12,10 +12,10 @@ type PriceLineChange string
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	PriceLineChangeRepriced PriceLineChange = "REPRICED"
-	PriceLineChangeKept     PriceLineChange = "KEPT"
-	PriceLineChangeAdded    PriceLineChange = "ADDED"
-	PriceLineChangeRemoved  PriceLineChange = "REMOVED"
+	PriceLineChangeRepriced PriceLineChange = "repriced"
+	PriceLineChangeKept     PriceLineChange = "kept"
+	PriceLineChangeAdded    PriceLineChange = "added"
+	PriceLineChangeRemoved  PriceLineChange = "removed"
 )
 
 // AllPriceLineChangeValues lists every PriceLineChange value known to this SDK version.

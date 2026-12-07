@@ -10,10 +10,10 @@ type RetentionOfferKind string
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	RetentionOfferKindCoupon       RetentionOfferKind = "COUPON"
-	RetentionOfferKindPlanChange   RetentionOfferKind = "PLAN_CHANGE"
-	RetentionOfferKindContact      RetentionOfferKind = "CONTACT"
-	RetentionOfferKindCatalogOffer RetentionOfferKind = "CATALOG_OFFER"
+	RetentionOfferKindCoupon       RetentionOfferKind = "coupon"
+	RetentionOfferKindPlanChange   RetentionOfferKind = "plan_change"
+	RetentionOfferKindContact      RetentionOfferKind = "contact"
+	RetentionOfferKindCatalogOffer RetentionOfferKind = "catalog_offer"
 )
 
 // AllRetentionOfferKindValues lists every RetentionOfferKind value known to this SDK version.

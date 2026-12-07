@@ -8,6 +8,8 @@ import (
 )
 
 // License is the License object of the Meteroid API.
+//
+// A license issued to a customer, tied to one of its subscriptions or not.
 type License struct {
 	// Issued automatically for a subscription to a plan that issues licenses.
 	AutoIssued bool `json:"auto_issued"`
@@ -15,34 +17,33 @@ type License struct {
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
-	CustomerName string `json:"customer_name"`
+	// How it reaches its installation.
+	Delivery LicenseDelivery `json:"delivery"`
 
-	// Ephemeral: each activation of the reusable code gets a license of this many hours.
-	EphemeralHours *int32 `json:"ephemeral_hours,omitempty"`
+	// Ephemeral: the lifetime of the license each activation gets.
+	EphemeralHours *int32 `json:"ephemeral_hours"`
 
-	// Whether the activation code can still be retrieved: only until activation or revocation.
+	// Whether the activation code can still be read: until activation or revocation (an
+	// ephemeral license's, until revoked).
 	HasActivationCode bool `json:"has_activation_code"`
 
 	ID LicenseID `json:"id"`
 
-	// The installation the license is bound to, once activated.
-	InstanceID *string `json:"instance_id,omitempty"`
+	// The installation the license is bound to, once activated or when signed for one.
+	InstanceID *string `json:"instance_id"`
 
+	// When the installation last refreshed it; none before.
 	// RFC 3339 timestamp.
-	LastRefreshedAt *time.Time `json:"last_refreshed_at,omitempty"`
+	LastRefreshedAt *time.Time `json:"last_refreshed_at"`
 
 	// Signed into the license as is.
 	Metadata RequiredMap[string] `json:"metadata"`
 
-	// Issued as a signed offline license: never activated nor refreshed.
-	Offline bool `json:"offline"`
-
-	PlanName *string `json:"plan_name,omitempty"`
-
+	// Null while not revoked.
 	// RFC 3339 timestamp.
-	RevokedAt *time.Time `json:"revoked_at,omitempty"`
+	RevokedAt *time.Time `json:"revoked_at"`
 
 	// Revoked to stop at once: the installation drops its license on its next refresh instead
 	// of keeping it until it expires.
@@ -50,10 +51,12 @@ type License struct {
 
 	Status LicenseStatus `json:"status"`
 
-	SubscriptionID *SubscriptionID `json:"subscription_id,omitempty"`
+	// The subscription it is renewed with and carries the plan's entitlements of; none for a
+	// license issued to the customer alone.
+	Subscription *SubscriptionRef `json:"subscription"`
 
-	// Lifetime of each license token the installation receives on refresh; for an offline
-	// license, the lifetime it was issued with.
+	// Online: the lifetime of each token the installation refreshes. Offline: the lifetime it
+	// was signed with.
 	ValidityDays int32 `json:"validity_days"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -67,11 +70,11 @@ func (v *License) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "License", "auto_issued", "created_at", "customer_id", "customer_name", "has_activation_code", "id", "metadata", "offline", "revoked_immediately", "status", "validity_days")
+	fields, err := objectFields(data, "License", "auto_issued", "created_at", "customer", "delivery", "has_activation_code", "id", "metadata", "revoked_immediately", "status", "validity_days")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "auto_issued", "created_at", "customer_id", "customer_name", "ephemeral_hours", "has_activation_code", "id", "instance_id", "last_refreshed_at", "metadata", "offline", "plan_name", "revoked_at", "revoked_immediately", "status", "subscription_id", "validity_days")
+	v.ExtraFields = extraFields(fields, "auto_issued", "created_at", "customer", "delivery", "ephemeral_hours", "has_activation_code", "id", "instance_id", "last_refreshed_at", "metadata", "revoked_at", "revoked_immediately", "status", "subscription", "validity_days")
 	return nil
 }
 

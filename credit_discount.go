@@ -6,25 +6,24 @@ import "encoding/json"
 
 // CreditDiscount is the CreditDiscount object of the Meteroid API.
 //
-// Promotional credit added to the customer's credit balance when the subscription the coupon is
-// redeemed on starts. It never discounts an invoice and applies before tax. A customer redeems
-// it at most once, so the coupon cannot be `reusable`. Its code is case-insensitive: it is stored
-// upper-case and redeemed whatever the case.
+// Credit added to the customer's balance when the subscription it is redeemed on starts; never
+// an invoice discount. Redeemed once per customer, its code matched whatever the case.
 type CreditDiscount struct {
-	// Credit added per redemption, in major units (e.g. "25.00").
-	Amount string `json:"amount"`
+	// Positive, in the major unit of `currency`.
+	AmountDecimal string `json:"amount_decimal"`
 
-	// ISO 4217 code; it must match the currency of the subscription the coupon is redeemed on.
+	// The currency of the subscriptions that may redeem it.
 	Currency string `json:"currency"`
 
-	// Days the credit stays spendable after redemption, 1 to 3660. Absent: it never expires.
+	// Days the credit stays spendable, 1 to 3660; none: it never expires.
 	ExpiresInDays *int32 `json:"expires_in_days,omitempty"`
 
-	// CUSTOMER (default): the credit pays any of the customer's subscriptions. SUBSCRIPTION: the
-	// credit pays only the subscription the code is redeemed on, and ends with it.
-	Scope *CouponCreditScope `json:"scope,omitempty"`
+	// `customer` when left out.
+	Scope *CreditScope `json:"scope,omitempty"`
 
-	// Encodes as "CREDIT" when left empty.
+	// `credit`: names this variant of `CouponDiscount`.
+	//
+	// Encodes as "credit" when left empty.
 	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -38,11 +37,11 @@ func (v *CreditDiscount) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreditDiscount", "amount", "currency")
+	fields, err := objectFields(data, "CreditDiscount", "amount_decimal", "currency")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "currency", "expires_in_days", "scope", "type")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "currency", "expires_in_days", "scope", "type")
 	return nil
 }
 
@@ -50,7 +49,7 @@ func (v *CreditDiscount) UnmarshalJSON(data []byte) error {
 func (v CreditDiscount) MarshalJSON() ([]byte, error) {
 	type plain CreditDiscount
 	if v.Type == "" {
-		v.Type = "CREDIT"
+		v.Type = "credit"
 	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

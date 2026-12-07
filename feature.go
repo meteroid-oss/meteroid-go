@@ -8,46 +8,51 @@ import (
 )
 
 // Feature is the Feature object of the Meteroid API.
+//
+// What a customer may use: on or off, a value or a limit, checked by its `code` and granted by
+// its default rows and those of plans, add-ons, subscriptions and customers.
 type Feature struct {
-	// Unique key used to reference this feature in your code. Cannot be changed after creation.
+	// The resource type it applies per (each site has its own value); none: the customer as a
+	// whole. A customer is entitled only where a row gives a value at this level.
+	AppliesPer *ResourceTypeRef `json:"applies_per,omitempty"`
+
+	// `status` is `archived`, as every archivable resource says it.
+	Archived bool `json:"archived"`
+
+	// What an application checks; unique among live features, immutable.
 	Code string `json:"code"`
 
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	// The feature's default rows, the lowest tier.
+	// Values of the tenant's feature properties, by key.
+	CustomProperties RequiredMap[json.RawMessage] `json:"custom_properties"`
+
+	// The feature's default rows, before any plan applies: each reaches the customers holding
+	// its product (`reach: held`) or every customer (`reach: everyone`).
 	Defaults RequiredSlice[Entitlement] `json:"defaults"`
 
 	Description *string `json:"description,omitempty"`
 
-	// Deprecated: the first of `defaults`.
-	Entitlement *Entitlement `json:"entitlement,omitempty"`
-
-	// Deprecated: read `kind`; absent for a limit counted by your app or from a credit balance.
-	// Removed once every client reads `kind`.
-	FeatureType *FeatureType `json:"feature_type,omitempty"`
+	// Features of one product sharing a group are listed together, as one row.
+	Group *string `json:"group,omitempty"`
 
 	ID FeatureID `json:"id"`
 
-	Kind FeatureKind `json:"kind"`
-
-	// The resource type the feature applies per; absent: the customer.
-	Level *string `json:"level,omitempty"`
-
-	Limit *FeatureLimitSpec `json:"limit,omitempty"`
-
 	Name string `json:"name"`
 
-	Policy *FeaturePolicy `json:"policy,omitempty"`
-
-	// Product this feature belongs to.
-	Product *EntitlementProductRef `json:"product,omitempty"`
+	// The product it belongs to; none: every product's.
+	Product *ProductRef `json:"product,omitempty"`
 
 	Status FeatureStatus `json:"status"`
 
+	Type FeatureType `json:"type"`
+
+	// What a number or a limit counts (`projects`, `requests per minute`).
 	Unit *string `json:"unit,omitempty"`
 
-	Value *FeatureValueSpec `json:"value,omitempty"`
+	// RFC 3339 timestamp.
+	UpdatedAt time.Time `json:"updated_at"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -60,11 +65,11 @@ func (v *Feature) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Feature", "code", "created_at", "defaults", "id", "kind", "name", "status")
+	fields, err := objectFields(data, "Feature", "archived", "code", "created_at", "custom_properties", "defaults", "id", "name", "status", "type", "updated_at")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "code", "created_at", "defaults", "description", "entitlement", "feature_type", "id", "kind", "level", "limit", "name", "policy", "product", "status", "unit", "value")
+	v.ExtraFields = extraFields(fields, "applies_per", "archived", "code", "created_at", "custom_properties", "defaults", "description", "group", "id", "name", "product", "status", "type", "unit", "updated_at")
 	return nil
 }
 

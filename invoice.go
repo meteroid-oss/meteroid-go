@@ -8,118 +8,151 @@ import (
 )
 
 // Invoice is the Invoice object of the Meteroid API.
+//
+// An invoice, its amounts in minor units of its currency. Lists carry what the invoice itself
+// holds; `lines`, `payments` and `credit_notes` are read on a single one.
 type Invoice struct {
+	// `total + carried_balance - applied_credits - amount_paid`.
 	AmountDue int64 `json:"amount_due"`
 
-	// Paid credit applied after tax, in minor units of the invoice currency: it settles part of
-	// `total` like a payment, and `amount_due` is net of it.
+	// What payments (and credit notes cancelling its debt) settled of it.
+	AmountPaid int64 `json:"amount_paid"`
+
+	// Paid credit drawn on it, after tax.
 	AppliedCredits int64 `json:"applied_credits"`
 
-	// The period/moment this invoice is about — the subscription period start, or the invoice's
-	// own date for manual/one-off. Stable and always present, distinct from `invoice_date` (the
-	// emission date). Shown as "Invoice date".
-	BillingPeriodStart *Date `json:"billing_period_start,omitempty"`
+	// Debts carried in from earlier invoices, less a debt it carried to a later one.
+	CarriedBalance int64 `json:"carried_balance"`
 
-	// Debts carried in from earlier invoices (amounts due below the payment providers' minimum
-	// charge, never collected on their own) less the one this invoice carried to a later
-	// invoice, in minor units. Included in `amount_due`:
-	// `amount_due = total + carried_balance - applied_credits - paid`.
-	CarriedBalance *int64 `json:"carried_balance,omitempty"`
+	// The consolidated invoice this draft was merged into, which bills it in its place.
+	ConsolidatedInto *InvoiceRef `json:"consolidated_into,omitempty"`
 
-	// Set on a cancelled invoice that has been reissued: the corrective invoice replacing it.
-	ChildInvoiceID *InvoiceID `json:"child_invoice_id,omitempty"`
+	// The invoice reissued in place of this one.
+	CorrectedBy *InvoiceRef `json:"corrected_by,omitempty"`
 
-	Coupons RequiredSlice[CouponLineItem] `json:"coupons"`
+	// The invoice this one corrects (cancelled by a credit note and reissued as this one).
+	Corrects *InvoiceRef `json:"corrects,omitempty"`
 
+	// The coupons it applied.
+	Coupons RequiredSlice[DocumentCoupon] `json:"coupons"`
+
+	// When it was created, as a draft or issued at once.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	Currency Currency `json:"currency"`
+	// The credit notes issued against it: `GET /api/v2/credit-notes/{id}`.
+	CreditNotes []CreditNoteRef `json:"credit_notes,omitzero"`
 
-	// User-defined custom property values, keyed by definition `key`.
-	CustomProperties json.RawMessage `json:"custom_properties"`
+	// ISO 4217: every amount of the invoice is in its minor units.
+	Currency string `json:"currency"`
 
-	CustomerDetails CustomerDetails `json:"customer_details"`
+	// Values of the tenant's invoice properties, by key.
+	CustomProperties RequiredMap[json.RawMessage] `json:"custom_properties"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	// The customer billed.
+	Customer CustomerRef `json:"customer"`
 
+	// The customer as the invoice prints it.
+	CustomerDetails DocumentCustomer `json:"customer_details"`
+
+	// What coupons and discounts took off, before tax.
+	Discount int64 `json:"discount"`
+
+	// When it is due: `invoice_date` plus `net_terms`, unless set by hand; absent on a draft
+	// whose due date is computed when it is issued.
 	DueDate *Date `json:"due_date,omitempty"`
 
-	// Absent when the invoicing entity had not opted in to e-invoicing.
+	// Whether the structured e-invoice was produced; none when e-invoicing was off.
 	EinvoicingStatus *EInvoicingStatus `json:"einvoicing_status,omitempty"`
 
+	// Which of its files (PDF, e-invoice XML) are ready to download.
+	Files DocumentFiles `json:"files"`
+
+	// When it was issued.
 	// RFC 3339 timestamp.
 	FinalizedAt *time.Time `json:"finalized_at,omitempty"`
 
+	// The invoice's id, `inv_…`.
 	ID InvoiceID `json:"id"`
 
+	// When it is issued; a draft's, the date finalizing it today would stamp.
 	InvoiceDate Date `json:"invoice_date"`
 
-	InvoiceNumber string `json:"invoice_number"`
+	// Its lines, as issued; read on a single invoice, absent from lists.
+	Lines []DocumentLine `json:"lines,omitzero"`
 
-	InvoiceType InvoiceType `json:"invoice_type"`
-
-	LineItems RequiredSlice[InvoiceLineItem] `json:"line_items"`
-
+	// When it was written off.
 	// RFC 3339 timestamp.
-	MarkedAsUncollectibleAt *time.Time `json:"marked_as_uncollectible_at,omitempty"`
+	MarkedUncollectibleAt *time.Time `json:"marked_uncollectible_at,omitempty"`
 
+	// A note printed on the invoice.
 	Memo *string `json:"memo,omitempty"`
 
+	// Days it is due after it is issued.
 	NetTerms int32 `json:"net_terms"`
 
+	// Its number as printed, from the invoicing entity's sequence when it is finalized; absent
+	// until then, and on an invoice closed or voided without being finalized.
+	Number *string `json:"number,omitempty"`
+
+	// When it was paid in full.
 	// RFC 3339 timestamp.
 	PaidAt *time.Time `json:"paid_at,omitempty"`
 
-	// Set on a corrective invoice: the cancelled invoice this one replaces
-	// ("cancels and replaces"). The original is credited in full by a credit note.
-	ParentInvoiceID *InvoiceID `json:"parent_invoice_id,omitempty"`
+	// What is paid of it.
+	PaymentStatus PaymentStatus `json:"payment_status"`
 
-	// When a dispute or chargeback first took money still lost on this invoice's payments. The
-	// invoice stays paid; absent when nothing is disputed.
-	// RFC 3339 timestamp.
-	PaymentDisputedAt *time.Time `json:"payment_disputed_at,omitempty"`
+	// Its payments and refunds, by when they were processed (those not processed yet first).
+	Payments []InvoicePayment `json:"payments,omitzero"`
 
-	PaymentStatus InvoicePaymentStatus `json:"payment_status"`
+	// The day after the last its lines bill, exclusive (`[period_start, period_end)`); absent on
+	// an invoice of no period. Dates are UTC days.
+	PeriodEnd *Date `json:"period_end,omitempty"`
 
-	// Promotional credit applied before tax (credit included with the plan, coupon credit, bonus
-	// credit), in minor units of the invoice currency. Like a discount, it reduces the taxable
-	// amount: `tax_amount` and `total` already exclude it, `subtotal` does not. Unlike
-	// `applied_credits`, which settles part of the `total` after tax.
-	PromotionalCredits *int64 `json:"promotional_credits,omitempty"`
+	// The first day its lines bill (a renewal billing usage in arrears starts on the period it
+	// closes), or its own date for an invoice of no period.
+	PeriodStart Date `json:"period_start"`
 
+	// Promotional credit taken off before tax.
+	PromotionalCredits int64 `json:"promotional_credits"`
+
+	// The customer's purchase order number, printed on the invoice.
 	PurchaseOrder *string `json:"purchase_order,omitempty"`
 
+	// The payment reference a transfer quotes: the number's letters and digits, set when it is
+	// finalized.
 	Reference *string `json:"reference,omitempty"`
 
-	// True when the invoice is `PAID` without any payment: finalized credit notes cancelled its
-	// whole total. Nothing was collected, so it books no cash.
-	SettledByCreditNotes bool `json:"settled_by_credit_notes"`
-
+	// Where it is in its life.
 	Status InvoiceStatus `json:"status"`
 
-	SubscriptionID *SubscriptionID `json:"subscription_id,omitempty"`
+	// The subscription it bills; absent on a one-off invoice.
+	Subscription *SubscriptionRef `json:"subscription,omitempty"`
 
+	// Before discounts, credit and tax.
 	Subtotal int64 `json:"subtotal"`
 
-	// The part of `subtotal` billing no metered usage.
-	SubtotalRecurring int64 `json:"subtotal_recurring"`
+	// The tax, the sum of `taxes`.
+	Tax int64 `json:"tax"`
 
-	TaxAmount int64 `json:"tax_amount"`
-
-	TaxBreakdown RequiredSlice[TaxBreakdownItem] `json:"tax_breakdown"`
-
-	// The prices billed were quoted tax-included. Amounts are net regardless: the tax was
-	// carved out of the quoted price, so `total` is that price to the unit.
+	// Its prices were quoted tax included. Amounts are net all the same: the tax was carved out.
 	TaxInclusive bool `json:"tax_inclusive"`
 
+	// Its tax, one entry per rate.
+	Taxes RequiredSlice[DocumentTax] `json:"taxes"`
+
+	// `subtotal - discount - promotional_credits + tax`.
 	Total int64 `json:"total"`
 
-	Transactions RequiredSlice[Transaction] `json:"transactions"`
+	// Why it was issued.
+	Type InvoiceType `json:"type"`
 
+	// When it last changed: any edit of a draft (its lines, its customer's details, its annexes),
+	// its issue, its payment, its custom properties. What `updated_after` filters on.
 	// RFC 3339 timestamp.
-	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
 
+	// When it was voided.
 	// RFC 3339 timestamp.
 	VoidedAt *time.Time `json:"voided_at,omitempty"`
 
@@ -134,11 +167,11 @@ func (v *Invoice) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Invoice", "amount_due", "applied_credits", "coupons", "created_at", "currency", "customer_details", "customer_id", "id", "invoice_date", "invoice_number", "invoice_type", "line_items", "net_terms", "payment_status", "settled_by_credit_notes", "status", "subtotal", "subtotal_recurring", "tax_amount", "tax_breakdown", "tax_inclusive", "total", "transactions")
+	fields, err := objectFields(data, "Invoice", "amount_due", "amount_paid", "applied_credits", "carried_balance", "coupons", "created_at", "currency", "custom_properties", "customer", "customer_details", "discount", "files", "id", "invoice_date", "net_terms", "payment_status", "period_start", "promotional_credits", "status", "subtotal", "tax", "tax_inclusive", "taxes", "total", "type", "updated_at")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_due", "applied_credits", "billing_period_start", "carried_balance", "child_invoice_id", "coupons", "created_at", "currency", "custom_properties", "customer_details", "customer_id", "due_date", "einvoicing_status", "finalized_at", "id", "invoice_date", "invoice_number", "invoice_type", "line_items", "marked_as_uncollectible_at", "memo", "net_terms", "paid_at", "parent_invoice_id", "payment_disputed_at", "payment_status", "promotional_credits", "purchase_order", "reference", "settled_by_credit_notes", "status", "subscription_id", "subtotal", "subtotal_recurring", "tax_amount", "tax_breakdown", "tax_inclusive", "total", "transactions", "updated_at", "voided_at")
+	v.ExtraFields = extraFields(fields, "amount_due", "amount_paid", "applied_credits", "carried_balance", "consolidated_into", "corrected_by", "corrects", "coupons", "created_at", "credit_notes", "currency", "custom_properties", "customer", "customer_details", "discount", "due_date", "einvoicing_status", "files", "finalized_at", "id", "invoice_date", "lines", "marked_uncollectible_at", "memo", "net_terms", "number", "paid_at", "payment_status", "payments", "period_end", "period_start", "promotional_credits", "purchase_order", "reference", "status", "subscription", "subtotal", "tax", "tax_inclusive", "taxes", "total", "type", "updated_at", "voided_at")
 	return nil
 }
 

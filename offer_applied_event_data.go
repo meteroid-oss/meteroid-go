@@ -9,25 +9,29 @@ import (
 
 // OfferAppliedEventData is the OfferAppliedEventData object of the Meteroid API.
 //
-// An offer was applied to a subscription: at its creation, from a coupon, or later.
+// An offer was applied to a subscription: its plan's start offer or a catalog offer at its
+// creation, one a coupon's code, the cancel flow or a signed quote gives, or one applied to the
+// running subscription. Sent once per application.
 type OfferAppliedEventData struct {
 	// RFC 3339 timestamp.
 	AppliedAt time.Time `json:"applied_at"`
 
 	// The coupon whose code gave it.
-	CouponID *CouponID `json:"coupon_id,omitempty"`
+	Coupon *CouponRef `json:"coupon,omitempty"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
-	// The grants it gives.
-	GrantIDs RequiredSlice[OfferGrantID] `json:"grant_ids"`
+	// The grants it gives, as the subscription's `grants` read them.
+	Grants RequiredSlice[SubscriptionGrant] `json:"grants"`
 
-	OfferID OfferID `json:"offer_id"`
+	// The offer applied.
+	Offer OfferRef `json:"offer"`
 
-	// Absent for a source this version does not know.
-	Source *OfferApplicationSource `json:"source,omitempty"`
+	// How it came to the subscription.
+	Source OfferGrantSourceType `json:"source"`
 
-	SubscriptionID SubscriptionID `json:"subscription_id"`
+	// The subscription, as `GET /subscriptions/{id}` reads it.
+	Subscription Subscription `json:"subscription"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -40,11 +44,11 @@ func (v *OfferAppliedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "OfferAppliedEventData", "applied_at", "customer_id", "grant_ids", "offer_id", "subscription_id")
+	fields, err := objectFields(data, "OfferAppliedEventData", "applied_at", "customer", "grants", "offer", "source", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "applied_at", "coupon_id", "customer_id", "grant_ids", "offer_id", "source", "subscription_id")
+	v.ExtraFields = extraFields(fields, "applied_at", "coupon", "customer", "grants", "offer", "source", "subscription")
 	return nil
 }
 

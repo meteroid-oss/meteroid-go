@@ -5,17 +5,19 @@ package meteroid
 // EntitlementEffect is one of [AllEntitlementEffectValues], or a value this SDK version
 // does not know.
 //
-// How a row combines with the value below it.
+// How a row combines with the value of the owners before it: the feature's defaults, then the
+// plan and its version, the subscription, its add-ons and the customer's overrides, in that
+// order.
 type EntitlementEffect string
 
 // Known values of EntitlementEffect.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	EntitlementEffectSet     EntitlementEffect = "SET"
-	EntitlementEffectAdd     EntitlementEffect = "ADD"
-	EntitlementEffectRaiseTo EntitlementEffect = "RAISE_TO"
-	EntitlementEffectCapAt   EntitlementEffect = "CAP_AT"
+	EntitlementEffectSet     EntitlementEffect = "set"
+	EntitlementEffectAdd     EntitlementEffect = "add"
+	EntitlementEffectRaiseTo EntitlementEffect = "raise_to"
+	EntitlementEffectCapAt   EntitlementEffect = "cap_at"
 )
 
 // AllEntitlementEffectValues lists every EntitlementEffect value known to this SDK version.

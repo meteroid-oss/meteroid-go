@@ -5,24 +5,25 @@ package meteroid
 // UsageAtZero is one of [AllUsageAtZeroValues], or a value this SDK version
 // does not know.
 //
-// What a customer's usage does once the credit it can use runs out: what the subscription's plan
-// says (`FOLLOW_PLAN`), or always or never refused for this customer.
+// What a customer's usage does once the credit it can use runs out, in the words of a feature's
+// `at_limit`: what each subscription's plan says, or for this customer always refused at zero or
+// always invoiced past it.
 type UsageAtZero string
 
 // Known values of UsageAtZero.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	UsageAtZeroFollowPlan  UsageAtZero = "FOLLOW_PLAN"
-	UsageAtZeroAlwaysPause UsageAtZero = "ALWAYS_PAUSE"
-	UsageAtZeroNeverPause  UsageAtZero = "NEVER_PAUSE"
+	UsageAtZeroFollowPlan   UsageAtZero = "follow_plan"
+	UsageAtZeroDenyNew      UsageAtZero = "deny_new"
+	UsageAtZeroAllowAndBill UsageAtZero = "allow_and_bill"
 )
 
 // AllUsageAtZeroValues lists every UsageAtZero value known to this SDK version.
 var AllUsageAtZeroValues = []UsageAtZero{
 	UsageAtZeroFollowPlan,
-	UsageAtZeroAlwaysPause,
-	UsageAtZeroNeverPause,
+	UsageAtZeroDenyNew,
+	UsageAtZeroAllowAndBill,
 }
 
 // String returns the wire representation of the value.

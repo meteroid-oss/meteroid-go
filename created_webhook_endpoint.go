@@ -9,57 +9,78 @@ import (
 
 // CreatedWebhookEndpoint is the CreatedWebhookEndpoint object of the Meteroid API.
 //
-// The signing secret is returned in full here and never again outside the reveal
-// and rotate endpoints.
+// The endpoint created, with its signing secret: read it again with `GET …/secret`.
 type CreatedWebhookEndpoint struct {
-	// Failures since the last success, reset to 0 on any 2xx.
+	// The API version its payloads are rendered at: the `Meteroid-Version` it was created at,
+	// or the one a patch set: v2's envelopes, whose `data` reads as the resource's v2 GET.
+	// Absent on an endpoint created through v1 (or the dashboard before it pinned versions),
+	// which keeps v1's payloads. A pinned endpoint never changes shape: only a patch moves it.
+	APIVersion *string `json:"api_version,omitempty"`
+
+	// Archived (`POST …/archive`): it receives nothing more, and is read only in that answer.
+	Archived bool `json:"archived"`
+
+	// When it was archived; absent on a live endpoint.
+	// RFC 3339 timestamp.
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+
+	// Failures since the last success; 0 again on any 2xx.
 	ConsecutiveFailures int32 `json:"consecutive_failures"`
 
+	// When it was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
+	// What the endpoint is for, as the tenant wrote it.
 	Description *string `json:"description,omitempty"`
 
+	// A disabled endpoint receives nothing: its deliveries are cancelled.
 	Disabled bool `json:"disabled"`
 
-	DisabledReason *WebhookEndpointDisabledReason `json:"disabled_reason,omitempty"`
+	// Why it is disabled; absent while it is enabled.
+	DisabledReason *DisabledReason `json:"disabled_reason,omitempty"`
 
-	// Subscribed event types. Empty means every event type of the endpoint's API version (API v1's on v1 payloads, every type on
-	// API v2's) except Beta ones, which are sent only to endpoints that list them.
-	EventTypes RequiredSlice[string] `json:"event_types"`
+	// The event types it receives, as a payload's `type` names them (`invoice.paid`). Empty:
+	// every event type of its `api_version` but the beta ones, sent only to endpoints naming
+	// them; with no `api_version` (API v1's payloads), API v1's event types.
+	EventTypes RequiredSlice[EventType] `json:"event_types"`
 
-	// Custom headers sent with every delivery.
+	// The headers sent with every delivery, beside the signature's.
 	Headers RequiredSlice[WebhookHeader] `json:"headers"`
 
+	// The endpoint's id, `whe_…`.
 	ID WebhookEndpointID `json:"id"`
 
+	// When a delivery to it last failed.
 	// RFC 3339 timestamp.
 	LastFailureAt *time.Time `json:"last_failure_at,omitempty"`
 
+	// When it last answered a delivery with a 2xx.
 	// RFC 3339 timestamp.
 	LastSuccessAt *time.Time `json:"last_success_at,omitempty"`
 
-	// How many deliveries this endpoint may have in flight at once. Read-only; it is
-	// set from the tenant's environment when the endpoint is created.
+	// Deliveries in flight at once, at most; set from the tenant's environment.
 	MaxInFlight int32 `json:"max_in_flight"`
 
-	// A sensitive header still waits for its value; the endpoint cannot be enabled
-	// until it is set.
+	// A sensitive header waits for its value: the endpoint cannot be enabled before.
 	NeedsSetup bool `json:"needs_setup"`
 
-	// The endpoint was unreachable several times in a row: nothing is sent before
-	// this time, then it is retried one delivery at a time until it answers again.
+	// Unreachable several times in a row: nothing is sent before then, then one delivery at a
+	// time until it answers.
 	// RFC 3339 timestamp.
 	PausedUntil *time.Time `json:"paused_until,omitempty"`
 
 	// Deliveries started per second, at most.
 	RateLimitPerSec *int32 `json:"rate_limit_per_sec,omitempty"`
 
+	// When it last changed; absent if it never did.
 	// RFC 3339 timestamp.
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 
+	// The HTTPS URL deliveries are POSTed to.
 	URL string `json:"url"`
 
+	// The signing secret, `whsec_` and the base64 of 24 random bytes, as `WebhookSecret`'s.
 	Secret string `json:"secret"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -73,11 +94,11 @@ func (v *CreatedWebhookEndpoint) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CreatedWebhookEndpoint", "consecutive_failures", "created_at", "disabled", "event_types", "headers", "id", "max_in_flight", "needs_setup", "url", "secret")
+	fields, err := objectFields(data, "CreatedWebhookEndpoint", "archived", "consecutive_failures", "created_at", "disabled", "event_types", "headers", "id", "max_in_flight", "needs_setup", "url", "secret")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "consecutive_failures", "created_at", "description", "disabled", "disabled_reason", "event_types", "headers", "id", "last_failure_at", "last_success_at", "max_in_flight", "needs_setup", "paused_until", "rate_limit_per_sec", "updated_at", "url", "secret")
+	v.ExtraFields = extraFields(fields, "api_version", "archived", "archived_at", "consecutive_failures", "created_at", "description", "disabled", "disabled_reason", "event_types", "headers", "id", "last_failure_at", "last_success_at", "max_in_flight", "needs_setup", "paused_until", "rate_limit_per_sec", "updated_at", "url", "secret")
 	return nil
 }
 

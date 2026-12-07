@@ -5,7 +5,7 @@ package meteroid
 // RenewalSource is one of [AllRenewalSourceValues], or a value this SDK version
 // does not know.
 //
-// What dates the renewal: the contract term, an annual or semiannual period, an end date, or a
+// What dates a renewal: the contract term, an annual or semiannual period, an end date, or a
 // scheduled cancellation.
 type RenewalSource string
 
@@ -13,10 +13,10 @@ type RenewalSource string
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	RenewalSourceTerm         RenewalSource = "TERM"
-	RenewalSourcePeriod       RenewalSource = "PERIOD"
-	RenewalSourceEndDate      RenewalSource = "END_DATE"
-	RenewalSourceCancellation RenewalSource = "CANCELLATION"
+	RenewalSourceTerm         RenewalSource = "term"
+	RenewalSourcePeriod       RenewalSource = "period"
+	RenewalSourceEndDate      RenewalSource = "end_date"
+	RenewalSourceCancellation RenewalSource = "cancellation"
 )
 
 // AllRenewalSourceValues lists every RenewalSource value known to this SDK version.

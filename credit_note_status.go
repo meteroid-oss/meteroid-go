@@ -4,15 +4,18 @@ package meteroid
 
 // CreditNoteStatus is one of [AllCreditNoteStatusValues], or a value this SDK version
 // does not know.
+//
+// Where a credit note is: `draft`, not issued yet, its credit not applied; `finalized`, issued,
+// its credit applied as its `type` says; `voided`, cancelled.
 type CreditNoteStatus string
 
 // Known values of CreditNoteStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	CreditNoteStatusDraft     CreditNoteStatus = "DRAFT"
-	CreditNoteStatusFinalized CreditNoteStatus = "FINALIZED"
-	CreditNoteStatusVoided    CreditNoteStatus = "VOIDED"
+	CreditNoteStatusDraft     CreditNoteStatus = "draft"
+	CreditNoteStatusFinalized CreditNoteStatus = "finalized"
+	CreditNoteStatusVoided    CreditNoteStatus = "voided"
 )
 
 // AllCreditNoteStatusValues lists every CreditNoteStatus value known to this SDK version.

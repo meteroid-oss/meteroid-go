@@ -72,19 +72,21 @@ const (
 	EventTypeWalletAutoTopUpCapReached          EventType = "wallet.auto_top_up_cap_reached"
 	EventTypeCreditGrantExpired                 EventType = "credit_grant.expired"
 	EventTypeCreditGrantUpdated                 EventType = "credit_grant.updated"
+	EventTypeEntitlementUsageThresholdReached   EventType = "entitlement.usage_threshold_reached"
+	EventTypeEntitlementLimitReached            EventType = "entitlement.limit_reached"
 	EventTypeSpendLimitThresholdReached         EventType = "spend_limit.threshold_reached"
 	EventTypeSpendLimitReached                  EventType = "spend_limit.reached"
 	EventTypeSpendLimitCleared                  EventType = "spend_limit.cleared"
 	EventTypeCheckoutSessionPaymentKeptAsCredit EventType = "checkout_session.payment_kept_as_credit"
 	EventTypeRetentionSessionCompleted          EventType = "retention.session_completed"
 	EventTypeRetentionContactRequested          EventType = "retention.contact_requested"
-	EventTypeSQLScheduledRunCompleted           EventType = "sql.scheduled_run.completed"
+	EventTypeFeatureRequestCreated              EventType = "feature_request.created"
+	EventTypeFeatureRequestResolved             EventType = "feature_request.resolved"
 	EventTypeAlertTriggered                     EventType = "alert.triggered"
 	EventTypeSubscriptionRenewalUpcoming        EventType = "subscription.renewal_upcoming"
+	EventTypeEntitlementOverrideEndingSoon      EventType = "entitlement.override_ending_soon"
+	EventTypeEntitlementOverrideEnded           EventType = "entitlement.override_ended"
 	EventTypeSubscriptionTrialEndingSoon        EventType = "subscription.trial_ending_soon"
-	EventTypeWorkflowRunStarted                 EventType = "workflow_run.started"
-	EventTypeWorkflowRunSucceeded               EventType = "workflow_run.succeeded"
-	EventTypeWorkflowRunFailed                  EventType = "workflow_run.failed"
 	EventTypeCustomerSignalRaised               EventType = "customer_signal.raised"
 	EventTypeCustomerSignalEscalated            EventType = "customer_signal.escalated"
 	EventTypeCustomerSignalResolved             EventType = "customer_signal.resolved"
@@ -157,19 +159,21 @@ var AllEventTypeValues = []EventType{
 	EventTypeWalletAutoTopUpCapReached,
 	EventTypeCreditGrantExpired,
 	EventTypeCreditGrantUpdated,
+	EventTypeEntitlementUsageThresholdReached,
+	EventTypeEntitlementLimitReached,
 	EventTypeSpendLimitThresholdReached,
 	EventTypeSpendLimitReached,
 	EventTypeSpendLimitCleared,
 	EventTypeCheckoutSessionPaymentKeptAsCredit,
 	EventTypeRetentionSessionCompleted,
 	EventTypeRetentionContactRequested,
-	EventTypeSQLScheduledRunCompleted,
+	EventTypeFeatureRequestCreated,
+	EventTypeFeatureRequestResolved,
 	EventTypeAlertTriggered,
 	EventTypeSubscriptionRenewalUpcoming,
+	EventTypeEntitlementOverrideEndingSoon,
+	EventTypeEntitlementOverrideEnded,
 	EventTypeSubscriptionTrialEndingSoon,
-	EventTypeWorkflowRunStarted,
-	EventTypeWorkflowRunSucceeded,
-	EventTypeWorkflowRunFailed,
 	EventTypeCustomerSignalRaised,
 	EventTypeCustomerSignalEscalated,
 	EventTypeCustomerSignalResolved,

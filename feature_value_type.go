@@ -4,16 +4,18 @@ package meteroid
 
 // FeatureValueType is one of [AllFeatureValueTypeValues], or a value this SDK version
 // does not know.
+//
+// A value feature's type: a `number`, a `text`, one of a `select`'s options, or `json`.
 type FeatureValueType string
 
 // Known values of FeatureValueType.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	FeatureValueTypeNumber FeatureValueType = "NUMBER"
-	FeatureValueTypeText   FeatureValueType = "TEXT"
-	FeatureValueTypeSelect FeatureValueType = "SELECT"
-	FeatureValueTypeJSON   FeatureValueType = "JSON"
+	FeatureValueTypeNumber FeatureValueType = "number"
+	FeatureValueTypeText   FeatureValueType = "text"
+	FeatureValueTypeSelect FeatureValueType = "select"
+	FeatureValueTypeJSON   FeatureValueType = "json"
 )
 
 // AllFeatureValueTypeValues lists every FeatureValueType value known to this SDK version.

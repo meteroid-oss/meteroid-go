@@ -9,35 +9,46 @@ import (
 
 // WebhookDelivery is the WebhookDelivery object of the Meteroid API.
 //
-// One event queued for one endpoint, with the state of its retry cycle.
+// One event queued for one endpoint.
 type WebhookDelivery struct {
-	AttemptCount int32 `json:"attempt_count"`
+	// Attempts made so far, the resends' included.
+	Attempts int32 `json:"attempts"`
 
+	// When it ended: succeeded, failed or cancelled.
 	// RFC 3339 timestamp.
 	CompletedAt *time.Time `json:"completed_at,omitempty"`
 
+	// When it was queued.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	EndpointID WebhookEndpointID `json:"endpoint_id"`
+	// The endpoint it is sent to.
+	Endpoint WebhookEndpointID `json:"endpoint"`
 
+	// The event delivered: its payload's `id`.
+	Event EventID `json:"event"`
+
+	// Its payload's `type`.
 	EventType string `json:"event_type"`
 
+	// The delivery's id, `whd_…`: the one `POST /webhooks/deliveries/{id}/resend` takes.
 	ID WebhookDeliveryID `json:"id"`
 
+	// Why the last attempt failed, when it did.
 	LastError *string `json:"last_error,omitempty"`
 
+	// The HTTP status of the last answer.
 	LastResponseStatus *int32 `json:"last_response_status,omitempty"`
 
-	// True when the delivery was created by a resend or a test event.
+	// Made by a resend or a test event.
 	Manual bool `json:"manual"`
 
-	MessageID EventID `json:"message_id"`
-
+	// When the next attempt is due; absent once the delivery ended.
 	// RFC 3339 timestamp.
 	NextAttemptAt *time.Time `json:"next_attempt_at,omitempty"`
 
-	Status WebhookDeliveryStatus `json:"status"`
+	// Where it is in its retry cycle.
+	Status DeliveryStatus `json:"status"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -50,11 +61,11 @@ func (v *WebhookDelivery) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WebhookDelivery", "attempt_count", "created_at", "endpoint_id", "event_type", "id", "manual", "message_id", "status")
+	fields, err := objectFields(data, "WebhookDelivery", "attempts", "created_at", "endpoint", "event", "event_type", "id", "manual", "status")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "attempt_count", "completed_at", "created_at", "endpoint_id", "event_type", "id", "last_error", "last_response_status", "manual", "message_id", "next_attempt_at", "status")
+	v.ExtraFields = extraFields(fields, "attempts", "completed_at", "created_at", "endpoint", "event", "event_type", "id", "last_error", "last_response_status", "manual", "next_attempt_at", "status")
 	return nil
 }
 

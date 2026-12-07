@@ -8,22 +8,40 @@ import (
 )
 
 // AppliedCoupon is the AppliedCoupon object of the Meteroid API.
+//
+// A code redeemed on the subscription. A code with its own discount carries the discount as it
+// was redeemed (`id`, `duration`, its dates and `applied_count`); a code giving a catalog offer
+// names the offer, its grants carrying what it gives (`grants`).
 type AppliedCoupon struct {
-	AppliedAmount *string `json:"applied_amount,omitempty"`
-
+	// Invoices it discounted; absent before the first.
 	AppliedCount *int32 `json:"applied_count,omitempty"`
 
-	CouponID CouponID `json:"coupon_id"`
+	// The coupon whose code was redeemed.
+	Coupon CouponRef `json:"coupon"`
 
+	// How long it discounts, as redeemed (an edit of the coupon reaches later redemptions
+	// only); absent for credit and for a code giving an offer.
+	Duration *Duration `json:"duration,omitempty"`
+
+	// Exclusive: the day it stops discounting, for one lasting months.
+	EndDate *Date `json:"end_date,omitempty"`
+
+	// The redemption of a code with its own discount, as a grant's `applied_coupon` names
+	// one; absent for a code giving a catalog offer.
+	ID *AppliedCouponID `json:"id,omitempty"`
+
+	// The catalog offer the code gives; absent for a code with its own discount.
+	Offer *OfferRef `json:"offer,omitempty"`
+
+	// When the code was redeemed.
 	// RFC 3339 timestamp.
-	CreatedAt time.Time `json:"created_at"`
+	RedeemedAt time.Time `json:"redeemed_at"`
 
-	ID AppliedCouponID `json:"id"`
+	// The first day of the first period it discounts.
+	StartDate *Date `json:"start_date,omitempty"`
 
-	IsActive bool `json:"is_active"`
-
-	// RFC 3339 timestamp.
-	LastAppliedAt *time.Time `json:"last_applied_at,omitempty"`
+	// Where the redemption stands.
+	Status AppliedCouponStatus `json:"status"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -36,11 +54,11 @@ func (v *AppliedCoupon) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "AppliedCoupon", "coupon_id", "created_at", "id", "is_active")
+	fields, err := objectFields(data, "AppliedCoupon", "coupon", "redeemed_at", "status")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "applied_amount", "applied_count", "coupon_id", "created_at", "id", "is_active", "last_applied_at")
+	v.ExtraFields = extraFields(fields, "applied_count", "coupon", "duration", "end_date", "id", "offer", "redeemed_at", "start_date", "status")
 	return nil
 }
 

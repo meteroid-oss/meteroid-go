@@ -7,33 +7,23 @@ import (
 	"net/http"
 )
 
-// CreditsWalletsListOptions carries the optional query and header parameters of
-// [CreditsWallets.List]. Leave a field nil to omit it.
-type CreditsWalletsListOptions struct {
-	// Only the credit this subscription (`sub_…`) can use: the credit that belongs to it and
-	// the customer's credit that belongs to no subscription. Every wallet is still listed.
-	SubscriptionID *SubscriptionID
-}
-
 // CreditsWalletsCheckOptions carries the optional query and header parameters of
 // [CreditsWallets.Check]. Leave a field nil to omit it.
 type CreditsWalletsCheckOptions struct {
-	// Defaults to the customer's currency.
-	Currency *Currency
+	// An ISO 4217 currency; the customer's own when neither it nor `credit_unit` is sent.
+	Currency *string
 
 	// Checks the wallet of this credit unit (its code) instead of a currency.
 	CreditUnit *string
 
-	// Checks only the credit that can pay for this product: credit not restricted to products,
-	// and credit restricted to it. Absent checks all credit.
-	ProductID *ProductID
+	// Checks only the credit that can pay for this product (code or id): credit not restricted
+	// to products, and credit restricted to it.
+	Product *string
 
-	// Checks only the credit this subscription (`sub_…`) can spend, net of its own usage no
-	// credit pays: the credit that belongs to it and the customer's credit that belongs to no
-	// subscription, once every subscription's unbilled usage is paid. `has_access` is then the
-	// decision the access gate makes for that subscription's usage. Absent checks the
-	// customer's credit as a whole.
-	SubscriptionID *SubscriptionID
+	// Checks only the credit this subscription (id or external id) can spend, net of its own
+	// usage no credit pays: `allowed` is then the decision the access gate makes for that
+	// subscription's usage.
+	Subscription *string
 }
 
 // CreditsWallets groups the credits wallets operations of the Meteroid API.
@@ -41,68 +31,63 @@ type CreditsWallets struct {
 	client *Client
 }
 
-// List wallets
+// List a customer's wallets
 //
-// A customer's credit per currency and credit unit: the credit on account, the usage not
-// invoiced yet and the balance left after it, with the wallet's alerts and automatic top-up. The
-// customer's own currency comes first, even when empty. With `subscription_id`, each wallet
-// counts only the credit that subscription can use.
-func (a *CreditsWallets) List(ctx context.Context, idOrAlias string, options *CreditsWalletsListOptions, opts ...RequestOption) (*WalletListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/wallets", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// The customer's credit per currency and credit unit: on account, upcoming, its balance after the
+// usage not invoiced yet, with each wallet's alerts and automatic top-up. Credit pays usage from
+// when it takes effect: usage of a period that ended before it, back-billed later, stays due
+// (back-billed fixed fees are paid).
+func (a *CreditsWallets) List(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*WalletList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/wallets", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.SubscriptionID != nil {
-		req.SetQueryParam("subscription_id", formatValue(*options.SubscriptionID))
-	}
-	var out WalletListResponse
+	var out WalletList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Check wallet access
+// Check a customer's wallet
 //
 // Plan feature.
 //
-// Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
-// usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
-// otherwise access stays allowed and `exhausted` signals the empty balance on its own. With
-// `subscription_id`, only the credit that subscription can use counts: pass it when the
-// customer has several subscriptions, since one subscription's credit cannot pay another's
-// usage. The balance follows usage within a few seconds near zero or a threshold, within a
-// minute otherwise, and the answer is cached for one second: use it to gate consumption, not
-// to bill.
-func (a *CreditsWallets) Check(ctx context.Context, idOrAlias string, options *CreditsWalletsCheckOptions, opts ...RequestOption) (*WalletCheck, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/wallets/check", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// Whether the customer's prepaid credit still covers them, net of uninvoiced usage. Refuses
+// only when usage stops at zero credit; otherwise `exhausted` flags an empty balance. Pass
+// `subscription` if the customer has several: credit is per subscription. Lags usage by up to
+// a minute (seconds near zero) and is cached a second: gate access with it, never bill from it.
+func (a *CreditsWallets) Check(ctx context.Context, idOrExternalID string, options *CreditsWalletsCheckOptions, opts ...RequestOption) (*WalletCheck, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/wallets/check", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.Currency != nil {
-		req.SetQueryParam("currency", formatValue(*options.Currency))
+		req.SetQueryParam("currency", *options.Currency)
 	}
 	if options != nil && options.CreditUnit != nil {
 		req.SetQueryParam("credit_unit", *options.CreditUnit)
 	}
-	if options != nil && options.ProductID != nil {
-		req.SetQueryParam("product_id", formatValue(*options.ProductID))
+	if options != nil && options.Product != nil {
+		req.SetQueryParam("product", *options.Product)
 	}
-	if options != nil && options.SubscriptionID != nil {
-		req.SetQueryParam("subscription_id", formatValue(*options.SubscriptionID))
+	if options != nil && options.Subscription != nil {
+		req.SetQueryParam("subscription", *options.Subscription)
 	}
 	var out WalletCheck
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -111,31 +96,56 @@ func (a *CreditsWallets) Check(ctx context.Context, idOrAlias string, options *C
 	return &out, nil
 }
 
-// Update sends PATCH /api/v1/customers/{id_or_alias}/wallets/{currency}.
+// Retrieve sends GET /api/v2/customers/{id_or_external_id}/wallets/{wallet}.
+//
+// # Get a customer's wallet
+//
+// The customer's credit in one currency or credit unit, as its wallets list it. The customer's
+// own currency always has one, even empty; another currency or credit unit has one once credit
+// was granted, bought or configured in it.
+func (a *CreditsWallets) Retrieve(ctx context.Context, idOrExternalID string, wallet string, opts ...RequestOption) (*Wallet, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/wallets/{wallet}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("wallet", wallet)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out Wallet
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Update sends PATCH /api/v2/customers/{id_or_external_id}/wallets/{wallet}.
 //
 // # Configure a wallet
 //
-// Settings of a customer's wallet in one currency or credit unit: whether usage is refused
-// once its credit is used up, the balances that fire `wallet.balance_low`, and its automatic
-// top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
-// unchanged.
-func (a *CreditsWallets) Update(ctx context.Context, idOrAlias string, currency string, idempotencyKey string, patchWalletRequest PatchWalletRequest, opts ...RequestOption) (*Wallet, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/customers/{id_or_alias}/wallets/{currency}", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
-	req.SetPathParam("currency", currency)
+// A merge patch of the settings of the customer's wallet in a currency or a credit unit: whether
+// usage stops once its credit is used up, the balances alerting, its automatic top-up and agreed
+// price per credit. Opens the wallet when it does not exist yet.
+func (a *CreditsWallets) Update(ctx context.Context, idOrExternalID string, wallet string, updateWallet UpdateWallet, opts ...RequestOption) (*Wallet, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/customers/{id_or_external_id}/wallets/{wallet}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("wallet", wallet)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetHeader("Idempotency-Key", idempotencyKey)
-	req.SetJSONBody(patchWalletRequest)
+	req.SetJSONBody(updateWallet)
 	var out Wallet
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err

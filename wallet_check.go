@@ -11,54 +11,39 @@ import (
 //
 // Whether a customer may keep consuming what their prepaid credit pays for.
 type WalletCheck struct {
+	// False only once the credit is used up and usage stops at zero, as `allowed` answers an
+	// entitlement check. A customer without a wallet does not prepay and is always allowed.
+	Allowed bool `json:"allowed"`
+
 	// When `balance` was computed.
 	// RFC 3339 timestamp.
 	AsOf time.Time `json:"as_of"`
 
-	// The balance: credit on account net of the usage not invoiced yet that it will pay, in
-	// minor units of `currency` or `credit_unit`; never negative for the customer as a whole,
-	// as `balance` of `GET /wallets`. With `product_id`, only the credit that can pay for that
-	// product, net of its usage no credit covers. With `subscription_id`, only the credit that
-	// subscription can spend (credit restricted to products it is not charged for left out),
-	// net of its usage no credit covers; credit that belongs to no subscription counts in every
-	// subscription's balance (see `shared_balance`).
+	// Credit on account net of the usage not invoiced yet that it will pay, in minor units of
+	// `currency` or `credit_unit`; with `product` or `subscription`, only the credit that can
+	// pay it.
 	Balance int64 `json:"balance"`
 
-	// The credit unit (its code) checked; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
+	// The credit unit checked; absent for a currency.
+	CreditUnit *CreditUnitRef `json:"credit_unit,omitempty"`
 
 	// Decimal places of `credit_unit`: `balance` is in integers of 10^-precision credit.
 	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
 
 	// Absent when a credit unit was checked.
-	Currency *Currency `json:"currency,omitempty"`
+	Currency *string `json:"currency,omitempty"`
 
-	// Always false: `balance` may lag usage by a few seconds (see `as_of`), and the answer is
-	// cached for one second.
-	Exact bool `json:"exact"`
+	// Usage is refused as soon as the credit is used up.
+	DeniesAtZero bool `json:"denies_at_zero"`
 
-	// True once `balance` is at or below zero, or, with `subscription_id`, once no credit is
-	// left for some of its usage. Independent of `has_access`: a wallet that allows overage
-	// still reports this, so the caller can warn without refusing.
+	// The credit is used up, whether or not usage stops: warn without refusing.
 	Exhausted bool `json:"exhausted"`
-
-	// False only once `balance` is at or below zero and `blocks_when_exhausted` is true.
-	// Customers without a wallet in `currency` do not prepay, and always have access. With
-	// `subscription_id`: false when `blocks_when_exhausted` is true and no credit that
-	// subscription can spend is left for some of its usage (of `product_id` when given), as the
-	// access gate refuses it; a subscription charged no usage in the wallet keeps access.
-	HasAccess bool `json:"has_access"`
 
 	// Age of `balance`, in milliseconds.
 	LagMs int64 `json:"lag_ms"`
 
-	// Whether usage is refused as soon as the credit is used up: the wallet's `usage_at_zero`,
-	// else the plan of the subscription checked (of any active subscription without one). A plan
-	// that invoices usage up to a cap refuses it past the cap only, as `has_access` reports.
-	PausesAtZero bool `json:"pauses_at_zero"`
-
-	// With `subscription_id` only: the part of `balance` that belongs to no subscription, which
-	// the customer's other subscriptions can spend too.
+	// With `subscription` only: the part of `balance` that belongs to no subscription, which the
+	// customer's other subscriptions can spend too.
 	SharedBalance *int64 `json:"shared_balance,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -72,11 +57,11 @@ func (v *WalletCheck) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletCheck", "as_of", "balance", "exact", "exhausted", "has_access", "lag_ms", "pauses_at_zero")
+	fields, err := objectFields(data, "WalletCheck", "allowed", "as_of", "balance", "denies_at_zero", "exhausted", "lag_ms")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "as_of", "balance", "credit_unit", "credit_unit_precision", "currency", "exact", "exhausted", "has_access", "lag_ms", "pauses_at_zero", "shared_balance")
+	v.ExtraFields = extraFields(fields, "allowed", "as_of", "balance", "credit_unit", "credit_unit_precision", "currency", "denies_at_zero", "exhausted", "lag_ms", "shared_balance")
 	return nil
 }
 

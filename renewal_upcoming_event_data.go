@@ -2,42 +2,42 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // RenewalUpcomingEventData is the RenewalUpcomingEventData object of the Meteroid API.
+//
+// A subscription reached a notice checkpoint before it renews, its term ends or it cancels
+// (`subscription.renewal_upcoming`, R-157).
 type RenewalUpcomingEventData struct {
-	// The term's renewal, for a subscription under a contract term.
-	AutoRenew *bool `json:"auto_renew,omitempty"`
-
-	Currency string `json:"currency"`
-
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
 	// The checkpoint reached: how many days before the opt-out deadline, else the date.
 	DaysBefore int32 `json:"days_before"`
 
 	Mode RenewalMode `json:"mode"`
 
-	MrrCents int64 `json:"mrr_cents"`
+	// The subscription's monthly recurring revenue when the notice was made, tax excluded.
+	Mrr Money `json:"mrr"`
 
-	NoticeDays *int32 `json:"notice_days,omitempty"`
+	// RFC 3339 timestamp.
+	NotifiedAt time.Time `json:"notified_at"`
 
 	// The last day the renewal can be opted out of, for a term renewing with notice.
 	OptOutDeadline *Date `json:"opt_out_deadline,omitempty"`
 
-	PlanName string `json:"plan_name"`
-
 	// The day the subscription renews, ends or cancels.
 	RenewalDate Date `json:"renewal_date"`
 
-	RenewalMonths *int32 `json:"renewal_months,omitempty"`
-
 	Source RenewalSource `json:"source"`
 
-	SubscriptionID SubscriptionID `json:"subscription_id"`
+	// The subscription, as `GET /subscriptions/{id}` reads it.
+	Subscription Subscription `json:"subscription"`
 
-	// Percent added at the renewal to each fee priced by one amount, as a decimal string.
-	UpliftPercent *string `json:"uplift_percent,omitempty"`
+	// The contract term, for a subscription under one.
+	Term *RenewalTerm `json:"term,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -50,11 +50,11 @@ func (v *RenewalUpcomingEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "RenewalUpcomingEventData", "currency", "customer_id", "days_before", "mode", "mrr_cents", "plan_name", "renewal_date", "source", "subscription_id")
+	fields, err := objectFields(data, "RenewalUpcomingEventData", "customer", "days_before", "mode", "mrr", "notified_at", "renewal_date", "source", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "auto_renew", "currency", "customer_id", "days_before", "mode", "mrr_cents", "notice_days", "opt_out_deadline", "plan_name", "renewal_date", "renewal_months", "source", "subscription_id", "uplift_percent")
+	v.ExtraFields = extraFields(fields, "customer", "days_before", "mode", "mrr", "notified_at", "opt_out_deadline", "renewal_date", "source", "subscription", "term")
 	return nil
 }
 

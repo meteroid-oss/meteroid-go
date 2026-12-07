@@ -8,28 +8,29 @@ import "encoding/json"
 //
 // A self-serve checkout was paid but its subscription could not be created (its resource was
 // sold meanwhile, or is no longer the customer's): the payment is kept as the customer's credit
-// and the checkout is cancelled.
+// and the session is cancelled.
 type CheckoutPaymentKeptAsCreditEventData struct {
-	// Credited to the customer, in the currency's minor units.
+	// Credited to the customer, in minor units of `currency`.
 	Amount int64 `json:"amount"`
 
-	CheckoutSessionID CheckoutSessionID `json:"checkout_session_id"`
+	// The checkout session, cancelled, as `GET /checkout-sessions/{id}` reads it.
+	CheckoutSession CheckoutSession `json:"checkout_session"`
 
 	Currency string `json:"currency"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
 	// The payment kept as credit.
-	PaymentID PaymentTransactionID `json:"payment_id"`
+	Payment PaymentTransactionID `json:"payment"`
 
-	// The plan version the checkout sold.
-	PlanVersionID *PlanVersionID `json:"plan_version_id,omitempty"`
+	// The plan the session sold, with its version.
+	Plan *PlanRef `json:"plan,omitempty"`
 
 	// Why the subscription was refused.
 	Reason string `json:"reason"`
 
 	// The resource the subscription was for; absent for the whole customer.
-	ResourceID *ResourceID `json:"resource_id,omitempty"`
+	Resource *ResourceRef `json:"resource,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -42,11 +43,11 @@ func (v *CheckoutPaymentKeptAsCreditEventData) UnmarshalJSON(data []byte) error 
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CheckoutPaymentKeptAsCreditEventData", "amount", "checkout_session_id", "currency", "customer_id", "payment_id", "reason")
+	fields, err := objectFields(data, "CheckoutPaymentKeptAsCreditEventData", "amount", "checkout_session", "currency", "customer", "payment", "reason")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "checkout_session_id", "currency", "customer_id", "payment_id", "plan_version_id", "reason", "resource_id")
+	v.ExtraFields = extraFields(fields, "amount", "checkout_session", "currency", "customer", "payment", "plan", "reason", "resource")
 	return nil
 }
 

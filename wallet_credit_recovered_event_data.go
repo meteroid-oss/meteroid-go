@@ -6,40 +6,24 @@ import "encoding/json"
 
 // WalletCreditRecoveredEventData is the WalletCreditRecoveredEventData object of the Meteroid API.
 //
-// Spent credit reported by `wallet.credit_unrecovered` is backed again.
+// Credit left unrecovered was taken back since. Amounts in minor units of the wallet.
 type WalletCreditRecoveredEventData struct {
-	// Cause of the loss this recovers: `PAYMENT_DISPUTED`, `PAYMENT_REVERSED`,
-	// `PAYMENT_REFUNDED` or `CREDIT_NOTE_REFUNDED`.
 	Cause string `json:"cause"`
 
-	// The refund credit note behind the loss; absent for a reversed payment.
-	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
+	CreditNote *CreditNoteRef `json:"credit_note,omitempty"`
 
-	// Spent credit an earlier `wallet.credit_unrecovered` reported that is backed again, in
-	// minor units: the money came back, or the credit was returned and taken back.
 	CreditRecovered int64 `json:"credit_recovered"`
 
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-	// this event applies.
 	CreditUnrecoveredTotal int64 `json:"credit_unrecovered_total"`
 
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
+	Customer CustomerRef `json:"customer"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Invoice *InvoiceRef `json:"invoice,omitempty"`
 
-	// The invoice whose money bought the credit; absent for a payment no invoice took.
-	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
+	Payment *PaymentTransactionID `json:"payment,omitempty"`
 
-	// The payment whose reinstatement recovered it, if one did; always set when `invoice_id`
-	// is absent.
-	PaymentID *PaymentTransactionID `json:"payment_id,omitempty"`
+	// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -52,11 +36,11 @@ func (v *WalletCreditRecoveredEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletCreditRecoveredEventData", "cause", "credit_recovered", "credit_unrecovered_total", "customer_id")
+	fields, err := objectFields(data, "WalletCreditRecoveredEventData", "cause", "credit_recovered", "credit_unrecovered_total", "customer", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "cause", "credit_note_id", "credit_recovered", "credit_unit", "credit_unit_precision", "credit_unrecovered_total", "currency", "customer_id", "invoice_id", "payment_id")
+	v.ExtraFields = extraFields(fields, "cause", "credit_note", "credit_recovered", "credit_unrecovered_total", "customer", "invoice", "payment", "wallet")
 	return nil
 }
 

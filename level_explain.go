@@ -5,12 +5,15 @@ package meteroid
 import "encoding/json"
 
 // LevelExplain is the LevelExplain object of the Meteroid API.
+//
+// How a level's value was made: each row's part, the subscriptions that could decide it, the
+// counts your app reported, and a limit counted from credits' balance.
 type LevelExplain struct {
 	AppCounts RequiredSlice[AppCountExplain] `json:"app_counts"`
 
 	Candidates RequiredSlice[DecidingCandidate] `json:"candidates"`
 
-	Contributions RequiredSlice[EntitlementContribution] `json:"contributions"`
+	Contributions RequiredSlice[Contribution] `json:"contributions"`
 
 	CreditBalance *CreditBalanceExplain `json:"credit_balance,omitempty"`
 

@@ -2,40 +2,70 @@
 
 package meteroid
 
-// EntitlementLevel is one of [AllEntitlementLevelValues], or a value this SDK version
-// does not know.
-//
-// `FEATURE` follows the feature's level, `CUSTOMER` is across all the customer's resources,
-// `TYPE` is per resource of `level_type_id`.
-type EntitlementLevel string
+import "encoding/json"
 
-// Known values of EntitlementLevel.
+// EntitlementLevel is the EntitlementLevel object of the Meteroid API.
 //
-// The API may add new values over time; unknown values round-trip unchanged.
-const (
-	EntitlementLevelFeature  EntitlementLevel = "FEATURE"
-	EntitlementLevelCustomer EntitlementLevel = "CUSTOMER"
-	EntitlementLevelType     EntitlementLevel = "TYPE"
-)
+// A feature at one level: the customer as a whole, or the resource the request names.
+type EntitlementLevel struct {
+	// The subscription whose value applies here, when several include the feature.
+	DecidingSubscription *SubscriptionRef `json:"deciding_subscription,omitempty"`
 
-// AllEntitlementLevelValues lists every EntitlementLevel value known to this SDK version.
-var AllEntitlementLevelValues = []EntitlementLevel{
-	EntitlementLevelFeature,
-	EntitlementLevelCustomer,
-	EntitlementLevelType,
+	Level LevelKind `json:"level"`
+
+	Origin *Origin `json:"origin,omitempty"`
+
+	// A limit's policy: the feature's, or the one a `set` row gives in its place.
+	Policy *Policy `json:"policy,omitempty"`
+
+	// The level the feature applies per (`applies_per`, else the customer): its value is the
+	// feature's, and none there means not entitled. The other levels can only cap it.
+	Primary bool `json:"primary"`
+
+	// `resource_required` or `not_subscribed`.
+	Reason *CheckReason `json:"reason,omitempty"`
+
+	// A limit counted from credits that is `on`: the credit in its unit the deciding
+	// subscription can spend, never below 0.
+	Remaining *string `json:"remaining,omitempty"`
+
+	// With `level: resource_type`: the resource this level is for.
+	Resource *LevelResource `json:"resource,omitempty"`
+
+	// With `level: resource_type`.
+	ResourceType *ResourceTypeRef `json:"resource_type,omitempty"`
+
+	// A limit's usage: the count your app reported, or the metric's events for this level over
+	// `window`. Absent when it could not be read (warning `usage_unavailable`).
+	Used *string `json:"used,omitempty"`
+
+	// Absent on the primary level: not entitled (`reason` tells when a resource is needed).
+	// Absent on another level: nothing caps the value there.
+	Value *EntitlementValue `json:"value,omitempty"`
+
+	Window *UsageWindow `json:"window,omitempty"`
+
+	// ExtraFields holds the properties this SDK version does not know, as
+	// decoded, and sends them along when encoding.
+	ExtraFields map[string]json.RawMessage `json:"-"`
 }
 
-// String returns the wire representation of the value.
-func (e EntitlementLevel) String() string {
-	return string(e)
-}
-
-// IsKnown reports whether the value is one this SDK version knows about.
-func (e EntitlementLevel) IsKnown() bool {
-	for _, known := range AllEntitlementLevelValues {
-		if e == known {
-			return true
-		}
+// UnmarshalJSON implements json.Unmarshaler, keeping unknown properties in ExtraFields.
+func (v *EntitlementLevel) UnmarshalJSON(data []byte) error {
+	type plain EntitlementLevel
+	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
+		return err
 	}
-	return false
+	fields, err := objectFields(data, "EntitlementLevel", "level", "primary")
+	if err != nil {
+		return err
+	}
+	v.ExtraFields = extraFields(fields, "deciding_subscription", "level", "origin", "policy", "primary", "reason", "remaining", "resource", "resource_type", "used", "value", "window")
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+func (v EntitlementLevel) MarshalJSON() ([]byte, error) {
+	type plain EntitlementLevel
+	return marshalWithExtra(plain(v), v.ExtraFields)
 }

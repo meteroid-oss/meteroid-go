@@ -5,12 +5,21 @@ package meteroid
 import "encoding/json"
 
 // FixedDiscount is the FixedDiscount object of the Meteroid API.
+//
+// An amount off each invoice it discounts, in the subscription's currency.
 type FixedDiscount struct {
-	Amount string `json:"amount"`
+	// Positive, in the major unit of `currency`.
+	AmountDecimal string `json:"amount_decimal"`
 
+	// The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it.
+	AmountsDecimal map[string]string `json:"amounts_decimal,omitzero"`
+
+	// ISO 4217.
 	Currency string `json:"currency"`
 
-	// Encodes as "FIXED" when left empty.
+	// `fixed`: names this variant of `CouponDiscount`.
+	//
+	// Encodes as "fixed" when left empty.
 	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -24,11 +33,11 @@ func (v *FixedDiscount) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "FixedDiscount", "amount", "currency")
+	fields, err := objectFields(data, "FixedDiscount", "amount_decimal", "currency")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "currency", "type")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "amounts_decimal", "currency", "type")
 	return nil
 }
 
@@ -36,7 +45,7 @@ func (v *FixedDiscount) UnmarshalJSON(data []byte) error {
 func (v FixedDiscount) MarshalJSON() ([]byte, error) {
 	type plain FixedDiscount
 	if v.Type == "" {
-		v.Type = "FIXED"
+		v.Type = "fixed"
 	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

@@ -4,16 +4,20 @@ package meteroid
 
 // TopUpStatus is one of [AllTopUpStatusValues], or a value this SDK version
 // does not know.
+//
+// Where a top-up stands: `succeeded` (paid, the credit granted), `pending` (the charge is
+// settling), `requires_customer_action` (the customer authenticates or pays at `checkout_url`)
+// or `awaiting_payment` (the invoice is issued; the credit is granted once it is paid).
 type TopUpStatus string
 
 // Known values of TopUpStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	TopUpStatusSucceeded              TopUpStatus = "SUCCEEDED"
-	TopUpStatusPending                TopUpStatus = "PENDING"
-	TopUpStatusRequiresCustomerAction TopUpStatus = "REQUIRES_CUSTOMER_ACTION"
-	TopUpStatusAwaitingPayment        TopUpStatus = "AWAITING_PAYMENT"
+	TopUpStatusSucceeded              TopUpStatus = "succeeded"
+	TopUpStatusPending                TopUpStatus = "pending"
+	TopUpStatusRequiresCustomerAction TopUpStatus = "requires_customer_action"
+	TopUpStatusAwaitingPayment        TopUpStatus = "awaiting_payment"
 )
 
 // AllTopUpStatusValues lists every TopUpStatus value known to this SDK version.

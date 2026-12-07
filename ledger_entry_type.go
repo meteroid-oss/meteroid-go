@@ -4,19 +4,23 @@ package meteroid
 
 // LedgerEntryType is one of [AllLedgerEntryTypeValues], or a value this SDK version
 // does not know.
+//
+// What moved the credit. `invoice_return` is given back by a voided invoice or a credit note;
+// `credit_reversal` is removed by a credit note, by hand or by a reversed payment;
+// `credit_reinstatement` is restored once a reversed payment is recovered.
 type LedgerEntryType string
 
 // Known values of LedgerEntryType.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	LedgerEntryTypeCredit              LedgerEntryType = "CREDIT"
-	LedgerEntryTypeInvoiceApplication  LedgerEntryType = "INVOICE_APPLICATION"
-	LedgerEntryTypeInvoiceReturn       LedgerEntryType = "INVOICE_RETURN"
-	LedgerEntryTypeCreditReversal      LedgerEntryType = "CREDIT_REVERSAL"
-	LedgerEntryTypeCreditReinstatement LedgerEntryType = "CREDIT_REINSTATEMENT"
-	LedgerEntryTypeCreditExpiry        LedgerEntryType = "CREDIT_EXPIRY"
-	LedgerEntryTypeCreditRollover      LedgerEntryType = "CREDIT_ROLLOVER"
+	LedgerEntryTypeCredit              LedgerEntryType = "credit"
+	LedgerEntryTypeInvoiceApplication  LedgerEntryType = "invoice_application"
+	LedgerEntryTypeInvoiceReturn       LedgerEntryType = "invoice_return"
+	LedgerEntryTypeCreditReversal      LedgerEntryType = "credit_reversal"
+	LedgerEntryTypeCreditReinstatement LedgerEntryType = "credit_reinstatement"
+	LedgerEntryTypeCreditExpiry        LedgerEntryType = "credit_expiry"
+	LedgerEntryTypeCreditRollover      LedgerEntryType = "credit_rollover"
 )
 
 // AllLedgerEntryTypeValues lists every LedgerEntryType value known to this SDK version.

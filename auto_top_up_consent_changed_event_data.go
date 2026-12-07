@@ -9,37 +9,32 @@ import (
 
 // AutoTopUpConsentChangedEventData is the AutoTopUpConsentChangedEventData object of the Meteroid API.
 //
-// The authorization of a wallet's automatic top-up was given, changed or withdrawn.
+// An automatic top-up was turned on or off, or its terms changed.
 type AutoTopUpConsentChangedEventData struct {
-	// Who gave, changed or withdrew the authorization.
-	Actor Actor `json:"actor"`
+	Actor EventActor `json:"actor"`
 
-	// When the authorization changed.
 	// RFC 3339 timestamp.
 	ChangedAt time.Time `json:"changed_at"`
 
-	// Identifies the terms authorized now, without disclosing payment details; absent when
-	// withdrawn.
 	ConfigurationRevision *string `json:"configuration_revision,omitempty"`
 
-	// When that attestation was made.
 	// RFC 3339 timestamp.
 	ConsentAttestedAt *time.Time `json:"consent_attested_at,omitempty"`
 
-	// Terms set by you rather than confirmed by the customer: who attested that the customer
-	// agreed to automatic charges on them.
-	ConsentAttestedBy *Actor `json:"consent_attested_by,omitempty"`
+	ConsentAttestedBy *EventActor `json:"consent_attested_by,omitempty"`
 
-	// The wallet's currency (ISO 4217) or credit unit code.
+	// The wallet's currency, or its credit unit's code.
 	Currency string `json:"currency"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
-	// Whether automatic top-up is authorized after this change.
 	Enabled bool `json:"enabled"`
 
-	// Identifies the terms authorized before the change; absent when none were.
 	PreviousConfigurationRevision *string `json:"previous_configuration_revision,omitempty"`
+
+	// The wallet, with its automatic top-up as changed, as `GET
+	// /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -52,11 +47,11 @@ func (v *AutoTopUpConsentChangedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "AutoTopUpConsentChangedEventData", "actor", "changed_at", "currency", "customer_id", "enabled")
+	fields, err := objectFields(data, "AutoTopUpConsentChangedEventData", "actor", "changed_at", "currency", "customer", "enabled", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "actor", "changed_at", "configuration_revision", "consent_attested_at", "consent_attested_by", "currency", "customer_id", "enabled", "previous_configuration_revision")
+	v.ExtraFields = extraFields(fields, "actor", "changed_at", "configuration_revision", "consent_attested_at", "consent_attested_by", "currency", "customer", "enabled", "previous_configuration_revision", "wallet")
 	return nil
 }
 

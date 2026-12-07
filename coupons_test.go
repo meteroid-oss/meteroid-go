@@ -9,49 +9,55 @@ import (
 )
 
 func TestCoupons_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_47","plan_ids":["plan_id_67"],"redemption_count":-2147483648,"reusable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}`)
+	client, requests := mock(200, "application/json", `{"data":[{"applies_to":{},"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"-0.000123"},"duration":{"type":"forever"},"id":"coupon_id_39","offer":{"code":"sample","id":"offer_id_82","name":"sample"},"redemption_count":-2147483648,"reusable":true,"updated_at":"2024-03-15T10:30:45.123+02:00"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.Coupons().List, nil)
-	expect(t, requests, "GET /api/v1/coupons")
+	expect(t, requests, "GET /api/v2/coupons")
 }
 
 func TestCoupons_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}`)
-	call(t, client.Coupons().Create, decode[meteroid.CreateCouponRequest](t, `{"code":"sample","discount":{"type":"PERCENTAGE","percentage":"sample"}}`))
-	expect(t, requests, "POST /api/v1/coupons")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Create, decode[meteroid.CreateCoupon](t, `{"code":"sample"}`), nil)
+	expect(t, requests, "POST /api/v2/coupons")
 }
 
 func TestCoupons_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}`)
-	call(t, client.Coupons().Retrieve, "coupon_id")
-	expect(t, requests, "GET /api/v1/coupons/coupon_id")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Retrieve, "id_or_code")
+	expect(t, requests, "GET /api/v2/coupons/id_or_code")
 }
 
 func TestCoupons_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}`)
-	call(t, client.Coupons().Update, "coupon_id", decode[meteroid.UpdateCouponRequest](t, `{}`))
-	expect(t, requests, "PATCH /api/v1/coupons/coupon_id")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Update, "id_or_code", decode[meteroid.UpdateCoupon](t, `{}`))
+	expect(t, requests, "PATCH /api/v2/coupons/id_or_code")
 }
 
 func TestCoupons_Archive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Coupons().Archive, "coupon_id")
-	expect(t, requests, "POST /api/v1/coupons/coupon_id/archive")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Archive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/coupons/id_or_code/archive")
+}
+
+func TestCoupons_Check(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"coupon":{"code":"sample","id":"coupon_id_39"},"offer":{"code":"sample","id":"offer_id_5","name":"sample"},"refusal":{"code":"already_applied","message":"sample","reason":"expired"},"valid":true}`)
+	call(t, client.Coupons().Check, "id_or_code", decode[meteroid.CheckCoupon](t, `{}`))
+	expect(t, requests, "POST /api/v2/coupons/id_or_code/check")
 }
 
 func TestCoupons_Disable(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Coupons().Disable, "coupon_id")
-	expect(t, requests, "POST /api/v1/coupons/coupon_id/disable")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Disable, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/coupons/id_or_code/disable")
 }
 
 func TestCoupons_Enable(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Coupons().Enable, "coupon_id")
-	expect(t, requests, "POST /api/v1/coupons/coupon_id/enable")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Enable, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/coupons/id_or_code/enable")
 }
 
 func TestCoupons_Unarchive(t *testing.T) {
-	client, requests := mock(204, "", ``)
-	call(t, client.Coupons().Unarchive, "coupon_id")
-	expect(t, requests, "POST /api/v1/coupons/coupon_id/unarchive")
+	client, requests := mock(200, "application/json", `{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}`)
+	call(t, client.Coupons().Unarchive, "id_or_code", nil)
+	expect(t, requests, "POST /api/v2/coupons/id_or_code/unarchive")
 }

@@ -8,39 +8,37 @@ import (
 )
 
 // SpendLimitAlertEventData is the SpendLimitAlertEventData object of the Meteroid API.
+//
+// A customer's usage charges reached a percentage of a spend limit
+// (`spend_limit.threshold_reached`), the limit itself (`spend_limit.reached`), or fell back under
+// it (`spend_limit.cleared`). Amounts in minor units of `currency`. Meteroid never stops usage:
+// `action` says what the limit's owner wants your product to do.
 type SpendLimitAlertEventData struct {
-	Action WebhookOutSpendLimitAction `json:"action"`
+	Action string `json:"action"`
 
-	// The limit, in minor units of its currency.
 	Amount int64 `json:"amount"`
 
 	// RFC 3339 timestamp.
 	AsOf time.Time `json:"as_of"`
 
-	// ISO 4217 code of the limit's currency.
 	Currency string `json:"currency"`
 
-	CustomerAlias *string `json:"customer_alias,omitempty"`
+	Customer CustomerRef `json:"customer"`
 
-	CustomerID CustomerID `json:"customer_id"`
-
-	// Always false: spend is computed from usage aggregated asynchronously.
 	Exact bool `json:"exact"`
 
-	// When the earliest current billing period ends, resetting part or all of the spend.
+	// When the earliest current billing period ends; absent without an active subscription.
 	ResetsAt *Date `json:"resets_at,omitempty"`
 
-	SetBy WebhookOutSpendLimitSetBy `json:"set_by"`
+	SetBy string `json:"set_by"`
 
-	SpendLimitID SpendLimitID `json:"spend_limit_id"`
+	// Usage charges of the current billing periods, usage not invoiced yet included.
+	Spend int64 `json:"spend"`
 
-	// Percentage of the limit the notification is for; 100 is the limit itself, and on
-	// `spend_limit.cleared` the limit the spend fell back under.
-	ThresholdPct int32 `json:"threshold_pct"`
+	SpendLimit SpendLimitID `json:"spend_limit"`
 
-	// Usage charges of the current billing periods, in minor units, including usage not
-	// invoiced yet.
-	Used int64 `json:"used"`
+	// The percent of the limit reached, `"100"` the limit itself.
+	ThresholdPercent string `json:"threshold_percent"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -53,11 +51,11 @@ func (v *SpendLimitAlertEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "SpendLimitAlertEventData", "action", "amount", "as_of", "currency", "customer_id", "exact", "set_by", "spend_limit_id", "threshold_pct", "used")
+	fields, err := objectFields(data, "SpendLimitAlertEventData", "action", "amount", "as_of", "currency", "customer", "exact", "set_by", "spend", "spend_limit", "threshold_percent")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "action", "amount", "as_of", "currency", "customer_alias", "customer_id", "exact", "resets_at", "set_by", "spend_limit_id", "threshold_pct", "used")
+	v.ExtraFields = extraFields(fields, "action", "amount", "as_of", "currency", "customer", "exact", "resets_at", "set_by", "spend", "spend_limit", "threshold_percent")
 	return nil
 }
 

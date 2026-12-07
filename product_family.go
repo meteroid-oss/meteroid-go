@@ -2,12 +2,30 @@
 
 package meteroid
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // ProductFamily is the ProductFamily object of the Meteroid API.
+//
+// A product line the catalog is sorted in, with its pricing page. Products, plans and metrics
+// are each in one family.
 type ProductFamily struct {
+	// Takes no new product, plan or metric; what is in it keeps selling.
+	Archived bool `json:"archived"`
+
+	// Unique per tenant, immutable; paths take it in place of the id.
+	Code string `json:"code"`
+
+	// When the family was created.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
+
+	// The family's id.
 	ID ProductFamilyID `json:"id"`
 
+	// 1 to 255 characters.
 	Name string `json:"name"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
@@ -21,11 +39,11 @@ func (v *ProductFamily) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "ProductFamily", "id", "name")
+	fields, err := objectFields(data, "ProductFamily", "archived", "code", "created_at", "id", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "id", "name")
+	v.ExtraFields = extraFields(fields, "archived", "code", "created_at", "id", "name")
 	return nil
 }
 

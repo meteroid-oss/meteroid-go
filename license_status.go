@@ -4,15 +4,18 @@ package meteroid
 
 // LicenseStatus is one of [AllLicenseStatusValues], or a value this SDK version
 // does not know.
+//
+// Where a license is: `pending`, issued and waiting for an installation to activate it with its
+// activation code; `active`, in force; `revoked`, no longer renewed.
 type LicenseStatus string
 
 // Known values of LicenseStatus.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	LicenseStatusPending LicenseStatus = "PENDING"
-	LicenseStatusActive  LicenseStatus = "ACTIVE"
-	LicenseStatusRevoked LicenseStatus = "REVOKED"
+	LicenseStatusPending LicenseStatus = "pending"
+	LicenseStatusActive  LicenseStatus = "active"
+	LicenseStatusRevoked LicenseStatus = "revoked"
 )
 
 // AllLicenseStatusValues lists every LicenseStatus value known to this SDK version.

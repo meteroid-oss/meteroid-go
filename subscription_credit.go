@@ -6,12 +6,13 @@ import "encoding/json"
 
 // SubscriptionCredit is the SubscriptionCredit object of the Meteroid API.
 //
-// Credit on account that only one subscription can use.
+// Credit that only one subscription can use.
 type SubscriptionCredit struct {
-	// In minor units of the wallet.
+	// Its credit on account, in minor units of the wallet.
 	CreditOnAccount int64 `json:"credit_on_account"`
 
-	SubscriptionID string `json:"subscription_id"`
+	// The subscription it pays the charges of.
+	Subscription SubscriptionRef `json:"subscription"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -24,11 +25,11 @@ func (v *SubscriptionCredit) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "SubscriptionCredit", "credit_on_account", "subscription_id")
+	fields, err := objectFields(data, "SubscriptionCredit", "credit_on_account", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "credit_on_account", "subscription_id")
+	v.ExtraFields = extraFields(fields, "credit_on_account", "subscription")
 	return nil
 }
 

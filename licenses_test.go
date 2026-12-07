@@ -9,43 +9,43 @@ import (
 )
 
 func TestLicenses_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"auto_issued":false,"created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_2","customer_name":"sample","has_activation_code":true,"id":"license_id_78","metadata":{"alpha":"sample"},"offline":false,"revoked_immediately":false,"status":"REVOKED","validity_days":123456789}]}`)
+	client, requests := mock(200, "application/json", `{"data":[{"auto_issued":false,"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_41","name":"sample"},"delivery":"online","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_78","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":false,"status":"revoked","subscription":{"id":"subscription_id_8"},"validity_days":-123456789}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.Licenses().List, nil)
-	expect(t, requests, "GET /api/v1/licenses")
+	expect(t, requests, "GET /api/v2/licenses")
 }
 
 func TestLicenses_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"license":{"auto_issued":false,"created_at":"2023-12-31T23:59:59.999-05:30","customer_id":"customer_id_37","customer_name":"sample","has_activation_code":true,"id":"license_id_32","metadata":{"alpha":"sample"},"offline":false,"revoked_immediately":false,"status":"ACTIVE","validity_days":123456789}}`)
-	call(t, client.Licenses().Create, decode[meteroid.IssueLicenseRequest](t, `{"customer_id":"sample"}`))
-	expect(t, requests, "POST /api/v1/licenses")
+	client, requests := mock(200, "application/json", `{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer":{"id":"customer_id_19","name":"sample"},"delivery":"offline","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_13","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":true,"status":"pending","subscription":{"id":"subscription_id_88"},"validity_days":-123456789}`)
+	call(t, client.Licenses().Create, decode[meteroid.CreateLicense](t, `{}`), nil)
+	expect(t, requests, "POST /api/v2/licenses")
 }
 
 func TestLicenses_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer_id":"customer_id_79","customer_name":"sample","has_activation_code":true,"id":"license_id_13","metadata":{"alpha":"sample"},"offline":false,"revoked_immediately":false,"status":"REVOKED","validity_days":-123456789}`)
-	call(t, client.Licenses().Retrieve, "license_id")
-	expect(t, requests, "GET /api/v1/licenses/license_id")
+	client, requests := mock(200, "application/json", `{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer":{"id":"customer_id_19","name":"sample"},"delivery":"offline","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_13","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":true,"status":"pending","subscription":{"id":"subscription_id_88"},"validity_days":-123456789}`)
+	call(t, client.Licenses().Retrieve, "id")
+	expect(t, requests, "GET /api/v2/licenses/id")
 }
 
 func TestLicenses_RetrieveActivationCode(t *testing.T) {
 	client, requests := mock(200, "application/json", `{"activation_code":"sample"}`)
-	call(t, client.Licenses().RetrieveActivationCode, "license_id")
-	expect(t, requests, "GET /api/v1/licenses/license_id/activation-code")
+	call(t, client.Licenses().RetrieveActivationCode, "id")
+	expect(t, requests, "GET /api/v2/licenses/id/activation-code")
 }
 
-func TestLicenses_Offline(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"license":"sample"}`)
-	call(t, client.Licenses().Offline, "license_id", decode[meteroid.IssueOfflineLicenseRequest](t, `{"valid_days":123456789}`))
-	expect(t, requests, "POST /api/v1/licenses/license_id/offline")
+func TestLicenses_SignOffline(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"license":{"auto_issued":false,"created_at":"2023-12-31T23:59:59.999-05:30","customer":{"id":"customer_id_41","name":"sample"},"delivery":"online","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_78","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":false,"status":"revoked","subscription":{"id":"subscription_id_8"},"validity_days":-123456789},"offline_license":"sample"}`)
+	call(t, client.Licenses().SignOffline, "id", decode[meteroid.SignOfflineLicense](t, `{}`), nil)
+	expect(t, requests, "POST /api/v2/licenses/id/offline")
 }
 
 func TestLicenses_Revoke(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer_id":"customer_id_79","customer_name":"sample","has_activation_code":true,"id":"license_id_13","metadata":{"alpha":"sample"},"offline":false,"revoked_immediately":false,"status":"REVOKED","validity_days":-123456789}`)
-	call(t, client.Licenses().Revoke, "license_id", decode[meteroid.RevokeLicenseRequest](t, `{}`))
-	expect(t, requests, "POST /api/v1/licenses/license_id/revoke")
+	client, requests := mock(200, "application/json", `{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer":{"id":"customer_id_19","name":"sample"},"delivery":"offline","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_13","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":true,"status":"pending","subscription":{"id":"subscription_id_88"},"validity_days":-123456789}`)
+	call(t, client.Licenses().Revoke, "id", decode[meteroid.RevokeLicense](t, `{}`), nil)
+	expect(t, requests, "POST /api/v2/licenses/id/revoke")
 }
 
-func TestLicenses_ListLicensingSigningKeys(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"endpoints":{"activate_url":"sample","events_url":"sample","jwks_url":"sample","refresh_url":"sample"},"keys":[{"created_at":"2023-12-31T23:59:59.999-05:30","kid":"sample","public_key_pem":"sample","status":"ACTIVE"}]}`)
-	call(t, client.Licenses().ListLicensingSigningKeys)
-	expect(t, requests, "GET /api/v1/licensing/signing-keys")
+func TestLicenses_ListSigningKeys(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"endpoints":{"activate_url":"sample","events_url":"sample","jwks_url":"sample","refresh_url":"sample"},"keys":[{"created_at":"2023-12-31T23:59:59.999-05:30","kid":"sample","public_key_pem":"sample","retired_at":"2024-03-15T10:30:45.123+02:00","status":"active"}]}`)
+	call(t, client.Licenses().ListSigningKeys)
+	expect(t, requests, "GET /api/v2/licensing/signing-keys")
 }

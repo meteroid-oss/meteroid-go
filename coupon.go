@@ -8,14 +8,18 @@ import (
 )
 
 // Coupon is the Coupon object of the Meteroid API.
+//
+// A code customers redeem: it gives its own discount or promotional credit, or a catalog offer,
+// fixed when it is created.
 type Coupon struct {
-	// RFC 3339 timestamp.
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+	// The plans and add-ons it may be redeemed with.
+	AppliesTo CouponAppliesTo `json:"applies_to"`
 
-	// A promotional-credit (`CREDIT`) code is stored upper-case; other codes as written. A code
-	// is redeemed by the coupon with exactly that code, else by the only live coupon equal to it
-	// ignoring the case of ASCII letters; several such coupons and no exact match make it
-	// ambiguous.
+	// Archived: no longer redeemable, its code free for a new coupon.
+	Archived bool `json:"archived"`
+
+	// What customers redeem: exactly, else ignoring the case of ASCII letters when one live
+	// coupon matches so. A promotional credit code is stored upper-case.
 	Code string `json:"code"`
 
 	// RFC 3339 timestamp.
@@ -23,30 +27,48 @@ type Coupon struct {
 
 	Description *string `json:"description,omitempty"`
 
+	// Not redeemable until enabled again; its redemptions keep what they were given.
 	Disabled bool `json:"disabled"`
 
-	Discount CouponDiscount `json:"discount"`
+	// What it takes off; null for a coupon giving an offer.
+	Discount *CouponDiscount `json:"discount"`
 
-	// Applies to billing periods starting within this many months of the first paid period: one
-	// whose service period (not invoice date) starts before that start plus these months. A free
-	// trial counts none; redemptions keep theirs. Neither this nor `recurring_value`: forever.
-	DurationMonths *int32 `json:"duration_months,omitempty"`
+	// How long it discounts a subscription it is redeemed on; null for promotional credit and a
+	// coupon giving an offer (its grants have their windows).
+	Duration *Duration `json:"duration"`
 
+	// Absent: anyone with the code.
+	Eligibility *CouponEligibility `json:"eligibility,omitempty"`
+
+	// Not redeemable from then on; its redemptions keep what they were given. Absent: it never
+	// expires.
 	// RFC 3339 timestamp.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
 	ID CouponID `json:"id"`
 
-	PlanIDs RequiredSlice[PlanID] `json:"plan_ids"`
+	// Absent: never redeemed.
+	// RFC 3339 timestamp.
+	LastRedemptionAt *time.Time `json:"last_redemption_at,omitempty"`
 
-	// Invoices it discounts on a subscription, for coupons made before `duration_months`.
-	RecurringValue *int32 `json:"recurring_value,omitempty"`
+	// The catalog offer it gives; null for a coupon with a discount of its own.
+	Offer *OfferRef `json:"offer"`
 
+	// How many times it was redeemed.
 	RedemptionCount int32 `json:"redemption_count"`
 
+	// How many subscriptions may redeem it; none: no limit.
 	RedemptionLimit *int32 `json:"redemption_limit,omitempty"`
 
+	// One customer may redeem it more than once.
 	Reusable bool `json:"reusable"`
+
+	// RFC 3339 timestamp.
+	UpdatedAt time.Time `json:"updated_at"`
+
+	// Not redeemable before; none: from its creation.
+	// RFC 3339 timestamp.
+	ValidFrom *time.Time `json:"valid_from,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -59,11 +81,11 @@ func (v *Coupon) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Coupon", "code", "created_at", "disabled", "discount", "id", "plan_ids", "redemption_count", "reusable")
+	fields, err := objectFields(data, "Coupon", "applies_to", "archived", "code", "created_at", "disabled", "id", "redemption_count", "reusable", "updated_at")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "archived_at", "code", "created_at", "description", "disabled", "discount", "duration_months", "expires_at", "id", "plan_ids", "recurring_value", "redemption_count", "redemption_limit", "reusable")
+	v.ExtraFields = extraFields(fields, "applies_to", "archived", "code", "created_at", "description", "disabled", "discount", "duration", "eligibility", "expires_at", "id", "last_redemption_at", "offer", "redemption_count", "redemption_limit", "reusable", "updated_at", "valid_from")
 	return nil
 }
 

@@ -8,61 +8,94 @@ import (
 )
 
 // CheckoutSession is the CheckoutSession object of the Meteroid API.
+//
+// A hosted checkout: the customer pays on `url`, which creates (or changes) the subscription.
+// The quantities, levels and charges asked are the page's and the subscription's, not read back
+// here; a list item carries no `url` (read it on the session).
 type CheckoutSession struct {
+	// The add-ons bought with it.
+	AddOns RequiredSlice[CheckoutAddOn] `json:"add_ons"`
+
+	// What the subscription bills each period once its trial ends; read on a single session
+	// with a trial.
+	AfterTrial *AfterTrial `json:"after_trial,omitempty"`
+
+	// The day of the month periods start on; the start date's when absent.
 	BillingDayAnchor *int32 `json:"billing_day_anchor,omitempty"`
 
-	BillingStartDate *Date `json:"billing_start_date,omitempty"`
-
+	// Where the customer may leave to without paying.
 	CancelURL *string `json:"cancel_url,omitempty"`
 
-	CheckoutType CheckoutType `json:"checkout_type"`
-
-	CheckoutURL *string `json:"checkout_url,omitempty"`
-
+	// When it was paid.
 	// RFC 3339 timestamp.
 	CompletedAt *time.Time `json:"completed_at,omitempty"`
 
-	CouponCode *string `json:"coupon_code,omitempty"`
+	// A coupon deleted since the session was created is left out.
+	Coupons RequiredSlice[CouponRef] `json:"coupons"`
 
+	// When it was created.
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	// The customer checking out.
+	Customer CustomerRef `json:"customer"`
 
-	// When the session expires. None means the session never expires.
+	// The day the subscription stops renewing; it renews until cancelled when absent.
+	EndDate *Date `json:"end_date,omitempty"`
+
+	// Absent: it never expires.
 	// RFC 3339 timestamp.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
+	// The session's id.
 	ID CheckoutSessionID `json:"id"`
+
+	// The invoicing terms of the subscription it creates.
+	Invoicing CheckoutInvoicing `json:"invoicing"`
+
+	// The integrator's own key-value data, as sent.
+	Metadata map[string]json.RawMessage `json:"metadata,omitzero"`
 
 	// With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
 	// to its resource's type, so its subscription would bill none of their usage.
-	MetricsNotAttributed []string `json:"metrics_not_attributed,omitempty"`
+	MetricsNotAttributed []string `json:"metrics_not_attributed,omitzero"`
 
-	NetTerms *int32 `json:"net_terms,omitempty"`
+	// What the subscription it creates is given beside its plan, as asked; absent when left out
+	// (the plan's start offer, nothing when the customer already had it).
+	Offer *SubscriptionOfferInput `json:"offer,omitempty"`
 
-	// The alias of the plan option bought.
-	Option *string `json:"option,omitempty"`
+	// The plan bought, with its version and option.
+	Plan PlanRef `json:"plan"`
 
-	PaymentMethodsConfig *PaymentMethodsConfig `json:"payment_methods_config,omitempty"`
+	// The resource the subscription is for; none: the whole customer.
+	Resource *ResourceRef `json:"resource,omitempty"`
 
-	PlanVersionID PlanVersionID `json:"plan_version_id"`
+	// When billing starts; the day it is paid when absent.
+	StartDate *Date `json:"start_date,omitempty"`
 
-	// The stored resource the subscription is for; absent for the customer.
-	ResourceID *string `json:"resource_id,omitempty"`
+	// Where it stands.
+	Status CheckoutStatus `json:"status"`
 
-	Status CheckoutSessionStatus `json:"status"`
+	// The subscription created (or changed) by the checkout.
+	Subscription *SubscriptionRef `json:"subscription,omitempty"`
 
-	SubscriptionID *SubscriptionID `json:"subscription_id,omitempty"`
-
+	// Where the customer is sent once paid, `checkout_session_id` appended.
 	SuccessURL *string `json:"success_url,omitempty"`
 
-	TrialDurationDays *int32 `json:"trial_duration_days,omitempty"`
+	// The trial the subscription it creates asks for, as sent, its plans by code; absent when
+	// left out (the chosen offer's).
+	Trial *SubscriptionTrialInput `json:"trial,omitempty"`
+
+	// What it buys.
+	Type CheckoutKind `json:"type"`
+
+	// The hosted page, while the customer can pay.
+	URL *string `json:"url,omitempty"`
 
 	// On creation, what its subscription would be accepted with: `plan_sold_for_mismatch` (the
 	// plan is sold for another target), `metric_not_attributed` (its resource would never bill
-	// some metrics it prices, listed in `metrics_not_attributed`).
-	Warnings []string `json:"warnings,omitempty"`
+	// some metrics it prices).
+	Warnings []string `json:"warnings,omitzero"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -75,11 +108,11 @@ func (v *CheckoutSession) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CheckoutSession", "checkout_type", "created_at", "customer_id", "id", "plan_version_id", "status")
+	fields, err := objectFields(data, "CheckoutSession", "add_ons", "coupons", "created_at", "customer", "id", "invoicing", "plan", "status", "type")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "billing_day_anchor", "billing_start_date", "cancel_url", "checkout_type", "checkout_url", "completed_at", "coupon_code", "created_at", "customer_id", "expires_at", "id", "metrics_not_attributed", "net_terms", "option", "payment_methods_config", "plan_version_id", "resource_id", "status", "subscription_id", "success_url", "trial_duration_days", "warnings")
+	v.ExtraFields = extraFields(fields, "add_ons", "after_trial", "billing_day_anchor", "cancel_url", "completed_at", "coupons", "created_at", "customer", "end_date", "expires_at", "id", "invoicing", "metadata", "metrics_not_attributed", "offer", "plan", "resource", "start_date", "status", "subscription", "success_url", "trial", "type", "url", "warnings")
 	return nil
 }
 

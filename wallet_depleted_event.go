@@ -8,24 +8,25 @@ import (
 )
 
 // WalletDepletedEvent is the WalletDepletedEvent object of the Meteroid API.
+//
+// The payload of `wallet.depleted` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletDepletedEventData`.
 type WalletDepletedEvent struct {
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
+	// When the event was recorded.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
+	Data WalletDepletedEventData `json:"data"`
 
-	CustomerID CustomerID `json:"customer_id"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "wallet.depleted" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -38,16 +39,19 @@ func (v *WalletDepletedEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletDepletedEvent", "customer_id", "id", "timestamp", "type")
+	fields, err := objectFields(data, "WalletDepletedEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "credit_unit", "credit_unit_precision", "currency", "customer_id", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v WalletDepletedEvent) MarshalJSON() ([]byte, error) {
 	type plain WalletDepletedEvent
+	if v.Type == "" {
+		v.Type = "wallet.depleted"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

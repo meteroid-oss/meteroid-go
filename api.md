@@ -6,7 +6,7 @@ resource. Each method also takes trailing `...RequestOption`s, such as `WithMaxR
 `WithTimeout`, `WithHeader` or `WithResponseInto`, for that call. Models and option structs are
 in the `meteroid` package.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -14,34 +14,63 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.AddOns().List(ctx, options *AddOnsListOptions) (*AddOnsListPage, error)` | `GET /api/v1/addons` | [`AddOnListResponse`](add_on_list_response.go) page of [`AddOn`](add_on.go) |
-| `client.AddOns().ListAutoPaging(ctx, options *AddOnsListOptions) *AutoPager[AddOn]` | `GET /api/v1/addons` | every [`AddOn`](add_on.go) |
-| `client.AddOns().Create(ctx, createAddOnRequest CreateAddOnRequest) (*AddOn, error)` | `POST /api/v1/addons` | [`AddOn`](add_on.go) |
-| `client.AddOns().Retrieve(ctx, addonID string) (*AddOn, error)` | `GET /api/v1/addons/{addon_id}` | [`AddOn`](add_on.go) |
-| `client.AddOns().Update(ctx, addonID string, updateAddOnRequest UpdateAddOnRequest) (*AddOn, error)` | `PATCH /api/v1/addons/{addon_id}` | [`AddOn`](add_on.go) |
-| `client.AddOns().Archive(ctx, addonID string) error` | `POST /api/v1/addons/{addon_id}/archive` | nothing |
-| `client.AddOns().Unarchive(ctx, addonID string) error` | `POST /api/v1/addons/{addon_id}/unarchive` | nothing |
+| `client.AddOns().List(ctx, options *AddOnsListOptions) (*AddOnsListPage, error)` | `GET /api/v2/add-ons` | [`AddOnList`](add_on_list.go) page of [`AddOn`](add_on.go) |
+| `client.AddOns().ListAutoPaging(ctx, options *AddOnsListOptions) *AutoPager[AddOn]` | `GET /api/v2/add-ons` | every [`AddOn`](add_on.go) |
+| `client.AddOns().Create(ctx, createAddOn CreateAddOn, options *AddOnsCreateOptions) (*AddOn, error)` | `POST /api/v2/add-ons` | [`AddOn`](add_on.go) |
+| `client.AddOns().Retrieve(ctx, idOrCode string) (*AddOn, error)` | `GET /api/v2/add-ons/{id_or_code}` | [`AddOn`](add_on.go) |
+| `client.AddOns().Update(ctx, idOrCode string, updateAddOn UpdateAddOn) (*AddOn, error)` | `PATCH /api/v2/add-ons/{id_or_code}` | [`AddOn`](add_on.go) |
+| `client.AddOns().Archive(ctx, idOrCode string, options *AddOnsArchiveOptions) (*AddOn, error)` | `POST /api/v2/add-ons/{id_or_code}/archive` | [`AddOn`](add_on.go) |
+| `client.AddOns().Unarchive(ctx, idOrCode string, options *AddOnsUnarchiveOptions) (*AddOn, error)` | `POST /api/v2/add-ons/{id_or_code}/unarchive` | [`AddOn`](add_on.go) |
 
-### Add ons entitlements
+## Adoption
 
-[`client.AddOns().Entitlements()`](add_ons_entitlements.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.AddOns().Entitlements().List(ctx, addonID string) (*ResolvedEntitlementListResponse, error)` | `GET /api/v1/addons/{addon_id}/entitlements` | [`ResolvedEntitlementListResponse`](resolved_entitlement_list_response.go) |
-| `client.AddOns().Entitlements().Create(ctx, addonID string, createEntitlementsRequest CreateEntitlementsRequest) (*EntitlementListResponse, error)` | `POST /api/v1/addons/{addon_id}/entitlements` | [`EntitlementListResponse`](entitlement_list_response.go) |
-
-## Batch jobs
-
-[`client.BatchJobs()`](batch_jobs.go)
+[`client.Adoption()`](adoption.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.BatchJobs().List(ctx, options *BatchJobsListOptions) (*BatchJobsListPage, error)` | `GET /api/v1/batch-jobs` | [`BatchJobListResponse`](batch_job_list_response.go) page of [`BatchJobResponse`](batch_job_response.go) |
-| `client.BatchJobs().ListAutoPaging(ctx, options *BatchJobsListOptions) *AutoPager[BatchJobResponse]` | `GET /api/v1/batch-jobs` | every [`BatchJobResponse`](batch_job_response.go) |
-| `client.BatchJobs().Retrieve(ctx, batchJobID string) (*BatchJobDetailResponse, error)` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](batch_job_detail_response.go) |
-| `client.BatchJobs().ListFailures(ctx, batchJobID string, options *BatchJobsListFailuresOptions) (*BatchJobsListFailuresPage, error)` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](batch_job_failures_response.go) page of [`BatchJobItemFailureResponse`](batch_job_item_failure_response.go) |
-| `client.BatchJobs().ListFailuresAutoPaging(ctx, batchJobID string, options *BatchJobsListFailuresOptions) *AutoPager[BatchJobItemFailureResponse]` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | every [`BatchJobItemFailureResponse`](batch_job_item_failure_response.go) |
+| `client.Adoption().ListAccounts(ctx, options *AdoptionListAccountsOptions) (*AdoptionListAccountsPage, error)` | `GET /api/v2/adoption/accounts` | [`AdoptionAccountList`](adoption_account_list.go) page of [`AdoptionAccount`](adoption_account.go) |
+| `client.Adoption().ListAccountsAutoPaging(ctx, options *AdoptionListAccountsOptions) *AutoPager[AdoptionAccount]` | `GET /api/v2/adoption/accounts` | every [`AdoptionAccount`](adoption_account.go) |
+| `client.Adoption().Retrieve(ctx, idOrExternalID string) (*CustomerAdoption, error)` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](customer_adoption.go) |
+| `client.Adoption().ReportMilestone(ctx, idOrExternalID string, reportMilestone ReportMilestone, options *AdoptionReportMilestoneOptions) (*ReportedMilestone, error)` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](reported_milestone.go) |
+| `client.Adoption().DeleteMilestone(ctx, idOrExternalID string, code string) error` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Cancellation flow
+
+[`client.CancellationFlow()`](cancellation_flow.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.CancellationFlow().AcceptOffer(ctx, id string, options *CancellationFlowAcceptOfferOptions) (*RetentionOfferAccepted, error)` | `POST /api/v2/cancellation-sessions/{id}/accept` | [`RetentionOfferAccepted`](retention_offer_accepted.go) |
+| `client.CancellationFlow().Confirm(ctx, id string, options *CancellationFlowConfirmOptions) (*CancellationConfirmed, error)` | `POST /api/v2/cancellation-sessions/{id}/confirm` | [`CancellationConfirmed`](cancellation_confirmed.go) |
+| `client.CancellationFlow().SubmitReason(ctx, id string, cancellationReasonInput CancellationReasonInput, options *CancellationFlowSubmitReasonOptions) (*CancellationReasonRecorded, error)` | `POST /api/v2/cancellation-sessions/{id}/reason` | [`CancellationReasonRecorded`](cancellation_reason_recorded.go) |
+| `client.CancellationFlow().RetrieveSettings(ctx) (*RetentionSettings, error)` | `GET /api/v2/retention-settings` | [`RetentionSettings`](retention_settings.go) |
+| `client.CancellationFlow().UpdateSettings(ctx, updateRetentionSettings UpdateRetentionSettings) (*RetentionSettings, error)` | `PATCH /api/v2/retention-settings` | [`RetentionSettings`](retention_settings.go) |
+| `client.CancellationFlow().Start(ctx, idOrExternalID string, options *CancellationFlowStartOptions) (*CancellationSession, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/cancellation-flow` | [`CancellationSession`](cancellation_session.go) |
+
+### Cancellation flow retention offers
+
+[`client.CancellationFlow().RetentionOffers()`](cancellation_flow_retention_offers.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.CancellationFlow().RetentionOffers().List(ctx, options *CancellationFlowRetentionOffersListOptions) (*RetentionOfferList, error)` | `GET /api/v2/retention-offers` | [`RetentionOfferList`](retention_offer_list.go) |
+| `client.CancellationFlow().RetentionOffers().Create(ctx, createRetentionOffer CreateRetentionOffer, options *CancellationFlowRetentionOffersCreateOptions) (*RetentionOfferDefinition, error)` | `POST /api/v2/retention-offers` | [`RetentionOfferDefinition`](retention_offer_definition.go) |
+| `client.CancellationFlow().RetentionOffers().Retrieve(ctx, id string) (*RetentionOfferDefinition, error)` | `GET /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](retention_offer_definition.go) |
+| `client.CancellationFlow().RetentionOffers().Update(ctx, id string, updateRetentionOffer UpdateRetentionOffer) (*RetentionOfferDefinition, error)` | `PATCH /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](retention_offer_definition.go) |
+| `client.CancellationFlow().RetentionOffers().Archive(ctx, id string, options *CancellationFlowRetentionOffersArchiveOptions) (*RetentionOfferDefinition, error)` | `POST /api/v2/retention-offers/{id}/archive` | [`RetentionOfferDefinition`](retention_offer_definition.go) |
+
+### Cancellation flow retention reasons
+
+[`client.CancellationFlow().RetentionReasons()`](cancellation_flow_retention_reasons.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.CancellationFlow().RetentionReasons().List(ctx, options *CancellationFlowRetentionReasonsListOptions) (*RetentionReasonList, error)` | `GET /api/v2/retention-reasons` | [`RetentionReasonList`](retention_reason_list.go) |
+| `client.CancellationFlow().RetentionReasons().Create(ctx, createRetentionReason CreateRetentionReason, options *CancellationFlowRetentionReasonsCreateOptions) (*RetentionReason, error)` | `POST /api/v2/retention-reasons` | [`RetentionReason`](retention_reason.go) |
+| `client.CancellationFlow().RetentionReasons().Reorder(ctx, reorderRetentionReasons ReorderRetentionReasons, options *CancellationFlowRetentionReasonsReorderOptions) (*RetentionReasonList, error)` | `POST /api/v2/retention-reasons/reorder` | [`RetentionReasonList`](retention_reason_list.go) |
+| `client.CancellationFlow().RetentionReasons().Retrieve(ctx, id string) (*RetentionReason, error)` | `GET /api/v2/retention-reasons/{id}` | [`RetentionReason`](retention_reason.go) |
+| `client.CancellationFlow().RetentionReasons().Update(ctx, id string, updateRetentionReason UpdateRetentionReason) (*RetentionReason, error)` | `PATCH /api/v2/retention-reasons/{id}` | [`RetentionReason`](retention_reason.go) |
+| `client.CancellationFlow().RetentionReasons().Archive(ctx, id string, options *CancellationFlowRetentionReasonsArchiveOptions) (*RetentionReason, error)` | `POST /api/v2/retention-reasons/{id}/archive` | [`RetentionReason`](retention_reason.go) |
 
 ## Checkout sessions
 
@@ -49,30 +78,25 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.CheckoutSessions().List(ctx, options *CheckoutSessionsListOptions) (*ListCheckoutSessionsResponse, error)` | `GET /api/v1/checkout-sessions` | [`ListCheckoutSessionsResponse`](list_checkout_sessions_response.go) |
-| `client.CheckoutSessions().Create(ctx, createCheckoutSessionRequest CreateCheckoutSessionRequest) (*CreateCheckoutSessionResponse, error)` | `POST /api/v1/checkout-sessions` | [`CreateCheckoutSessionResponse`](create_checkout_session_response.go) |
-| `client.CheckoutSessions().Retrieve(ctx, id string) (*GetCheckoutSessionResponse, error)` | `GET /api/v1/checkout-sessions/{id}` | [`GetCheckoutSessionResponse`](get_checkout_session_response.go) |
-| `client.CheckoutSessions().Cancel(ctx, id string) (*CancelCheckoutSessionResponse, error)` | `POST /api/v1/checkout-sessions/{id}/cancel` | [`CancelCheckoutSessionResponse`](cancel_checkout_session_response.go) |
+| `client.CheckoutSessions().List(ctx, options *CheckoutSessionsListOptions) (*CheckoutSessionsListPage, error)` | `GET /api/v2/checkout-sessions` | [`CheckoutSessionList`](checkout_session_list.go) page of [`CheckoutSession`](checkout_session.go) |
+| `client.CheckoutSessions().ListAutoPaging(ctx, options *CheckoutSessionsListOptions) *AutoPager[CheckoutSession]` | `GET /api/v2/checkout-sessions` | every [`CheckoutSession`](checkout_session.go) |
+| `client.CheckoutSessions().Create(ctx, createCheckoutSession CreateCheckoutSession, options *CheckoutSessionsCreateOptions) (*CheckoutSession, error)` | `POST /api/v2/checkout-sessions` | [`CheckoutSession`](checkout_session.go) |
+| `client.CheckoutSessions().Retrieve(ctx, id string) (*CheckoutSession, error)` | `GET /api/v2/checkout-sessions/{id}` | [`CheckoutSession`](checkout_session.go) |
+| `client.CheckoutSessions().Cancel(ctx, id string, options *CheckoutSessionsCancelOptions) (*CheckoutSession, error)` | `POST /api/v2/checkout-sessions/{id}/cancel` | [`CheckoutSession`](checkout_session.go) |
+| `client.CheckoutSessions().Complete(ctx, id string, options *CheckoutSessionsCompleteOptions) (*CheckoutSession, error)` | `POST /api/v2/checkout-sessions/{id}/complete` | [`CheckoutSession`](checkout_session.go) |
 
-## Checks
+## Connected accounts
 
-[`client.Checks()`](checks.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.Checks().CheckEntitlement(ctx, idOrAlias string, featureIDOrCode string, options *ChecksCheckEntitlementOptions) (*EntitlementCheck, error)` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](entitlement_check.go) |
-
-## Connect
-
-[`client.Connect()`](connect.go)
+[`client.ConnectedAccounts()`](connected_accounts.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Connect().ListConnectedAccounts(ctx) (*ConnectedAccountsResponse, error)` | `GET /api/v1/connected-accounts` | [`ConnectedAccountsResponse`](connected_accounts_response.go) |
-| `client.Connect().CreateConnectedAccount(ctx, createConnectedAccountRequest CreateConnectedAccountRequest) (*CreateConnectedAccountResponse, error)` | `POST /api/v1/connected-accounts` | [`CreateConnectedAccountResponse`](create_connected_account_response.go) |
-| `client.Connect().RetrieveConnectedAccount(ctx, id string) (*ConnectedAccount, error)` | `GET /api/v1/connected-accounts/{id}` | [`ConnectedAccount`](connected_account.go) |
-| `client.Connect().DisconnectAccount(ctx, id string) error` | `DELETE /api/v1/connected-accounts/{id}` | nothing |
-| `client.Connect().CreateOnboardingLink(ctx, id string, createOnboardingLinkRequest CreateOnboardingLinkRequest) (*OnboardingLinkResponse, error)` | `POST /api/v1/connected-accounts/{id}/onboarding` | [`OnboardingLinkResponse`](onboarding_link_response.go) |
+| `client.ConnectedAccounts().List(ctx, options *ConnectedAccountsListOptions) (*ConnectedAccountsListPage, error)` | `GET /api/v2/connected-accounts` | [`ConnectedAccountList`](connected_account_list.go) page of [`ConnectedAccount`](connected_account.go) |
+| `client.ConnectedAccounts().ListAutoPaging(ctx, options *ConnectedAccountsListOptions) *AutoPager[ConnectedAccount]` | `GET /api/v2/connected-accounts` | every [`ConnectedAccount`](connected_account.go) |
+| `client.ConnectedAccounts().Create(ctx, createConnectedAccount CreateConnectedAccount, options *ConnectedAccountsCreateOptions) (*CreatedConnectedAccount, error)` | `POST /api/v2/connected-accounts` | [`CreatedConnectedAccount`](created_connected_account.go) |
+| `client.ConnectedAccounts().Retrieve(ctx, id string) (*ConnectedAccount, error)` | `GET /api/v2/connected-accounts/{id}` | [`ConnectedAccount`](connected_account.go) |
+| `client.ConnectedAccounts().Disconnect(ctx, id string) error` | `DELETE /api/v2/connected-accounts/{id}` | nothing |
+| `client.ConnectedAccounts().CreateOnboardingLink(ctx, id string, createOnboardingLink CreateOnboardingLink, options *ConnectedAccountsCreateOnboardingLinkOptions) (*OnboardingLink, error)` | `POST /api/v2/connected-accounts/{id}/onboarding-links` | [`OnboardingLink`](onboarding_link.go) |
 
 ## Coupons
 
@@ -80,15 +104,16 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Coupons().List(ctx, options *CouponsListOptions) (*CouponsListPage, error)` | `GET /api/v1/coupons` | [`CouponListResponse`](coupon_list_response.go) page of [`Coupon`](coupon.go) |
-| `client.Coupons().ListAutoPaging(ctx, options *CouponsListOptions) *AutoPager[Coupon]` | `GET /api/v1/coupons` | every [`Coupon`](coupon.go) |
-| `client.Coupons().Create(ctx, createCouponRequest CreateCouponRequest) (*Coupon, error)` | `POST /api/v1/coupons` | [`Coupon`](coupon.go) |
-| `client.Coupons().Retrieve(ctx, couponID string) (*Coupon, error)` | `GET /api/v1/coupons/{coupon_id}` | [`Coupon`](coupon.go) |
-| `client.Coupons().Update(ctx, couponID string, updateCouponRequest UpdateCouponRequest) (*Coupon, error)` | `PATCH /api/v1/coupons/{coupon_id}` | [`Coupon`](coupon.go) |
-| `client.Coupons().Archive(ctx, couponID string) error` | `POST /api/v1/coupons/{coupon_id}/archive` | nothing |
-| `client.Coupons().Disable(ctx, couponID string) error` | `POST /api/v1/coupons/{coupon_id}/disable` | nothing |
-| `client.Coupons().Enable(ctx, couponID string) error` | `POST /api/v1/coupons/{coupon_id}/enable` | nothing |
-| `client.Coupons().Unarchive(ctx, couponID string) error` | `POST /api/v1/coupons/{coupon_id}/unarchive` | nothing |
+| `client.Coupons().List(ctx, options *CouponsListOptions) (*CouponsListPage, error)` | `GET /api/v2/coupons` | [`CouponList`](coupon_list.go) page of [`Coupon`](coupon.go) |
+| `client.Coupons().ListAutoPaging(ctx, options *CouponsListOptions) *AutoPager[Coupon]` | `GET /api/v2/coupons` | every [`Coupon`](coupon.go) |
+| `client.Coupons().Create(ctx, createCoupon CreateCoupon, options *CouponsCreateOptions) (*Coupon, error)` | `POST /api/v2/coupons` | [`Coupon`](coupon.go) |
+| `client.Coupons().Retrieve(ctx, idOrCode string) (*Coupon, error)` | `GET /api/v2/coupons/{id_or_code}` | [`Coupon`](coupon.go) |
+| `client.Coupons().Update(ctx, idOrCode string, updateCoupon UpdateCoupon) (*Coupon, error)` | `PATCH /api/v2/coupons/{id_or_code}` | [`Coupon`](coupon.go) |
+| `client.Coupons().Archive(ctx, idOrCode string, options *CouponsArchiveOptions) (*Coupon, error)` | `POST /api/v2/coupons/{id_or_code}/archive` | [`Coupon`](coupon.go) |
+| `client.Coupons().Check(ctx, idOrCode string, checkCoupon CheckCoupon) (*CouponCheck, error)` | `POST /api/v2/coupons/{id_or_code}/check` | [`CouponCheck`](coupon_check.go) |
+| `client.Coupons().Disable(ctx, idOrCode string, options *CouponsDisableOptions) (*Coupon, error)` | `POST /api/v2/coupons/{id_or_code}/disable` | [`Coupon`](coupon.go) |
+| `client.Coupons().Enable(ctx, idOrCode string, options *CouponsEnableOptions) (*Coupon, error)` | `POST /api/v2/coupons/{id_or_code}/enable` | [`Coupon`](coupon.go) |
+| `client.Coupons().Unarchive(ctx, idOrCode string, options *CouponsUnarchiveOptions) (*Coupon, error)` | `POST /api/v2/coupons/{id_or_code}/unarchive` | [`Coupon`](coupon.go) |
 
 ## Credit notes
 
@@ -96,12 +121,13 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.CreditNotes().List(ctx, options *CreditNotesListOptions) (*CreditNotesListPage, error)` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](credit_note_list_response.go) page of [`CreditNote`](credit_note.go) |
-| `client.CreditNotes().ListAutoPaging(ctx, options *CreditNotesListOptions) *AutoPager[CreditNote]` | `GET /api/v1/credit-notes` | every [`CreditNote`](credit_note.go) |
-| `client.CreditNotes().Retrieve(ctx, creditNoteID string) (*CreditNote, error)` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](credit_note.go) |
-| `client.CreditNotes().UpdateCustomProperties(ctx, creditNoteID string, creditNoteCustomPropertiesRequest CreditNoteCustomPropertiesRequest) (*CreditNote, error)` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](credit_note.go) |
-| `client.CreditNotes().Download(ctx, creditNoteID string) (*BinaryResponse, error)` | `GET /api/v1/credit-notes/{credit_note_id}/download` | streamed bytes |
-| `client.CreditNotes().DownloadXML(ctx, creditNoteID string) (*BinaryResponse, error)` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | streamed bytes |
+| `client.CreditNotes().List(ctx, options *CreditNotesListOptions) (*CreditNotesListPage, error)` | `GET /api/v2/credit-notes` | [`CreditNoteList`](credit_note_list.go) page of [`CreditNote`](credit_note.go) |
+| `client.CreditNotes().ListAutoPaging(ctx, options *CreditNotesListOptions) *AutoPager[CreditNote]` | `GET /api/v2/credit-notes` | every [`CreditNote`](credit_note.go) |
+| `client.CreditNotes().Create(ctx, idempotencyKey string, issueCreditNote IssueCreditNote) (*CreditNote, error)` | `POST /api/v2/credit-notes` | [`CreditNote`](credit_note.go) |
+| `client.CreditNotes().Retrieve(ctx, id string) (*CreditNote, error)` | `GET /api/v2/credit-notes/{id}` | [`CreditNote`](credit_note.go) |
+| `client.CreditNotes().Update(ctx, id string, updateCreditNote UpdateCreditNote) (*CreditNote, error)` | `PATCH /api/v2/credit-notes/{id}` | [`CreditNote`](credit_note.go) |
+| `client.CreditNotes().DownloadPdf(ctx, id string) (*BinaryResponse, error)` | `GET /api/v2/credit-notes/{id}/pdf` | streamed bytes |
+| `client.CreditNotes().DownloadXML(ctx, id string) (*BinaryResponse, error)` | `GET /api/v2/credit-notes/{id}/xml` | streamed bytes |
 
 ## Credit units
 
@@ -109,20 +135,13 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.CreditUnits().List(ctx, options *CreditUnitsListOptions) (*CreditUnitListResponse, error)` | `GET /api/v1/credit-units` | [`CreditUnitListResponse`](credit_unit_list_response.go) |
-| `client.CreditUnits().Create(ctx, creditUnitCreateRequest CreditUnitCreateRequest) (*CreditUnit, error)` | `POST /api/v1/credit-units` | [`CreditUnit`](credit_unit.go) |
-| `client.CreditUnits().Retrieve(ctx, id string) (*CreditUnit, error)` | `GET /api/v1/credit-units/{id}` | [`CreditUnit`](credit_unit.go) |
-| `client.CreditUnits().Update(ctx, id string, creditUnitUpdateRequest CreditUnitUpdateRequest) (*CreditUnit, error)` | `PATCH /api/v1/credit-units/{id}` | [`CreditUnit`](credit_unit.go) |
-
-### Credit units prices
-
-[`client.CreditUnits().Prices()`](credit_units_prices.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.CreditUnits().Prices().List(ctx, id string, options *CreditUnitsPricesListOptions) (*CreditUnitPriceListResponse, error)` | `GET /api/v1/credit-units/{id}/prices` | [`CreditUnitPriceListResponse`](credit_unit_price_list_response.go) |
-| `client.CreditUnits().Prices().Update(ctx, id string, currency string, creditUnitPriceSetRequest CreditUnitPriceSetRequest) (*CreditUnitPrice, error)` | `PUT /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](credit_unit_price.go) |
-| `client.CreditUnits().Prices().Archive(ctx, id string, currency string) (*CreditUnitPrice, error)` | `DELETE /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](credit_unit_price.go) |
+| `client.CreditUnits().List(ctx, options *CreditUnitsListOptions) (*CreditUnitsListPage, error)` | `GET /api/v2/credit-units` | [`CreditUnitList`](credit_unit_list.go) page of [`CreditUnit`](credit_unit.go) |
+| `client.CreditUnits().ListAutoPaging(ctx, options *CreditUnitsListOptions) *AutoPager[CreditUnit]` | `GET /api/v2/credit-units` | every [`CreditUnit`](credit_unit.go) |
+| `client.CreditUnits().Create(ctx, createCreditUnit CreateCreditUnit, options *CreditUnitsCreateOptions) (*CreditUnit, error)` | `POST /api/v2/credit-units` | [`CreditUnit`](credit_unit.go) |
+| `client.CreditUnits().Retrieve(ctx, idOrCode string) (*CreditUnit, error)` | `GET /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](credit_unit.go) |
+| `client.CreditUnits().Update(ctx, idOrCode string, updateCreditUnit UpdateCreditUnit) (*CreditUnit, error)` | `PATCH /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](credit_unit.go) |
+| `client.CreditUnits().Archive(ctx, idOrCode string, options *CreditUnitsArchiveOptions) (*CreditUnit, error)` | `POST /api/v2/credit-units/{id_or_code}/archive` | [`CreditUnit`](credit_unit.go) |
+| `client.CreditUnits().Unarchive(ctx, idOrCode string, options *CreditUnitsUnarchiveOptions) (*CreditUnit, error)` | `POST /api/v2/credit-units/{id_or_code}/unarchive` | [`CreditUnit`](credit_unit.go) |
 
 ## Credits
 
@@ -130,9 +149,9 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Credits().ListCustomerCreditLedger(ctx, idOrAlias string, options *CreditsListCustomerCreditLedgerOptions) (*CreditsListCustomerCreditLedgerPage, error)` | `GET /api/v1/customers/{id_or_alias}/credit-ledger` | [`LedgerListResponse`](ledger_list_response.go) page of [`LedgerEntry`](ledger_entry.go) |
-| `client.Credits().ListCustomerCreditLedgerAutoPaging(ctx, idOrAlias string, options *CreditsListCustomerCreditLedgerOptions) *AutoPager[LedgerEntry]` | `GET /api/v1/customers/{id_or_alias}/credit-ledger` | every [`LedgerEntry`](ledger_entry.go) |
-| `client.Credits().CreateCustomerTopUp(ctx, idOrAlias string, idempotencyKey string, createTopUpRequest CreateTopUpRequest) (*TopUpResponse, error)` | `POST /api/v1/customers/{id_or_alias}/top-ups` | [`TopUpResponse`](top_up_response.go) |
+| `client.Credits().ListLedger(ctx, idOrExternalID string, options *CreditsListLedgerOptions) (*CreditsListLedgerPage, error)` | `GET /api/v2/customers/{id_or_external_id}/credit-ledger` | [`LedgerEntryList`](ledger_entry_list.go) page of [`LedgerEntry`](ledger_entry.go) |
+| `client.Credits().ListLedgerAutoPaging(ctx, idOrExternalID string, options *CreditsListLedgerOptions) *AutoPager[LedgerEntry]` | `GET /api/v2/customers/{id_or_external_id}/credit-ledger` | every [`LedgerEntry`](ledger_entry.go) |
+| `client.Credits().CreateTopUp(ctx, idOrExternalID string, idempotencyKey string, createTopUp CreateTopUp) (*TopUp, error)` | `POST /api/v2/customers/{id_or_external_id}/top-ups` | [`TopUp`](top_up.go) |
 
 ### Credits grants
 
@@ -140,9 +159,10 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Credits().Grants().List(ctx, idOrAlias string, options *CreditsGrantsListOptions) (*CreditsGrantsListPage, error)` | `GET /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrantListResponse`](credit_grant_list_response.go) page of [`CreditGrant`](credit_grant.go) |
-| `client.Credits().Grants().ListAutoPaging(ctx, idOrAlias string, options *CreditsGrantsListOptions) *AutoPager[CreditGrant]` | `GET /api/v1/customers/{id_or_alias}/credit-grants` | every [`CreditGrant`](credit_grant.go) |
-| `client.Credits().Grants().Create(ctx, idOrAlias string, idempotencyKey string, createCreditGrantRequest CreateCreditGrantRequest) (*CreditGrant, error)` | `POST /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrant`](credit_grant.go) |
+| `client.Credits().Grants().List(ctx, idOrExternalID string, options *CreditsGrantsListOptions) (*CreditsGrantsListPage, error)` | `GET /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrantList`](customer_credit_grant_list.go) page of [`CustomerCreditGrant`](customer_credit_grant.go) |
+| `client.Credits().Grants().ListAutoPaging(ctx, idOrExternalID string, options *CreditsGrantsListOptions) *AutoPager[CustomerCreditGrant]` | `GET /api/v2/customers/{id_or_external_id}/credit-grants` | every [`CustomerCreditGrant`](customer_credit_grant.go) |
+| `client.Credits().Grants().Create(ctx, idOrExternalID string, idempotencyKey string, createCreditGrant CreateCreditGrant) (*CustomerCreditGrant, error)` | `POST /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrant`](customer_credit_grant.go) |
+| `client.Credits().Grants().Retrieve(ctx, idOrExternalID string, id string) (*CustomerCreditGrant, error)` | `GET /api/v2/customers/{id_or_external_id}/credit-grants/{id}` | [`CustomerCreditGrant`](customer_credit_grant.go) |
 
 ### Credits wallets
 
@@ -150,22 +170,24 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Credits().Wallets().List(ctx, idOrAlias string, options *CreditsWalletsListOptions) (*WalletListResponse, error)` | `GET /api/v1/customers/{id_or_alias}/wallets` | [`WalletListResponse`](wallet_list_response.go) |
-| `client.Credits().Wallets().Check(ctx, idOrAlias string, options *CreditsWalletsCheckOptions) (*WalletCheck, error)` | `GET /api/v1/customers/{id_or_alias}/wallets/check` | [`WalletCheck`](wallet_check.go) |
-| `client.Credits().Wallets().Update(ctx, idOrAlias string, currency string, idempotencyKey string, patchWalletRequest PatchWalletRequest) (*Wallet, error)` | `PATCH /api/v1/customers/{id_or_alias}/wallets/{currency}` | [`Wallet`](wallet.go) |
+| `client.Credits().Wallets().List(ctx, idOrExternalID string) (*WalletList, error)` | `GET /api/v2/customers/{id_or_external_id}/wallets` | [`WalletList`](wallet_list.go) |
+| `client.Credits().Wallets().Check(ctx, idOrExternalID string, options *CreditsWalletsCheckOptions) (*WalletCheck, error)` | `GET /api/v2/customers/{id_or_external_id}/wallets/check` | [`WalletCheck`](wallet_check.go) |
+| `client.Credits().Wallets().Retrieve(ctx, idOrExternalID string, wallet string) (*Wallet, error)` | `GET /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](wallet.go) |
+| `client.Credits().Wallets().Update(ctx, idOrExternalID string, wallet string, updateWallet UpdateWallet) (*Wallet, error)` | `PATCH /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](wallet.go) |
 
-## Custom properties
+## Custom property definitions
 
-[`client.CustomProperties()`](custom_properties.go)
+[`client.CustomPropertyDefinitions()`](custom_property_definitions.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.CustomProperties().ListCustomPropertyDefinitions(ctx, options *CustomPropertiesListCustomPropertyDefinitionsOptions) (*CustomPropertiesListCustomPropertyDefinitionsPage, error)` | `GET /api/v1/custom-property-definitions` | [`CustomPropertyDefinitionListResponse`](custom_property_definition_list_response.go) page of [`CustomPropertyDefinition`](custom_property_definition.go) |
-| `client.CustomProperties().ListCustomPropertyDefinitionsAutoPaging(ctx, options *CustomPropertiesListCustomPropertyDefinitionsOptions) *AutoPager[CustomPropertyDefinition]` | `GET /api/v1/custom-property-definitions` | every [`CustomPropertyDefinition`](custom_property_definition.go) |
-| `client.CustomProperties().CreateCustomPropertyDefinition(ctx, customPropertyDefinitionCreateRequest CustomPropertyDefinitionCreateRequest) (*CustomPropertyDefinition, error)` | `POST /api/v1/custom-property-definitions` | [`CustomPropertyDefinition`](custom_property_definition.go) |
-| `client.CustomProperties().RetrieveCustomPropertyDefinition(ctx, id string) (*CustomPropertyDefinition, error)` | `GET /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](custom_property_definition.go) |
-| `client.CustomProperties().UpdateCustomPropertyDefinition(ctx, id string, customPropertyDefinitionUpdateRequest CustomPropertyDefinitionUpdateRequest) (*CustomPropertyDefinition, error)` | `PUT /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](custom_property_definition.go) |
-| `client.CustomProperties().ArchiveDefinition(ctx, id string) (*CustomPropertyDefinition, error)` | `DELETE /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().List(ctx, options *CustomPropertyDefinitionsListOptions) (*CustomPropertyDefinitionsListPage, error)` | `GET /api/v2/custom-property-definitions` | [`CustomPropertyDefinitionList`](custom_property_definition_list.go) page of [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().ListAutoPaging(ctx, options *CustomPropertyDefinitionsListOptions) *AutoPager[CustomPropertyDefinition]` | `GET /api/v2/custom-property-definitions` | every [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().Create(ctx, createCustomPropertyDefinition CreateCustomPropertyDefinition, options *CustomPropertyDefinitionsCreateOptions) (*CustomPropertyDefinition, error)` | `POST /api/v2/custom-property-definitions` | [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().Retrieve(ctx, id string) (*CustomPropertyDefinition, error)` | `GET /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().Update(ctx, id string, updateCustomPropertyDefinition UpdateCustomPropertyDefinition) (*CustomPropertyDefinition, error)` | `PATCH /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().Archive(ctx, id string, options *CustomPropertyDefinitionsArchiveOptions) (*CustomPropertyDefinition, error)` | `POST /api/v2/custom-property-definitions/{id}/archive` | [`CustomPropertyDefinition`](custom_property_definition.go) |
+| `client.CustomPropertyDefinitions().Unarchive(ctx, id string, options *CustomPropertyDefinitionsUnarchiveOptions) (*CustomPropertyDefinition, error)` | `POST /api/v2/custom-property-definitions/{id}/unarchive` | [`CustomPropertyDefinition`](custom_property_definition.go) |
 
 ## Customers
 
@@ -173,16 +195,24 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Customers().List(ctx, options *CustomersListOptions) (*CustomersListPage, error)` | `GET /api/v1/customers` | [`CustomerListResponse`](customer_list_response.go) page of [`Customer`](customer.go) |
-| `client.Customers().ListAutoPaging(ctx, options *CustomersListOptions) *AutoPager[Customer]` | `GET /api/v1/customers` | every [`Customer`](customer.go) |
-| `client.Customers().Create(ctx, customerCreateRequest CustomerCreateRequest) (*Customer, error)` | `POST /api/v1/customers` | [`Customer`](customer.go) |
-| `client.Customers().Retrieve(ctx, idOrAlias string) (*Customer, error)` | `GET /api/v1/customers/{id_or_alias}` | [`Customer`](customer.go) |
-| `client.Customers().Replace(ctx, idOrAlias string, customerUpdateRequest CustomerUpdateRequest) (*Customer, error)` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](customer.go) |
-| `client.Customers().Archive(ctx, idOrAlias string) error` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
-| `client.Customers().Update(ctx, idOrAlias string, customerPatchRequest CustomerPatchRequest) (*Customer, error)` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](customer.go) |
-| `client.Customers().ListEntitlements(ctx, idOrAlias string, options *CustomersListEntitlementsOptions) (*EntitlementSnapshot, error)` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](entitlement_snapshot.go) |
-| `client.Customers().CreatePortalToken(ctx, idOrAlias string, customerPortalTokenRequest CustomerPortalTokenRequest) (*CustomerPortalTokenResponse, error)` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](customer_portal_token_response.go) |
-| `client.Customers().Unarchive(ctx, idOrAlias string) error` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
+| `client.Customers().List(ctx, options *CustomersListOptions) (*CustomersListPage, error)` | `GET /api/v2/customers` | [`CustomerList`](customer_list.go) page of [`Customer`](customer.go) |
+| `client.Customers().ListAutoPaging(ctx, options *CustomersListOptions) *AutoPager[Customer]` | `GET /api/v2/customers` | every [`Customer`](customer.go) |
+| `client.Customers().Create(ctx, createCustomer CreateCustomer, options *CustomersCreateOptions) (*Customer, error)` | `POST /api/v2/customers` | [`Customer`](customer.go) |
+| `client.Customers().Retrieve(ctx, idOrExternalID string) (*Customer, error)` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](customer.go) |
+| `client.Customers().Update(ctx, idOrExternalID string, updateCustomer UpdateCustomer) (*Customer, error)` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](customer.go) |
+| `client.Customers().Archive(ctx, idOrExternalID string, options *CustomersArchiveOptions) (*Customer, error)` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](customer.go) |
+| `client.Customers().CreatePortalToken(ctx, idOrExternalID string, createPortalToken CreatePortalToken, options *CustomersCreatePortalTokenOptions) (*PortalToken, error)` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](portal_token.go) |
+| `client.Customers().Unarchive(ctx, idOrExternalID string, options *CustomersUnarchiveOptions) (*Customer, error)` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](customer.go) |
+
+### Customers payment methods
+
+[`client.Customers().PaymentMethods()`](customers_payment_methods.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Customers().PaymentMethods().List(ctx, idOrExternalID string, options *CustomersPaymentMethodsListOptions) (*CustomersPaymentMethodsListPage, error)` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](payment_method_list.go) page of [`PaymentMethod`](payment_method.go) |
+| `client.Customers().PaymentMethods().ListAutoPaging(ctx, idOrExternalID string, options *CustomersPaymentMethodsListOptions) *AutoPager[PaymentMethod]` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | every [`PaymentMethod`](payment_method.go) |
+| `client.Customers().PaymentMethods().Retrieve(ctx, idOrExternalID string, id string) (*PaymentMethod, error)` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](payment_method.go) |
 
 ## Entitlements
 
@@ -190,9 +220,29 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Entitlements().Retrieve(ctx, entitlementID string) (*Entitlement, error)` | `GET /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](entitlement.go) |
-| `client.Entitlements().Delete(ctx, entitlementID string) error` | `DELETE /api/v1/entitlements/{entitlement_id}` | nothing |
-| `client.Entitlements().Update(ctx, entitlementID string, updateEntitlementRequest UpdateEntitlementRequest) (*Entitlement, error)` | `PATCH /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](entitlement.go) |
+| `client.Entitlements().ListForCustomer(ctx, idOrExternalID string, options *EntitlementsListForCustomerOptions) (*EntitlementSnapshot, error)` | `GET /api/v2/customers/{id_or_external_id}/entitlements` | [`EntitlementSnapshot`](entitlement_snapshot.go) |
+| `client.Entitlements().Check(ctx, idOrExternalID string, checkEntitlement CheckEntitlement) (*EntitlementCheck, error)` | `POST /api/v2/customers/{id_or_external_id}/entitlements/check` | [`EntitlementCheck`](entitlement_check.go) |
+| `client.Entitlements().RetrieveForCustomer(ctx, idOrExternalID string, feature string, options *EntitlementsRetrieveForCustomerOptions) (*CustomerEntitlementRead, error)` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}` | [`CustomerEntitlementRead`](customer_entitlement_read.go) |
+| `client.Entitlements().CheckByQuery(ctx, idOrExternalID string, feature string, options *EntitlementsCheckByQueryOptions) (*EntitlementCheck, error)` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}/check` | [`EntitlementCheck`](entitlement_check.go) |
+| `client.Entitlements().ReportUsage(ctx, idOrExternalID string, feature string, idempotencyKey string, reportUsage ReportUsage) (*AppCount, error)` | `POST /api/v2/customers/{id_or_external_id}/entitlements/{feature}/usage` | [`AppCount`](app_count.go) |
+| `client.Entitlements().Retrieve(ctx, id string) (*Entitlement, error)` | `GET /api/v2/entitlements/{id}` | [`Entitlement`](entitlement.go) |
+| `client.Entitlements().ListHistory(ctx, id string, options *EntitlementsListHistoryOptions) (*EntitlementsListHistoryPage, error)` | `GET /api/v2/entitlements/{id}/history` | [`EntitlementHistory`](entitlement_history.go) page of [`Entitlement`](entitlement.go) |
+| `client.Entitlements().ListHistoryAutoPaging(ctx, id string, options *EntitlementsListHistoryOptions) *AutoPager[Entitlement]` | `GET /api/v2/entitlements/{id}/history` | every [`Entitlement`](entitlement.go) |
+| `client.Entitlements().ListForSubscription(ctx, idOrExternalID string) (*SubscriptionEntitlementList, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements` | [`SubscriptionEntitlementList`](subscription_entitlement_list.go) |
+| `client.Entitlements().RetrieveForSubscription(ctx, idOrExternalID string, feature string) (*SubscriptionEntitlementList, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements/{feature}` | [`SubscriptionEntitlementList`](subscription_entitlement_list.go) |
+
+### Entitlements overrides
+
+[`client.Entitlements().Overrides()`](entitlements_overrides.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Entitlements().Overrides().List(ctx, idOrExternalID string, options *EntitlementsOverridesListOptions) (*EntitlementsOverridesListPage, error)` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`EntitlementOverrideList`](entitlement_override_list.go) page of [`Entitlement`](entitlement.go) |
+| `client.Entitlements().Overrides().ListAutoPaging(ctx, idOrExternalID string, options *EntitlementsOverridesListOptions) *AutoPager[Entitlement]` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides` | every [`Entitlement`](entitlement.go) |
+| `client.Entitlements().Overrides().Create(ctx, idOrExternalID string, createEntitlementOverride CreateEntitlementOverride, options *EntitlementsOverridesCreateOptions) (*Entitlement, error)` | `POST /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`Entitlement`](entitlement.go) |
+| `client.Entitlements().Overrides().Retrieve(ctx, idOrExternalID string, id string) (*Entitlement, error)` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](entitlement.go) |
+| `client.Entitlements().Overrides().Delete(ctx, idOrExternalID string, id string) error` | `DELETE /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | nothing |
+| `client.Entitlements().Overrides().Update(ctx, idOrExternalID string, id string, updateEntitlementOverride UpdateEntitlementOverride) (*Entitlement, error)` | `PATCH /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](entitlement.go) |
 
 ## Events
 
@@ -200,9 +250,23 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Events().Ingest(ctx, ingestEventsRequest IngestEventsRequest) (*IngestEventsResponse, error)` | `POST /api/v1/events/ingest` | [`IngestEventsResponse`](ingest_events_response.go) |
-| `client.Events().Amend(ctx, eventID string, amendEventRequest AmendEventRequest) (*EventChangeResponse, error)` | `POST /api/v1/events/{event_id}/amend` | [`EventChangeResponse`](event_change_response.go) |
-| `client.Events().Void(ctx, eventID string, voidEventRequest VoidEventRequest) (*EventChangeResponse, error)` | `POST /api/v1/events/{event_id}/void` | [`EventChangeResponse`](event_change_response.go) |
+| `client.Events().Ingest(ctx, ingestEvents IngestEvents, options *EventsIngestOptions) (*IngestEventsResult, error)` | `POST /api/v2/events/ingest` | [`IngestEventsResult`](ingest_events_result.go) |
+| `client.Events().IngestSegment(ctx, segmentTrackEvent []SegmentTrackEvent, options *EventsIngestSegmentOptions) (*IngestEventsResult, error)` | `POST /api/v2/events/segment` | [`IngestEventsResult`](ingest_events_result.go) |
+| `client.Events().Amend(ctx, id string, amendEvent AmendEvent, options *EventsAmendOptions) (*EventChange, error)` | `POST /api/v2/events/{id}/amend` | [`EventChange`](event_change.go) |
+| `client.Events().Void(ctx, id string, voidEvent VoidEvent, options *EventsVoidOptions) (*EventChange, error)` | `POST /api/v2/events/{id}/void` | [`EventChange`](event_change.go) |
+
+## Feature requests
+
+[`client.FeatureRequests()`](feature_requests.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.FeatureRequests().List(ctx, options *FeatureRequestsListOptions) (*FeatureRequestsListPage, error)` | `GET /api/v2/feature-requests` | [`FeatureRequestList`](feature_request_list.go) page of [`FeatureRequest`](feature_request.go) |
+| `client.FeatureRequests().ListAutoPaging(ctx, options *FeatureRequestsListOptions) *AutoPager[FeatureRequest]` | `GET /api/v2/feature-requests` | every [`FeatureRequest`](feature_request.go) |
+| `client.FeatureRequests().Create(ctx, createFeatureRequest CreateFeatureRequest, options *FeatureRequestsCreateOptions) (*FeatureRequest, error)` | `POST /api/v2/feature-requests` | [`FeatureRequest`](feature_request.go) |
+| `client.FeatureRequests().Retrieve(ctx, id string) (*FeatureRequest, error)` | `GET /api/v2/feature-requests/{id}` | [`FeatureRequest`](feature_request.go) |
+| `client.FeatureRequests().Accept(ctx, id string, acceptFeatureRequest AcceptFeatureRequest, options *FeatureRequestsAcceptOptions) (*FeatureRequest, error)` | `POST /api/v2/feature-requests/{id}/accept` | [`FeatureRequest`](feature_request.go) |
+| `client.FeatureRequests().Decline(ctx, id string, declineFeatureRequest DeclineFeatureRequest, options *FeatureRequestsDeclineOptions) (*FeatureRequest, error)` | `POST /api/v2/feature-requests/{id}/decline` | [`FeatureRequest`](feature_request.go) |
 
 ## Features
 
@@ -210,13 +274,15 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Features().List(ctx, options *FeaturesListOptions) (*FeaturesListPage, error)` | `GET /api/v1/features` | [`FeatureListResponse`](feature_list_response.go) page of [`Feature`](feature.go) |
-| `client.Features().ListAutoPaging(ctx, options *FeaturesListOptions) *AutoPager[Feature]` | `GET /api/v1/features` | every [`Feature`](feature.go) |
-| `client.Features().Create(ctx, createFeatureRequest CreateFeatureRequest) (*Feature, error)` | `POST /api/v1/features` | [`Feature`](feature.go) |
-| `client.Features().Retrieve(ctx, idOrCode string) (*Feature, error)` | `GET /api/v1/features/{id_or_code}` | [`Feature`](feature.go) |
-| `client.Features().Update(ctx, idOrCode string, updateFeatureRequest UpdateFeatureRequest) (*Feature, error)` | `PATCH /api/v1/features/{id_or_code}` | [`Feature`](feature.go) |
-| `client.Features().Archive(ctx, idOrCode string) error` | `POST /api/v1/features/{id_or_code}/archive` | nothing |
-| `client.Features().Unarchive(ctx, idOrCode string) error` | `POST /api/v1/features/{id_or_code}/unarchive` | nothing |
+| `client.Features().List(ctx, options *FeaturesListOptions) (*FeaturesListPage, error)` | `GET /api/v2/features` | [`FeatureList`](feature_list.go) page of [`Feature`](feature.go) |
+| `client.Features().ListAutoPaging(ctx, options *FeaturesListOptions) *AutoPager[Feature]` | `GET /api/v2/features` | every [`Feature`](feature.go) |
+| `client.Features().Create(ctx, createFeature CreateFeature, options *FeaturesCreateOptions) (*Feature, error)` | `POST /api/v2/features` | [`Feature`](feature.go) |
+| `client.Features().Retrieve(ctx, idOrCode string) (*Feature, error)` | `GET /api/v2/features/{id_or_code}` | [`Feature`](feature.go) |
+| `client.Features().Update(ctx, idOrCode string, updateFeature UpdateFeature) (*Feature, error)` | `PATCH /api/v2/features/{id_or_code}` | [`Feature`](feature.go) |
+| `client.Features().Archive(ctx, idOrCode string, options *FeaturesArchiveOptions) (*Feature, error)` | `POST /api/v2/features/{id_or_code}/archive` | [`Feature`](feature.go) |
+| `client.Features().Disable(ctx, idOrCode string, options *FeaturesDisableOptions) (*Feature, error)` | `POST /api/v2/features/{id_or_code}/disable` | [`Feature`](feature.go) |
+| `client.Features().Enable(ctx, idOrCode string, options *FeaturesEnableOptions) (*Feature, error)` | `POST /api/v2/features/{id_or_code}/enable` | [`Feature`](feature.go) |
+| `client.Features().Unarchive(ctx, idOrCode string, options *FeaturesUnarchiveOptions) (*Feature, error)` | `POST /api/v2/features/{id_or_code}/unarchive` | [`Feature`](feature.go) |
 
 ## Invoices
 
@@ -224,15 +290,19 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Invoices().List(ctx, options *InvoicesListOptions) (*InvoicesListPage, error)` | `GET /api/v1/invoices` | [`InvoiceListResponse`](invoice_list_response.go) page of [`Invoice`](invoice.go) |
-| `client.Invoices().ListAutoPaging(ctx, options *InvoicesListOptions) *AutoPager[Invoice]` | `GET /api/v1/invoices` | every [`Invoice`](invoice.go) |
-| `client.Invoices().Retrieve(ctx, invoiceID string) (*Invoice, error)` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](invoice.go) |
-| `client.Invoices().UpdateCustomProperties(ctx, invoiceID string, invoiceCustomPropertiesRequest InvoiceCustomPropertiesRequest) (*Invoice, error)` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](invoice.go) |
-| `client.Invoices().Download(ctx, invoiceID string) (*BinaryResponse, error)` | `GET /api/v1/invoices/{invoice_id}/download` | streamed bytes |
-| `client.Invoices().MarkPaid(ctx, invoiceID string, idempotencyKey string, recordInvoicePaymentRequest RecordInvoicePaymentRequest) (*Transaction, error)` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](transaction.go) |
-| `client.Invoices().MarkUncollectible(ctx, invoiceID string, idempotencyKey string) error` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
-| `client.Invoices().Refresh(ctx, invoiceID string) (*Invoice, error)` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](invoice.go) |
-| `client.Invoices().DownloadXML(ctx, invoiceID string) (*BinaryResponse, error)` | `GET /api/v1/invoices/{invoice_id}/xml` | streamed bytes |
+| `client.Invoices().List(ctx, options *InvoicesListOptions) (*InvoicesListPage, error)` | `GET /api/v2/invoices` | [`InvoiceList`](invoice_list.go) page of [`Invoice`](invoice.go) |
+| `client.Invoices().ListAutoPaging(ctx, options *InvoicesListOptions) *AutoPager[Invoice]` | `GET /api/v2/invoices` | every [`Invoice`](invoice.go) |
+| `client.Invoices().Create(ctx, idempotencyKey string, createInvoice CreateInvoice) (*Invoice, error)` | `POST /api/v2/invoices` | [`Invoice`](invoice.go) |
+| `client.Invoices().Retrieve(ctx, id string) (*Invoice, error)` | `GET /api/v2/invoices/{id}` | [`Invoice`](invoice.go) |
+| `client.Invoices().Update(ctx, id string, updateInvoice UpdateInvoice) (*Invoice, error)` | `PATCH /api/v2/invoices/{id}` | [`Invoice`](invoice.go) |
+| `client.Invoices().Finalize(ctx, id string, options *InvoicesFinalizeOptions) (*Invoice, error)` | `POST /api/v2/invoices/{id}/finalize` | [`Invoice`](invoice.go) |
+| `client.Invoices().MarkPaid(ctx, id string, markPaid MarkPaid, options *InvoicesMarkPaidOptions) (*Invoice, error)` | `POST /api/v2/invoices/{id}/mark-paid` | [`Invoice`](invoice.go) |
+| `client.Invoices().MarkUncollectible(ctx, id string, options *InvoicesMarkUncollectibleOptions) (*Invoice, error)` | `POST /api/v2/invoices/{id}/mark-uncollectible` | [`Invoice`](invoice.go) |
+| `client.Invoices().CreatePaymentLink(ctx, id string) (*InvoicePaymentLink, error)` | `POST /api/v2/invoices/{id}/payment-link` | [`InvoicePaymentLink`](invoice_payment_link.go) |
+| `client.Invoices().DownloadPdf(ctx, id string) (*BinaryResponse, error)` | `GET /api/v2/invoices/{id}/pdf` | streamed bytes |
+| `client.Invoices().Refresh(ctx, id string, options *InvoicesRefreshOptions) (*Invoice, error)` | `POST /api/v2/invoices/{id}/refresh` | [`Invoice`](invoice.go) |
+| `client.Invoices().Void(ctx, id string, options *InvoicesVoidOptions) (*Invoice, error)` | `POST /api/v2/invoices/{id}/void` | [`Invoice`](invoice.go) |
+| `client.Invoices().DownloadXML(ctx, id string) (*BinaryResponse, error)` | `GET /api/v2/invoices/{id}/xml` | streamed bytes |
 
 ### Invoices payments
 
@@ -240,8 +310,18 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Invoices().Payments().Create(ctx, invoiceID string, idempotencyKey string, recordInvoicePaymentRequest RecordInvoicePaymentRequest) (*Transaction, error)` | `POST /api/v1/invoices/{invoice_id}/payments` | [`Transaction`](transaction.go) |
-| `client.Invoices().Payments().Reverse(ctx, invoiceID string, transactionID string, idempotencyKey string, reverseInvoicePaymentRequest ReverseInvoicePaymentRequest) (*Transaction, error)` | `POST /api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse` | [`Transaction`](transaction.go) |
+| `client.Invoices().Payments().Create(ctx, id string, idempotencyKey string, recordPayment RecordPayment) (*Invoice, error)` | `POST /api/v2/invoices/{id}/payments` | [`Invoice`](invoice.go) |
+| `client.Invoices().Payments().Reverse(ctx, id string, paymentID string, idempotencyKey string, reversePayment ReversePayment) (*Invoice, error)` | `POST /api/v2/invoices/{id}/payments/{payment_id}/reverse` | [`Invoice`](invoice.go) |
+
+## Invoicing entities
+
+[`client.InvoicingEntities()`](invoicing_entities.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.InvoicingEntities().List(ctx, options *InvoicingEntitiesListOptions) (*InvoicingEntitiesListPage, error)` | `GET /api/v2/invoicing-entities` | [`InvoicingEntityList`](invoicing_entity_list.go) page of [`InvoicingEntity`](invoicing_entity.go) |
+| `client.InvoicingEntities().ListAutoPaging(ctx, options *InvoicingEntitiesListOptions) *AutoPager[InvoicingEntity]` | `GET /api/v2/invoicing-entities` | every [`InvoicingEntity`](invoicing_entity.go) |
+| `client.InvoicingEntities().Retrieve(ctx, id string) (*InvoicingEntity, error)` | `GET /api/v2/invoicing-entities/{id}` | [`InvoicingEntity`](invoicing_entity.go) |
 
 ## Licenses
 
@@ -249,13 +329,36 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Licenses().List(ctx, options *LicensesListOptions) (*LicenseListResponse, error)` | `GET /api/v1/licenses` | [`LicenseListResponse`](license_list_response.go) |
-| `client.Licenses().Create(ctx, issueLicenseRequest IssueLicenseRequest) (*IssueLicenseResponse, error)` | `POST /api/v1/licenses` | [`IssueLicenseResponse`](issue_license_response.go) |
-| `client.Licenses().Retrieve(ctx, licenseID string) (*License, error)` | `GET /api/v1/licenses/{license_id}` | [`License`](license.go) |
-| `client.Licenses().RetrieveActivationCode(ctx, licenseID string) (*LicenseActivationCode, error)` | `GET /api/v1/licenses/{license_id}/activation-code` | [`LicenseActivationCode`](license_activation_code.go) |
-| `client.Licenses().Offline(ctx, licenseID string, issueOfflineLicenseRequest IssueOfflineLicenseRequest) (*OfflineLicense, error)` | `POST /api/v1/licenses/{license_id}/offline` | [`OfflineLicense`](offline_license.go) |
-| `client.Licenses().Revoke(ctx, licenseID string, revokeLicenseRequest RevokeLicenseRequest) (*License, error)` | `POST /api/v1/licenses/{license_id}/revoke` | [`License`](license.go) |
-| `client.Licenses().ListLicensingSigningKeys(ctx) (*LicenseSigningKeysResponse, error)` | `GET /api/v1/licensing/signing-keys` | [`LicenseSigningKeysResponse`](license_signing_keys_response.go) |
+| `client.Licenses().List(ctx, options *LicensesListOptions) (*LicensesListPage, error)` | `GET /api/v2/licenses` | [`LicenseList`](license_list.go) page of [`License`](license.go) |
+| `client.Licenses().ListAutoPaging(ctx, options *LicensesListOptions) *AutoPager[License]` | `GET /api/v2/licenses` | every [`License`](license.go) |
+| `client.Licenses().Create(ctx, createLicense CreateLicense, options *LicensesCreateOptions) (*IssuedLicenseResponse, error)` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](issued_license_response.go) |
+| `client.Licenses().Retrieve(ctx, id string) (*License, error)` | `GET /api/v2/licenses/{id}` | [`License`](license.go) |
+| `client.Licenses().RetrieveActivationCode(ctx, id string) (*ActivationCode, error)` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](activation_code.go) |
+| `client.Licenses().SignOffline(ctx, id string, signOfflineLicense SignOfflineLicense, options *LicensesSignOfflineOptions) (*OfflineLicense, error)` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](offline_license.go) |
+| `client.Licenses().Revoke(ctx, id string, revokeLicense RevokeLicense, options *LicensesRevokeOptions) (*License, error)` | `POST /api/v2/licenses/{id}/revoke` | [`License`](license.go) |
+| `client.Licenses().ListSigningKeys(ctx) (*SigningKeys, error)` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](signing_keys.go) |
+
+## Managed quantities
+
+[`client.ManagedQuantities()`](managed_quantities.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.ManagedQuantities().List(ctx, options *ManagedQuantitiesListOptions) (*ManagedQuantitiesListPage, error)` | `GET /api/v2/managed-quantities` | [`ManagedQuantityList`](managed_quantity_list.go) page of [`ManagedQuantity`](managed_quantity.go) |
+| `client.ManagedQuantities().ListAutoPaging(ctx, options *ManagedQuantitiesListOptions) *AutoPager[ManagedQuantity]` | `GET /api/v2/managed-quantities` | every [`ManagedQuantity`](managed_quantity.go) |
+| `client.ManagedQuantities().Create(ctx, createManagedQuantity CreateManagedQuantity, options *ManagedQuantitiesCreateOptions) (*ManagedQuantity, error)` | `POST /api/v2/managed-quantities` | [`ManagedQuantity`](managed_quantity.go) |
+| `client.ManagedQuantities().Retrieve(ctx, idOrCode string) (*ManagedQuantity, error)` | `GET /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](managed_quantity.go) |
+| `client.ManagedQuantities().Update(ctx, idOrCode string, updateManagedQuantity UpdateManagedQuantity) (*ManagedQuantity, error)` | `PATCH /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](managed_quantity.go) |
+| `client.ManagedQuantities().Archive(ctx, idOrCode string, options *ManagedQuantitiesArchiveOptions) (*ManagedQuantity, error)` | `POST /api/v2/managed-quantities/{id_or_code}/archive` | [`ManagedQuantity`](managed_quantity.go) |
+| `client.ManagedQuantities().Unarchive(ctx, idOrCode string, options *ManagedQuantitiesUnarchiveOptions) (*ManagedQuantity, error)` | `POST /api/v2/managed-quantities/{id_or_code}/unarchive` | [`ManagedQuantity`](managed_quantity.go) |
+
+## Me
+
+[`client.Me()`](me.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Me().Retrieve(ctx) (*Caller, error)` | `GET /api/v2/me` | [`Caller`](caller.go) |
 
 ## Metrics
 
@@ -263,23 +366,14 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Metrics().List(ctx, options *MetricsListOptions) (*MetricsListPage, error)` | `GET /api/v1/metrics` | [`MetricListResponse`](metric_list_response.go) page of [`MetricSummary`](metric_summary.go) |
-| `client.Metrics().ListAutoPaging(ctx, options *MetricsListOptions) *AutoPager[MetricSummary]` | `GET /api/v1/metrics` | every [`MetricSummary`](metric_summary.go) |
-| `client.Metrics().Create(ctx, createMetricRequest CreateMetricRequest) (*Metric, error)` | `POST /api/v1/metrics` | [`Metric`](metric.go) |
-| `client.Metrics().Retrieve(ctx, metricID string) (*Metric, error)` | `GET /api/v1/metrics/{metric_id}` | [`Metric`](metric.go) |
-| `client.Metrics().Update(ctx, metricID string, updateMetricRequest UpdateMetricRequest) (*Metric, error)` | `PATCH /api/v1/metrics/{metric_id}` | [`Metric`](metric.go) |
-| `client.Metrics().Archive(ctx, metricID string) error` | `POST /api/v1/metrics/{metric_id}/archive` | nothing |
-| `client.Metrics().Unarchive(ctx, metricID string) error` | `POST /api/v1/metrics/{metric_id}/unarchive` | nothing |
-
-## Oauth
-
-[`client.Oauth()`](oauth.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.Oauth().Introspect(ctx, introspectionRequest IntrospectionRequest) (*TokenIntrospectionResponse, error)` | `POST /api/v1/oauth/introspect` | [`TokenIntrospectionResponse`](token_introspection_response.go) |
-| `client.Oauth().Revoke(ctx, revocationRequest RevocationRequest) error` | `POST /api/v1/oauth/revoke` | nothing |
-| `client.Oauth().Token(ctx, tokenRequest TokenRequest) (*TokenResponse, error)` | `POST /api/v1/oauth/token` | [`TokenResponse`](token_response.go) |
+| `client.Metrics().List(ctx, options *MetricsListOptions) (*MetricsListPage, error)` | `GET /api/v2/metrics` | [`MetricList`](metric_list.go) page of [`Metric`](metric.go) |
+| `client.Metrics().ListAutoPaging(ctx, options *MetricsListOptions) *AutoPager[Metric]` | `GET /api/v2/metrics` | every [`Metric`](metric.go) |
+| `client.Metrics().Create(ctx, createMetric CreateMetric, options *MetricsCreateOptions) (*Metric, error)` | `POST /api/v2/metrics` | [`Metric`](metric.go) |
+| `client.Metrics().Retrieve(ctx, idOrCode string) (*Metric, error)` | `GET /api/v2/metrics/{id_or_code}` | [`Metric`](metric.go) |
+| `client.Metrics().Update(ctx, idOrCode string, updateMetric UpdateMetric) (*Metric, error)` | `PATCH /api/v2/metrics/{id_or_code}` | [`Metric`](metric.go) |
+| `client.Metrics().Archive(ctx, idOrCode string, options *MetricsArchiveOptions) (*Metric, error)` | `POST /api/v2/metrics/{id_or_code}/archive` | [`Metric`](metric.go) |
+| `client.Metrics().PreviewAttribution(ctx, idOrCode string, previewAttribution PreviewAttribution) (*AttributionPreview, error)` | `POST /api/v2/metrics/{id_or_code}/attribution/preview` | [`AttributionPreview`](attribution_preview.go) |
+| `client.Metrics().Unarchive(ctx, idOrCode string, options *MetricsUnarchiveOptions) (*Metric, error)` | `POST /api/v2/metrics/{id_or_code}/unarchive` | [`Metric`](metric.go) |
 
 ## Oauth apps
 
@@ -287,11 +381,26 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.OauthApps().List(ctx) (*OAuthAppsResponse, error)` | `GET /api/v1/oauth-apps` | [`OAuthAppsResponse`](o_auth_apps_response.go) |
-| `client.OauthApps().Create(ctx, createOAuthAppRequest CreateOAuthAppRequest) (*OAuthAppWithSecret, error)` | `POST /api/v1/oauth-apps` | [`OAuthAppWithSecret`](o_auth_app_with_secret.go) |
-| `client.OauthApps().Retrieve(ctx, id string) (*OAuthApp, error)` | `GET /api/v1/oauth-apps/{id}` | [`OAuthApp`](o_auth_app.go) |
-| `client.OauthApps().Delete(ctx, id string) error` | `DELETE /api/v1/oauth-apps/{id}` | nothing |
-| `client.OauthApps().Rotate(ctx, id string) (*RotatedSecret, error)` | `POST /api/v1/oauth-apps/{id}/rotate` | [`RotatedSecret`](rotated_secret.go) |
+| `client.OauthApps().List(ctx, options *OauthAppsListOptions) (*OauthAppsListPage, error)` | `GET /api/v2/oauth-apps` | [`OAuthAppList`](o_auth_app_list.go) page of [`OAuthApp`](o_auth_app.go) |
+| `client.OauthApps().ListAutoPaging(ctx, options *OauthAppsListOptions) *AutoPager[OAuthApp]` | `GET /api/v2/oauth-apps` | every [`OAuthApp`](o_auth_app.go) |
+| `client.OauthApps().Create(ctx, createOAuthApp CreateOAuthApp, options *OauthAppsCreateOptions) (*CreatedOAuthApp, error)` | `POST /api/v2/oauth-apps` | [`CreatedOAuthApp`](created_o_auth_app.go) |
+| `client.OauthApps().Retrieve(ctx, id string) (*OAuthApp, error)` | `GET /api/v2/oauth-apps/{id}` | [`OAuthApp`](o_auth_app.go) |
+| `client.OauthApps().Delete(ctx, id string) error` | `DELETE /api/v2/oauth-apps/{id}` | nothing |
+| `client.OauthApps().RotateSecret(ctx, id string, options *OauthAppsRotateSecretOptions) (*OAuthAppSecret, error)` | `POST /api/v2/oauth-apps/{id}/rotate-secret` | [`OAuthAppSecret`](o_auth_app_secret.go) |
+
+## Offers
+
+[`client.Offers()`](offers.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Offers().List(ctx, options *OffersListOptions) (*OffersListPage, error)` | `GET /api/v2/offers` | [`OfferList`](offer_list.go) page of [`Offer`](offer.go) |
+| `client.Offers().ListAutoPaging(ctx, options *OffersListOptions) *AutoPager[Offer]` | `GET /api/v2/offers` | every [`Offer`](offer.go) |
+| `client.Offers().Create(ctx, createOffer CreateOffer, options *OffersCreateOptions) (*Offer, error)` | `POST /api/v2/offers` | [`Offer`](offer.go) |
+| `client.Offers().Retrieve(ctx, idOrCode string) (*Offer, error)` | `GET /api/v2/offers/{id_or_code}` | [`Offer`](offer.go) |
+| `client.Offers().Update(ctx, idOrCode string, updateOffer UpdateOffer) (*Offer, error)` | `PATCH /api/v2/offers/{id_or_code}` | [`Offer`](offer.go) |
+| `client.Offers().Archive(ctx, idOrCode string, options *OffersArchiveOptions) (*Offer, error)` | `POST /api/v2/offers/{id_or_code}/archive` | [`Offer`](offer.go) |
+| `client.Offers().Unarchive(ctx, idOrCode string, options *OffersUnarchiveOptions) (*Offer, error)` | `POST /api/v2/offers/{id_or_code}/unarchive` | [`Offer`](offer.go) |
 
 ## Plans
 
@@ -299,28 +408,36 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Plans().ListPlanVersionEntitlements(ctx, planVersionID string) (*ResolvedEntitlementListResponse, error)` | `GET /api/v1/plan-versions/{plan_version_id}/entitlements` | [`ResolvedEntitlementListResponse`](resolved_entitlement_list_response.go) |
-| `client.Plans().CreatePlanVersionEntitlement(ctx, planVersionID string, createEntitlementsRequest CreateEntitlementsRequest) (*EntitlementListResponse, error)` | `POST /api/v1/plan-versions/{plan_version_id}/entitlements` | [`EntitlementListResponse`](entitlement_list_response.go) |
-| `client.Plans().List(ctx, options *PlansListOptions) (*PlansListPage, error)` | `GET /api/v1/plans` | [`PlanListResponse`](plan_list_response.go) page of [`Plan`](plan.go) |
-| `client.Plans().ListAutoPaging(ctx, options *PlansListOptions) *AutoPager[Plan]` | `GET /api/v1/plans` | every [`Plan`](plan.go) |
-| `client.Plans().Create(ctx, createPlanRequest CreatePlanRequest) (*Plan, error)` | `POST /api/v1/plans` | [`Plan`](plan.go) |
-| `client.Plans().Retrieve(ctx, planID string, options *PlansRetrieveOptions) (*Plan, error)` | `GET /api/v1/plans/{plan_id}` | [`Plan`](plan.go) |
-| `client.Plans().Replace(ctx, planID string, replacePlanRequest ReplacePlanRequest) (*Plan, error)` | `PUT /api/v1/plans/{plan_id}` | [`Plan`](plan.go) |
-| `client.Plans().Update(ctx, planID string, patchPlanRequest PatchPlanRequest) (*Plan, error)` | `PATCH /api/v1/plans/{plan_id}` | [`Plan`](plan.go) |
-| `client.Plans().Archive(ctx, planID string) error` | `POST /api/v1/plans/{plan_id}/archive` | nothing |
-| `client.Plans().Publish(ctx, planID string) (*Plan, error)` | `POST /api/v1/plans/{plan_id}/publish` | [`Plan`](plan.go) |
-| `client.Plans().Unarchive(ctx, planID string) error` | `POST /api/v1/plans/{plan_id}/unarchive` | nothing |
+| `client.Plans().List(ctx, options *PlansListOptions) (*PlansListPage, error)` | `GET /api/v2/plans` | [`PlanList`](plan_list.go) page of [`Plan`](plan.go) |
+| `client.Plans().ListAutoPaging(ctx, options *PlansListOptions) *AutoPager[Plan]` | `GET /api/v2/plans` | every [`Plan`](plan.go) |
+| `client.Plans().Create(ctx, createPlan CreatePlan, options *PlansCreateOptions) (*Plan, error)` | `POST /api/v2/plans` | [`Plan`](plan.go) |
+| `client.Plans().Retrieve(ctx, idOrCode string, options *PlansRetrieveOptions) (*Plan, error)` | `GET /api/v2/plans/{id_or_code}` | [`Plan`](plan.go) |
+| `client.Plans().Update(ctx, idOrCode string, updatePlan UpdatePlan) (*Plan, error)` | `PATCH /api/v2/plans/{id_or_code}` | [`Plan`](plan.go) |
+| `client.Plans().Archive(ctx, idOrCode string, options *PlansArchiveOptions) (*Plan, error)` | `POST /api/v2/plans/{id_or_code}/archive` | [`Plan`](plan.go) |
+| `client.Plans().Unarchive(ctx, idOrCode string, options *PlansUnarchiveOptions) (*Plan, error)` | `POST /api/v2/plans/{id_or_code}/unarchive` | [`Plan`](plan.go) |
+| `client.Plans().ListVersions(ctx, idOrCode string, options *PlansListVersionsOptions) (*PlansListVersionsPage, error)` | `GET /api/v2/plans/{id_or_code}/versions` | [`PlanVersionList`](plan_version_list.go) page of [`PlanVersionSummary`](plan_version_summary.go) |
+| `client.Plans().ListVersionsAutoPaging(ctx, idOrCode string, options *PlansListVersionsOptions) *AutoPager[PlanVersionSummary]` | `GET /api/v2/plans/{id_or_code}/versions` | every [`PlanVersionSummary`](plan_version_summary.go) |
 
-### Plans versions
+### Plans draft
 
-[`client.Plans().Versions()`](plans_versions.go)
+[`client.Plans().Draft()`](plans_draft.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Plans().Versions().UpdateMinimum(ctx, planVersionID string, minimumCommitment MinimumCommitment) (*MinimumCommitment, error)` | `PUT /api/v1/plans/versions/{plan_version_id}/minimum` | [`MinimumCommitment`](minimum_commitment.go) |
-| `client.Plans().Versions().DeleteMinimum(ctx, planVersionID string) error` | `DELETE /api/v1/plans/versions/{plan_version_id}/minimum` | nothing |
-| `client.Plans().Versions().List(ctx, planID string, options *PlansVersionsListOptions) (*PlansVersionsListPage, error)` | `GET /api/v1/plans/{plan_id}/versions` | [`PlanVersionListResponse`](plan_version_list_response.go) page of [`PlanVersionSummary`](plan_version_summary.go) |
-| `client.Plans().Versions().ListAutoPaging(ctx, planID string, options *PlansVersionsListOptions) *AutoPager[PlanVersionSummary]` | `GET /api/v1/plans/{plan_id}/versions` | every [`PlanVersionSummary`](plan_version_summary.go) |
+| `client.Plans().Draft().Update(ctx, idOrCode string, planDraft PlanDraft) (*Plan, error)` | `PUT /api/v2/plans/{id_or_code}/draft` | [`Plan`](plan.go) |
+| `client.Plans().Draft().Delete(ctx, idOrCode string) error` | `DELETE /api/v2/plans/{id_or_code}/draft` | nothing |
+| `client.Plans().Draft().UpdatePhases(ctx, idOrCode string, planPhasesInput PlanPhasesInput) (*Plan, error)` | `PUT /api/v2/plans/{id_or_code}/draft/phases` | [`Plan`](plan.go) |
+| `client.Plans().Draft().Publish(ctx, idOrCode string, options *PlansDraftPublishOptions) (*Plan, error)` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](plan.go) |
+| `client.Plans().Draft().UpdateTerm(ctx, idOrCode string, quoteTerm QuoteTerm) (*Plan, error)` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](plan.go) |
+| `client.Plans().Draft().DeleteTerm(ctx, idOrCode string) (*Plan, error)` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](plan.go) |
+
+## Pricing pages
+
+[`client.PricingPages()`](pricing_pages.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.PricingPages().Retrieve(ctx, family string, options *PricingPagesRetrieveOptions) (*PricingPage, error)` | `GET /api/v2/pricing-pages/{family}` | [`PricingPage`](pricing_page.go) |
 
 ## Product families
 
@@ -328,10 +445,13 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.ProductFamilies().List(ctx, options *ProductFamiliesListOptions) (*ProductFamiliesListPage, error)` | `GET /api/v1/product_families` | [`ProductFamilyListResponse`](product_family_list_response.go) page of [`ProductFamily`](product_family.go) |
-| `client.ProductFamilies().ListAutoPaging(ctx, options *ProductFamiliesListOptions) *AutoPager[ProductFamily]` | `GET /api/v1/product_families` | every [`ProductFamily`](product_family.go) |
-| `client.ProductFamilies().Create(ctx, productFamilyCreateRequest ProductFamilyCreateRequest) (*ProductFamily, error)` | `POST /api/v1/product_families` | [`ProductFamily`](product_family.go) |
-| `client.ProductFamilies().Retrieve(ctx, idOrAlias string) (*ProductFamily, error)` | `GET /api/v1/product_families/{id_or_alias}` | [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().List(ctx, options *ProductFamiliesListOptions) (*ProductFamiliesListPage, error)` | `GET /api/v2/product-families` | [`ProductFamilyList`](product_family_list.go) page of [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().ListAutoPaging(ctx, options *ProductFamiliesListOptions) *AutoPager[ProductFamily]` | `GET /api/v2/product-families` | every [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().Create(ctx, createProductFamily CreateProductFamily, options *ProductFamiliesCreateOptions) (*ProductFamily, error)` | `POST /api/v2/product-families` | [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().Retrieve(ctx, idOrCode string) (*ProductFamily, error)` | `GET /api/v2/product-families/{id_or_code}` | [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().Update(ctx, idOrCode string, updateProductFamily UpdateProductFamily) (*ProductFamily, error)` | `PATCH /api/v2/product-families/{id_or_code}` | [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().Archive(ctx, idOrCode string, options *ProductFamiliesArchiveOptions) (*ProductFamily, error)` | `POST /api/v2/product-families/{id_or_code}/archive` | [`ProductFamily`](product_family.go) |
+| `client.ProductFamilies().Unarchive(ctx, idOrCode string, options *ProductFamiliesUnarchiveOptions) (*ProductFamily, error)` | `POST /api/v2/product-families/{id_or_code}/unarchive` | [`ProductFamily`](product_family.go) |
 
 ## Products
 
@@ -339,22 +459,104 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Products().List(ctx, options *ProductsListOptions) (*ProductsListPage, error)` | `GET /api/v1/products` | [`ProductListResponse`](product_list_response.go) page of [`Product`](product.go) |
-| `client.Products().ListAutoPaging(ctx, options *ProductsListOptions) *AutoPager[Product]` | `GET /api/v1/products` | every [`Product`](product.go) |
-| `client.Products().Create(ctx, createProductRequest CreateProductRequest) (*Product, error)` | `POST /api/v1/products` | [`Product`](product.go) |
-| `client.Products().Retrieve(ctx, productID string) (*Product, error)` | `GET /api/v1/products/{product_id}` | [`Product`](product.go) |
-| `client.Products().Update(ctx, productID string, updateProductRequest UpdateProductRequest) (*Product, error)` | `PATCH /api/v1/products/{product_id}` | [`Product`](product.go) |
-| `client.Products().Archive(ctx, productID string) error` | `POST /api/v1/products/{product_id}/archive` | nothing |
-| `client.Products().Unarchive(ctx, productID string) error` | `POST /api/v1/products/{product_id}/unarchive` | nothing |
+| `client.Products().List(ctx, options *ProductsListOptions) (*ProductsListPage, error)` | `GET /api/v2/products` | [`ProductList`](product_list.go) page of [`Product`](product.go) |
+| `client.Products().ListAutoPaging(ctx, options *ProductsListOptions) *AutoPager[Product]` | `GET /api/v2/products` | every [`Product`](product.go) |
+| `client.Products().Create(ctx, createProduct CreateProduct, options *ProductsCreateOptions) (*Product, error)` | `POST /api/v2/products` | [`Product`](product.go) |
+| `client.Products().Retrieve(ctx, idOrCode string) (*Product, error)` | `GET /api/v2/products/{id_or_code}` | [`Product`](product.go) |
+| `client.Products().Update(ctx, idOrCode string, updateProduct UpdateProduct) (*Product, error)` | `PATCH /api/v2/products/{id_or_code}` | [`Product`](product.go) |
+| `client.Products().Archive(ctx, idOrCode string, options *ProductsArchiveOptions) (*Product, error)` | `POST /api/v2/products/{id_or_code}/archive` | [`Product`](product.go) |
+| `client.Products().Unarchive(ctx, idOrCode string, options *ProductsUnarchiveOptions) (*Product, error)` | `POST /api/v2/products/{id_or_code}/unarchive` | [`Product`](product.go) |
 
-### Products entitlements
+## Quotes
 
-[`client.Products().Entitlements()`](products_entitlements.go)
+[`client.Quotes()`](quotes.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Products().Entitlements().List(ctx, productID string) (*ResolvedEntitlementListResponse, error)` | `GET /api/v1/products/{product_id}/entitlements` | [`ResolvedEntitlementListResponse`](resolved_entitlement_list_response.go) |
-| `client.Products().Entitlements().Create(ctx, productID string, createEntitlementsRequest CreateEntitlementsRequest) (*EntitlementListResponse, error)` | `POST /api/v1/products/{product_id}/entitlements` | [`EntitlementListResponse`](entitlement_list_response.go) |
+| `client.Quotes().List(ctx, options *QuotesListOptions) (*QuotesListPage, error)` | `GET /api/v2/quotes` | [`QuoteList`](quote_list.go) page of [`Quote`](quote.go) |
+| `client.Quotes().ListAutoPaging(ctx, options *QuotesListOptions) *AutoPager[Quote]` | `GET /api/v2/quotes` | every [`Quote`](quote.go) |
+| `client.Quotes().Create(ctx, createQuote CreateQuote, options *QuotesCreateOptions) (*Quote, error)` | `POST /api/v2/quotes` | [`Quote`](quote.go) |
+| `client.Quotes().Retrieve(ctx, id string) (*Quote, error)` | `GET /api/v2/quotes/{id}` | [`Quote`](quote.go) |
+| `client.Quotes().Update(ctx, id string, createQuote CreateQuote) (*Quote, error)` | `PUT /api/v2/quotes/{id}` | [`Quote`](quote.go) |
+| `client.Quotes().Accept(ctx, id string, acceptQuote AcceptQuote, options *QuotesAcceptOptions) (*Quote, error)` | `POST /api/v2/quotes/{id}/accept` | [`Quote`](quote.go) |
+| `client.Quotes().Cancel(ctx, id string, cancelQuote CancelQuote, options *QuotesCancelOptions) (*Quote, error)` | `POST /api/v2/quotes/{id}/cancel` | [`Quote`](quote.go) |
+| `client.Quotes().Convert(ctx, id string, options *QuotesConvertOptions) (*Quote, error)` | `POST /api/v2/quotes/{id}/convert` | [`Quote`](quote.go) |
+| `client.Quotes().Duplicate(ctx, id string, duplicateQuote DuplicateQuote, options *QuotesDuplicateOptions) (*Quote, error)` | `POST /api/v2/quotes/{id}/duplicate` | [`Quote`](quote.go) |
+| `client.Quotes().Send(ctx, id string, sendQuote SendQuote, options *QuotesSendOptions) (*SentQuote, error)` | `POST /api/v2/quotes/{id}/send` | [`SentQuote`](sent_quote.go) |
+
+## Rate cards
+
+[`client.RateCards()`](rate_cards.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.RateCards().List(ctx, options *RateCardsListOptions) (*RateCardsListPage, error)` (beta) | `GET /api/v2/rate-cards` | [`RateCardList`](rate_card_list.go) page of [`RateCardSummary`](rate_card_summary.go) |
+| `client.RateCards().ListAutoPaging(ctx, options *RateCardsListOptions) *AutoPager[RateCardSummary]` (beta) | `GET /api/v2/rate-cards` | every [`RateCardSummary`](rate_card_summary.go) |
+| `client.RateCards().Create(ctx, createRateCard CreateRateCard, options *RateCardsCreateOptions) (*RateCard, error)` (beta) | `POST /api/v2/rate-cards` | [`RateCard`](rate_card.go) |
+| `client.RateCards().Retrieve(ctx, idOrCode string, options *RateCardsRetrieveOptions) (*RateCard, error)` (beta) | `GET /api/v2/rate-cards/{id_or_code}` | [`RateCard`](rate_card.go) |
+| `client.RateCards().Update(ctx, idOrCode string, updateRateCard UpdateRateCard) (*RateCard, error)` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}` | [`RateCard`](rate_card.go) |
+| `client.RateCards().Archive(ctx, idOrCode string, options *RateCardsArchiveOptions) (*RateCard, error)` (beta) | `POST /api/v2/rate-cards/{id_or_code}/archive` | [`RateCard`](rate_card.go) |
+| `client.RateCards().ListChanges(ctx, idOrCode string, options *RateCardsListChangesOptions) (*RateCardsListChangesPage, error)` (beta) | `GET /api/v2/rate-cards/{id_or_code}/changes` | [`RateCardChangeList`](rate_card_change_list.go) page of [`RateCardChange`](rate_card_change.go) |
+| `client.RateCards().ListChangesAutoPaging(ctx, idOrCode string, options *RateCardsListChangesOptions) *AutoPager[RateCardChange]` (beta) | `GET /api/v2/rate-cards/{id_or_code}/changes` | every [`RateCardChange`](rate_card_change.go) |
+| `client.RateCards().UpdateRates(ctx, idOrCode string, setRates SetRates, options *RateCardsUpdateRatesOptions) (*RatesSet, error)` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}/rates` | [`RatesSet`](rates_set.go) |
+| `client.RateCards().Unarchive(ctx, idOrCode string, options *RateCardsUnarchiveOptions) (*RateCard, error)` (beta) | `POST /api/v2/rate-cards/{id_or_code}/unarchive` | [`RateCard`](rate_card.go) |
+
+## Resource types
+
+[`client.ResourceTypes()`](resource_types.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.ResourceTypes().List(ctx, options *ResourceTypesListOptions) (*ResourceTypeList, error)` | `GET /api/v2/resource-types` | [`ResourceTypeList`](resource_type_list.go) |
+| `client.ResourceTypes().Create(ctx, createResourceType CreateResourceType, options *ResourceTypesCreateOptions) (*ResourceType, error)` | `POST /api/v2/resource-types` | [`ResourceType`](resource_type.go) |
+| `client.ResourceTypes().Retrieve(ctx, idOrCode string) (*ResourceType, error)` | `GET /api/v2/resource-types/{id_or_code}` | [`ResourceType`](resource_type.go) |
+| `client.ResourceTypes().Update(ctx, idOrCode string, updateResourceType UpdateResourceType) (*ResourceType, error)` | `PATCH /api/v2/resource-types/{id_or_code}` | [`ResourceType`](resource_type.go) |
+| `client.ResourceTypes().Archive(ctx, idOrCode string, options *ResourceTypesArchiveOptions) (*ResourceType, error)` | `POST /api/v2/resource-types/{id_or_code}/archive` | [`ResourceType`](resource_type.go) |
+| `client.ResourceTypes().Unarchive(ctx, idOrCode string, options *ResourceTypesUnarchiveOptions) (*ResourceType, error)` | `POST /api/v2/resource-types/{id_or_code}/unarchive` | [`ResourceType`](resource_type.go) |
+
+## Resources
+
+[`client.Resources()`](resources.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Resources().List(ctx, idOrExternalID string, options *ResourcesListOptions) (*ResourcesListPage, error)` | `GET /api/v2/customers/{id_or_external_id}/resources` | [`ResourceList`](resource_list.go) page of [`Resource`](resource.go) |
+| `client.Resources().ListAutoPaging(ctx, idOrExternalID string, options *ResourcesListOptions) *AutoPager[Resource]` | `GET /api/v2/customers/{id_or_external_id}/resources` | every [`Resource`](resource.go) |
+| `client.Resources().Retrieve(ctx, idOrExternalID string, type_ string, key string) (*Resource, error)` | `GET /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](resource.go) |
+| `client.Resources().Update(ctx, idOrExternalID string, type_ string, key string, putResource PutResource) (*Resource, error)` | `PUT /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](resource.go) |
+| `client.Resources().Delete(ctx, idOrExternalID string, type_ string, key string) error` | `DELETE /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | nothing |
+| `client.Resources().Archive(ctx, idOrExternalID string, type_ string, key string, options *ResourcesArchiveOptions) (*Resource, error)` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/archive` | [`Resource`](resource.go) |
+| `client.Resources().Unarchive(ctx, idOrExternalID string, type_ string, key string, options *ResourcesUnarchiveOptions) (*Resource, error)` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/unarchive` | [`Resource`](resource.go) |
+
+## Rollouts
+
+[`client.Rollouts()`](rollouts.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Rollouts().List(ctx, options *RolloutsListOptions) (*RolloutsListPage, error)` | `GET /api/v2/rollouts` | [`RolloutList`](rollout_list.go) page of [`Rollout`](rollout.go) |
+| `client.Rollouts().ListAutoPaging(ctx, options *RolloutsListOptions) *AutoPager[Rollout]` | `GET /api/v2/rollouts` | every [`Rollout`](rollout.go) |
+| `client.Rollouts().Create(ctx, createRollout CreateRollout, options *RolloutsCreateOptions) (*Rollout, error)` | `POST /api/v2/rollouts` | [`Rollout`](rollout.go) |
+| `client.Rollouts().Retrieve(ctx, id string) (*Rollout, error)` | `GET /api/v2/rollouts/{id}` | [`Rollout`](rollout.go) |
+| `client.Rollouts().Cancel(ctx, id string, cancelRollout CancelRollout, options *RolloutsCancelOptions) (*Rollout, error)` | `POST /api/v2/rollouts/{id}/cancel` | [`Rollout`](rollout.go) |
+| `client.Rollouts().Schedule(ctx, id string, scheduleRollout ScheduleRollout, options *RolloutsScheduleOptions) (*Rollout, error)` | `POST /api/v2/rollouts/{id}/schedule` | [`Rollout`](rollout.go) |
+| `client.Rollouts().ListSubscriptions(ctx, id string, options *RolloutsListSubscriptionsOptions) (*RolloutsListSubscriptionsPage, error)` | `GET /api/v2/rollouts/{id}/subscriptions` | [`RolloutSubscriptionList`](rollout_subscription_list.go) page of [`RolloutSubscription`](rollout_subscription.go) |
+| `client.Rollouts().ListSubscriptionsAutoPaging(ctx, id string, options *RolloutsListSubscriptionsOptions) *AutoPager[RolloutSubscription]` | `GET /api/v2/rollouts/{id}/subscriptions` | every [`RolloutSubscription`](rollout_subscription.go) |
+| `client.Rollouts().ListSubscriptionPriceChanges(ctx, idOrExternalID string) (*PriceChangeList, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/price-changes` | [`PriceChangeList`](price_change_list.go) |
+
+## Spend limits
+
+[`client.SpendLimits()`](spend_limits.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.SpendLimits().List(ctx, idOrExternalID string, options *SpendLimitsListOptions) (*SpendLimitsListPage, error)` | `GET /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimitList`](spend_limit_list.go) page of [`SpendLimit`](spend_limit.go) |
+| `client.SpendLimits().ListAutoPaging(ctx, idOrExternalID string, options *SpendLimitsListOptions) *AutoPager[SpendLimit]` | `GET /api/v2/customers/{id_or_external_id}/spend-limits` | every [`SpendLimit`](spend_limit.go) |
+| `client.SpendLimits().Create(ctx, idOrExternalID string, createSpendLimit CreateSpendLimit, options *SpendLimitsCreateOptions) (*SpendLimit, error)` | `POST /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimit`](spend_limit.go) |
+| `client.SpendLimits().Retrieve(ctx, idOrExternalID string, id string) (*SpendLimit, error)` | `GET /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](spend_limit.go) |
+| `client.SpendLimits().Update(ctx, idOrExternalID string, id string, updateSpendLimit UpdateSpendLimit) (*SpendLimit, error)` | `PATCH /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](spend_limit.go) |
+| `client.SpendLimits().Archive(ctx, idOrExternalID string, id string, options *SpendLimitsArchiveOptions) (*SpendLimit, error)` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/archive` | [`SpendLimit`](spend_limit.go) |
+| `client.SpendLimits().Unarchive(ctx, idOrExternalID string, id string, options *SpendLimitsUnarchiveOptions) (*SpendLimit, error)` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/unarchive` | [`SpendLimit`](spend_limit.go) |
 
 ## Subscriptions
 
@@ -362,14 +564,92 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Subscriptions().List(ctx, options *SubscriptionsListOptions) (*SubscriptionsListPage, error)` | `GET /api/v1/subscriptions` | [`SubscriptionListResponse`](subscription_list_response.go) page of [`Subscription`](subscription.go) |
-| `client.Subscriptions().ListAutoPaging(ctx, options *SubscriptionsListOptions) *AutoPager[Subscription]` | `GET /api/v1/subscriptions` | every [`Subscription`](subscription.go) |
-| `client.Subscriptions().Create(ctx, subscriptionCreateRequest SubscriptionCreateRequest) (*SubscriptionDetails, error)` | `POST /api/v1/subscriptions` | [`SubscriptionDetails`](subscription_details.go) |
-| `client.Subscriptions().Retrieve(ctx, subscriptionID string) (*SubscriptionDetails, error)` | `GET /api/v1/subscriptions/{subscription_id}` | [`SubscriptionDetails`](subscription_details.go) |
-| `client.Subscriptions().Update(ctx, subscriptionID string, subscriptionUpdateRequest SubscriptionUpdateRequest) (*SubscriptionUpdateResponse, error)` | `PATCH /api/v1/subscriptions/{subscription_id}` | [`SubscriptionUpdateResponse`](subscription_update_response.go) |
-| `client.Subscriptions().Cancel(ctx, subscriptionID string, cancelSubscriptionRequest CancelSubscriptionRequest) (*CancelSubscriptionResponse, error)` | `POST /api/v1/subscriptions/{subscription_id}/cancel` | [`CancelSubscriptionResponse`](cancel_subscription_response.go) |
-| `client.Subscriptions().ListEntitlements(ctx, subscriptionID string) (*EffectiveEntitlementListResponse, error)` | `GET /api/v1/subscriptions/{subscription_id}/entitlements` | [`EffectiveEntitlementListResponse`](effective_entitlement_list_response.go) |
-| `client.Subscriptions().RetrieveSummary(ctx, subscriptionID string) (*Subscription, error)` | `GET /api/v1/subscriptions/{subscription_id}/summary` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().List(ctx, options *SubscriptionsListOptions) (*SubscriptionsListPage, error)` | `GET /api/v2/subscriptions` | [`SubscriptionList`](subscription_list.go) page of [`SubscriptionSummary`](subscription_summary.go) |
+| `client.Subscriptions().ListAutoPaging(ctx, options *SubscriptionsListOptions) *AutoPager[SubscriptionSummary]` | `GET /api/v2/subscriptions` | every [`SubscriptionSummary`](subscription_summary.go) |
+| `client.Subscriptions().Create(ctx, idempotencyKey string, createSubscription CreateSubscription) (*Subscription, error)` | `POST /api/v2/subscriptions` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().Retrieve(ctx, idOrExternalID string) (*Subscription, error)` | `GET /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().Update(ctx, idOrExternalID string, updateSubscription UpdateSubscription) (*Subscription, error)` | `PATCH /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().Activate(ctx, idOrExternalID string, idempotencyKey string) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/activate` | [`ChangeResult`](change_result.go) |
+| `client.Subscriptions().Cancel(ctx, idOrExternalID string, idempotencyKey string, cancelSubscription CancelSubscription) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel` | [`ChangeResult`](change_result.go) |
+| `client.Subscriptions().PreviewCancellation(ctx, idOrExternalID string, cancelSubscription CancelSubscription) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/preview` | [`ChangePreview`](change_preview.go) |
+| `client.Subscriptions().RevokeCancellation(ctx, idOrExternalID string, options *SubscriptionsRevokeCancellationOptions) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/revoke` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().EndGrant(ctx, idOrExternalID string, id string, options *SubscriptionsEndGrantOptions) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/grants/{id}/end` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().ApplyOffer(ctx, idOrExternalID string, idempotencyKey string, applyOffer ApplyOffer) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/offers` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().RetrieveUpcomingInvoice(ctx, idOrExternalID string) (*UpcomingInvoice, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/upcoming-invoice` | [`UpcomingInvoice`](upcoming_invoice.go) |
+
+### Subscriptions amendments
+
+[`client.Subscriptions().Amendments()`](subscriptions_amendments.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Amendments().Create(ctx, idOrExternalID string, idempotencyKey string, amendSubscription AmendSubscription) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments` | [`ChangeResult`](change_result.go) |
+| `client.Subscriptions().Amendments().Preview(ctx, idOrExternalID string, amendSubscription AmendSubscription) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments/preview` | [`ChangePreview`](change_preview.go) |
+
+### Subscriptions coupons
+
+[`client.Subscriptions().Coupons()`](subscriptions_coupons.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Coupons().Redeem(ctx, idOrExternalID string, idempotencyKey string, redeemCoupon RedeemCoupon) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().Coupons().End(ctx, idOrExternalID string, coupon string, options *SubscriptionsCouponsEndOptions) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons/{coupon}/end` | [`Subscription`](subscription.go) |
+
+### Subscriptions levels
+
+[`client.Subscriptions().Levels()`](subscriptions_levels.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Levels().Update(ctx, idOrExternalID string, product string, idempotencyKey string, changeLevel ChangeLevel) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](change_result.go) |
+| `client.Subscriptions().Levels().Preview(ctx, idOrExternalID string, product string, changeLevel ChangeLevel) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](change_preview.go) |
+
+### Subscriptions phases
+
+[`client.Subscriptions().Phases()`](subscriptions_phases.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Phases().Retrieve(ctx, idOrExternalID string, options *SubscriptionsPhasesRetrieveOptions) (*Timeline, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](timeline.go) |
+| `client.Subscriptions().Phases().Edit(ctx, idOrExternalID string, timelineEdit TimelineEdit, options *SubscriptionsPhasesEditOptions) (*Timeline, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](timeline.go) |
+| `client.Subscriptions().Phases().Preview(ctx, idOrExternalID string, timelineEdit TimelineEdit) (*TimelinePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](timeline_preview.go) |
+
+### Subscriptions plan change
+
+[`client.Subscriptions().PlanChange()`](subscriptions_plan_change.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().PlanChange().Create(ctx, idOrExternalID string, idempotencyKey string, changePlan ChangePlan) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change` | [`ChangeResult`](change_result.go) |
+| `client.Subscriptions().PlanChange().Preview(ctx, idOrExternalID string, changePlan ChangePlan) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change/preview` | [`ChangePreview`](change_preview.go) |
+
+### Subscriptions quantities
+
+[`client.Subscriptions().Quantities()`](subscriptions_quantities.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Quantities().Update(ctx, idOrExternalID string, quantity string, idempotencyKey string, changeQuantity ChangeQuantity) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](change_result.go) |
+| `client.Subscriptions().Quantities().Preview(ctx, idOrExternalID string, quantity string, changeQuantity ChangeQuantity) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](change_preview.go) |
+
+### Subscriptions schedule
+
+[`client.Subscriptions().Schedule()`](subscriptions_schedule.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Schedule().Retrieve(ctx, idOrExternalID string) (*Schedule, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](schedule.go) |
+| `client.Subscriptions().Schedule().Revoke(ctx, idOrExternalID string, id string) (*Subscription, error)` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](subscription.go) |
+
+### Subscriptions trial
+
+[`client.Subscriptions().Trial()`](subscriptions_trial.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Trial().End(ctx, idOrExternalID string, idempotencyKey string) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().Trial().PreviewEnd(ctx, idOrExternalID string) (*TrialEndPreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end/preview` | [`TrialEndPreview`](trial_end_preview.go) |
+| `client.Subscriptions().Trial().Extend(ctx, idOrExternalID string, extendTrial ExtendTrial, options *SubscriptionsTrialExtendOptions) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/extend` | [`Subscription`](subscription.go) |
 
 ## Usage
 
@@ -377,65 +657,72 @@ in the `meteroid` package.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Usage().RetrieveSubscription(ctx, subscriptionID string, options *UsageRetrieveSubscriptionOptions) (*UsageResponse, error)` | `GET /api/v1/usage/subscription/{subscription_id}` | [`UsageResponse`](usage_response.go) |
-| `client.Usage().RetrieveSummary(ctx, startDate Date, endDate Date, options *UsageRetrieveSummaryOptions) (*UsageResponse, error)` | `GET /api/v1/usage/summary` | [`UsageResponse`](usage_response.go) |
+| `client.Usage().RetrieveForCustomer(ctx, idOrExternalID string, from string, to string, options *UsageRetrieveForCustomerOptions) (*UsageReport, error)` | `GET /api/v2/customers/{id_or_external_id}/usage` | [`UsageReport`](usage_report.go) |
+| `client.Usage().RetrieveUnattributed(ctx, idOrExternalID string, options *UsageRetrieveUnattributedOptions) (*UnattributedUsage, error)` | `GET /api/v2/customers/{id_or_external_id}/usage/unattributed` | [`UnattributedUsage`](unattributed_usage.go) |
+| `client.Usage().RetrieveForSubscription(ctx, idOrExternalID string, options *UsageRetrieveForSubscriptionOptions) (*UsageReport, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/usage` | [`UsageReport`](usage_report.go) |
+| `client.Usage().Estimate(ctx, idOrExternalID string, estimateUsage EstimateUsage) (*UsageEstimate, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/usage/estimate` | [`UsageEstimate`](usage_estimate.go) |
+| `client.Usage().RetrieveSummary(ctx, from string, to string, options *UsageRetrieveSummaryOptions) (*UsageReport, error)` | `GET /api/v2/usage/summary` | [`UsageReport`](usage_report.go) |
 
-### Usage customer
+### Usage costs api
 
-[`client.Usage().Customer()`](usage_customer.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.Usage().Customer().Retrieve(ctx, customerID string, startDate Date, endDate Date, options *UsageCustomerRetrieveOptions) (*UsageResponse, error)` | `GET /api/v1/usage/customer/{customer_id}` | [`UsageResponse`](usage_response.go) |
-| `client.Usage().Customer().RetrieveUnattributed(ctx, customerID string, options *UsageCustomerRetrieveUnattributedOptions) (*UnattributedUsageResponse, error)` | `GET /api/v1/usage/customer/{customer_id}/unattributed` | [`UnattributedUsageResponse`](unattributed_usage_response.go) |
-
-## Usage costs
-
-[`client.UsageCosts()`](usage_costs.go)
+[`client.Usage().Costs()`](usage_costs_api.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
+| `client.Usage().Costs().ListForCustomer(ctx, idOrExternalID string, metric string, granularity Granularity, from string, to string, options *UsageCostsAPIListForCustomerOptions) (*UsageCosts, error)` | `GET /api/v2/customers/{id_or_external_id}/usage/costs` | [`UsageCosts`](usage_costs.go) |
+| `client.Usage().Costs().ListForSubscription(ctx, idOrExternalID string, metric string, granularity Granularity, from string, to string, options *UsageCostsAPIListForSubscriptionOptions) (*UsageCosts, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/costs` | [`UsageCosts`](usage_costs.go) |
 
-### Usage costs customer
+### Usage events
 
-[`client.UsageCosts().Customer()`](usage_costs_customer.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.UsageCosts().Customer().ListCosts(ctx, customerID string, metric string, granularity ListCustomerUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsCustomerListCostsOptions) (*UsageCostListResponse, error)` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](usage_cost_list_response.go) |
-| `client.UsageCosts().Customer().ListEvents(ctx, customerID string, metric string, from time.Time, to time.Time, options *UsageCostsCustomerListEventsOptions) (*UsageCostsCustomerListEventsPage, error)` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](usage_event_list_response.go) page of [`UsageEvent`](usage_event.go) |
-| `client.UsageCosts().Customer().ListEventsAutoPaging(ctx, customerID string, metric string, from time.Time, to time.Time, options *UsageCostsCustomerListEventsOptions) *AutoPager[UsageEvent]` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | every [`UsageEvent`](usage_event.go) |
-
-### Usage costs subscription
-
-[`client.UsageCosts().Subscription()`](usage_costs_subscription.go)
+[`client.Usage().Events()`](usage_events.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.UsageCosts().Subscription().ListCosts(ctx, subscriptionID string, metric string, granularity ListSubscriptionUsageCostsGranularity, from time.Time, to time.Time, options *UsageCostsSubscriptionListCostsOptions) (*UsageCostListResponse, error)` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](usage_cost_list_response.go) |
-| `client.UsageCosts().Subscription().ListEvents(ctx, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions) (*UsageCostsSubscriptionListEventsPage, error)` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](usage_event_list_response.go) page of [`UsageEvent`](usage_event.go) |
-| `client.UsageCosts().Subscription().ListEventsAutoPaging(ctx, subscriptionID string, metric string, from time.Time, to time.Time, options *UsageCostsSubscriptionListEventsOptions) *AutoPager[UsageEvent]` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | every [`UsageEvent`](usage_event.go) |
+| `client.Usage().Events().ListForCustomer(ctx, idOrExternalID string, metric string, from string, to string, options *UsageEventsListForCustomerOptions) (*UsageEventsListForCustomerPage, error)` | `GET /api/v2/customers/{id_or_external_id}/usage/events` | [`UsageEventList`](usage_event_list.go) page of [`UsageEvent`](usage_event.go) |
+| `client.Usage().Events().ListForCustomerAutoPaging(ctx, idOrExternalID string, metric string, from string, to string, options *UsageEventsListForCustomerOptions) *AutoPager[UsageEvent]` | `GET /api/v2/customers/{id_or_external_id}/usage/events` | every [`UsageEvent`](usage_event.go) |
+| `client.Usage().Events().ListForSubscription(ctx, idOrExternalID string, metric string, from string, to string, options *UsageEventsListForSubscriptionOptions) (*UsageEventsListForSubscriptionPage, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/events` | [`UsageEventList`](usage_event_list.go) page of [`UsageEvent`](usage_event.go) |
+| `client.Usage().Events().ListForSubscriptionAutoPaging(ctx, idOrExternalID string, metric string, from string, to string, options *UsageEventsListForSubscriptionOptions) *AutoPager[UsageEvent]` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/events` | every [`UsageEvent`](usage_event.go) |
 
-## Webhook endpoints
+## Webhooks api
 
-[`client.WebhookEndpoints()`](webhook_endpoints.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.WebhookEndpoints().ResendWebhookDelivery(ctx, deliveryID string) (*WebhookDelivery, error)` | `POST /api/v1/webhooks/deliveries/{delivery_id}/resend` | [`WebhookDelivery`](webhook_delivery.go) |
-
-### Webhook endpoints endpoints
-
-[`client.WebhookEndpoints().Endpoints()`](webhook_endpoints_endpoints.go)
+[`client.WebhooksAPI()`](webhooks_api.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.WebhookEndpoints().Endpoints().List(ctx) (*WebhookEndpointListResponse, error)` | `GET /api/v1/webhooks/endpoints` | [`WebhookEndpointListResponse`](webhook_endpoint_list_response.go) |
-| `client.WebhookEndpoints().Endpoints().Create(ctx, createWebhookEndpointRequest CreateWebhookEndpointRequest) (*CreatedWebhookEndpoint, error)` | `POST /api/v1/webhooks/endpoints` | [`CreatedWebhookEndpoint`](created_webhook_endpoint.go) |
-| `client.WebhookEndpoints().Endpoints().Retrieve(ctx, endpointID string) (*WebhookEndpoint, error)` | `GET /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](webhook_endpoint.go) |
-| `client.WebhookEndpoints().Endpoints().Delete(ctx, endpointID string) error` | `DELETE /api/v1/webhooks/endpoints/{endpoint_id}` | nothing |
-| `client.WebhookEndpoints().Endpoints().Update(ctx, endpointID string, updateWebhookEndpointRequest UpdateWebhookEndpointRequest) (*WebhookEndpoint, error)` | `PATCH /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](webhook_endpoint.go) |
-| `client.WebhookEndpoints().Endpoints().ListDeliveries(ctx, endpointID string, options *WebhookEndpointsEndpointsListDeliveriesOptions) (*WebhookEndpointsEndpointsListDeliveriesPage, error)` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/deliveries` | [`WebhookDeliveryListResponse`](webhook_delivery_list_response.go) page of [`WebhookDelivery`](webhook_delivery.go) |
-| `client.WebhookEndpoints().Endpoints().ListDeliveriesAutoPaging(ctx, endpointID string, options *WebhookEndpointsEndpointsListDeliveriesOptions) *AutoPager[WebhookDelivery]` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/deliveries` | every [`WebhookDelivery`](webhook_delivery.go) |
-| `client.WebhookEndpoints().Endpoints().RotateSecret(ctx, endpointID string) (*WebhookEndpointSecret, error)` | `POST /api/v1/webhooks/endpoints/{endpoint_id}/rotate-secret` | [`WebhookEndpointSecret`](webhook_endpoint_secret.go) |
-| `client.WebhookEndpoints().Endpoints().RetrieveSecret(ctx, endpointID string) (*WebhookEndpointSecret, error)` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/secret` | [`WebhookEndpointSecret`](webhook_endpoint_secret.go) |
+
+### Webhooks deliveries
+
+[`client.WebhooksAPI().Deliveries()`](webhooks_deliveries.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.WebhooksAPI().Deliveries().Retrieve(ctx, id string) (*WebhookDelivery, error)` | `GET /api/v2/webhooks/deliveries/{id}` | [`WebhookDelivery`](webhook_delivery.go) |
+| `client.WebhooksAPI().Deliveries().Resend(ctx, id string, options *WebhooksDeliveriesResendOptions) (*WebhookDelivery, error)` | `POST /api/v2/webhooks/deliveries/{id}/resend` | [`WebhookDelivery`](webhook_delivery.go) |
+
+### Webhooks endpoints
+
+[`client.WebhooksAPI().Endpoints()`](webhooks_endpoints.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.WebhooksAPI().Endpoints().List(ctx, options *WebhooksEndpointsListOptions) (*WebhooksEndpointsListPage, error)` | `GET /api/v2/webhooks/endpoints` | [`WebhookEndpointList`](webhook_endpoint_list.go) page of [`WebhookEndpoint`](webhook_endpoint.go) |
+| `client.WebhooksAPI().Endpoints().ListAutoPaging(ctx, options *WebhooksEndpointsListOptions) *AutoPager[WebhookEndpoint]` | `GET /api/v2/webhooks/endpoints` | every [`WebhookEndpoint`](webhook_endpoint.go) |
+| `client.WebhooksAPI().Endpoints().Create(ctx, createWebhookEndpoint CreateWebhookEndpoint, options *WebhooksEndpointsCreateOptions) (*CreatedWebhookEndpoint, error)` | `POST /api/v2/webhooks/endpoints` | [`CreatedWebhookEndpoint`](created_webhook_endpoint.go) |
+| `client.WebhooksAPI().Endpoints().Retrieve(ctx, id string) (*WebhookEndpoint, error)` | `GET /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](webhook_endpoint.go) |
+| `client.WebhooksAPI().Endpoints().Update(ctx, id string, updateWebhookEndpoint UpdateWebhookEndpoint) (*WebhookEndpoint, error)` | `PATCH /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](webhook_endpoint.go) |
+| `client.WebhooksAPI().Endpoints().Archive(ctx, id string, options *WebhooksEndpointsArchiveOptions) (*WebhookEndpoint, error)` | `POST /api/v2/webhooks/endpoints/{id}/archive` | [`WebhookEndpoint`](webhook_endpoint.go) |
+| `client.WebhooksAPI().Endpoints().ListDeliveries(ctx, id string, options *WebhooksEndpointsListDeliveriesOptions) (*WebhooksEndpointsListDeliveriesPage, error)` | `GET /api/v2/webhooks/endpoints/{id}/deliveries` | [`WebhookDeliveryList`](webhook_delivery_list.go) page of [`WebhookDelivery`](webhook_delivery.go) |
+| `client.WebhooksAPI().Endpoints().ListDeliveriesAutoPaging(ctx, id string, options *WebhooksEndpointsListDeliveriesOptions) *AutoPager[WebhookDelivery]` | `GET /api/v2/webhooks/endpoints/{id}/deliveries` | every [`WebhookDelivery`](webhook_delivery.go) |
+| `client.WebhooksAPI().Endpoints().RotateSecret(ctx, id string, options *WebhooksEndpointsRotateSecretOptions) (*WebhookSecret, error)` | `POST /api/v2/webhooks/endpoints/{id}/rotate-secret` | [`WebhookSecret`](webhook_secret.go) |
+| `client.WebhooksAPI().Endpoints().RetrieveSecret(ctx, id string) (*WebhookSecret, error)` | `GET /api/v2/webhooks/endpoints/{id}/secret` | [`WebhookSecret`](webhook_secret.go) |
+| `client.WebhooksAPI().Endpoints().Test(ctx, id string, options *WebhooksEndpointsTestOptions) (*WebhookDelivery, error)` | `POST /api/v2/webhooks/endpoints/{id}/test` | [`WebhookDelivery`](webhook_delivery.go) |
+
+### Webhooks events
+
+[`client.WebhooksAPI().Events()`](webhooks_events.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.WebhooksAPI().Events().List(ctx, options *WebhooksEventsListOptions) (*WebhooksEventsListPage, error)` | `GET /api/v2/webhooks/events` | [`WebhookEventList`](webhook_event_list.go) page of [`WebhookEvent`](webhook_event.go) |
+| `client.WebhooksAPI().Events().ListAutoPaging(ctx, options *WebhooksEventsListOptions) *AutoPager[WebhookEvent]` | `GET /api/v2/webhooks/events` | every [`WebhookEvent`](webhook_event.go) |
+| `client.WebhooksAPI().Events().Retrieve(ctx, id string) (*WebhookEvent, error)` | `GET /api/v2/webhooks/events/{id}` | [`WebhookEvent`](webhook_event.go) |

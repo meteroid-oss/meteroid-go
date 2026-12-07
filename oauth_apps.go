@@ -4,73 +4,205 @@ package meteroid
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
+
+// OauthAppsListOptions carries the optional query and header parameters of
+// [OauthApps.List]. Leave a field nil to omit it.
+type OauthAppsListOptions struct {
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first. Send the same one with each
+	// page's cursor.
+	Order *Order
+}
+
+// OauthAppsCreateOptions carries the optional query and header parameters of
+// [OauthApps.Create]. Leave a field nil to omit it.
+type OauthAppsCreateOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// OauthAppsRotateSecretOptions carries the optional query and header parameters of
+// [OauthApps.RotateSecret]. Leave a field nil to omit it.
+type OauthAppsRotateSecretOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
 
 // OauthApps groups the oauth apps operations of the Meteroid API.
 type OauthApps struct {
 	client *Client
 }
 
+// fetchList sends GET /api/v2/oauth-apps and decodes the response, for [OauthApps.List].
+func (a *OauthApps) fetchList(ctx context.Context, options *OauthAppsListOptions, opts ...RequestOption) (*OAuthAppList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/oauth-apps", opts)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out OAuthAppList
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// OauthAppsListPage is a page of [OauthApps.List]. It embeds the
+// decoded [OAuthAppList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded OAuthAppList.
+type OauthAppsListPage struct {
+	OAuthAppList
+
+	// Items holds the items of this page.
+	Items []OAuthApp
+
+	next func(ctx context.Context) (*OauthAppsListPage, error)
+}
+
+// HasNextPage reports whether another page follows this one.
+func (p *OauthAppsListPage) HasNextPage() bool {
+	return p != nil && p.next != nil
+}
+
+// NextPage fetches the page after this one. It returns nil and no error after
+// the last page.
+func (p *OauthAppsListPage) NextPage(ctx context.Context) (*OauthAppsListPage, error) {
+	if !p.HasNextPage() {
+		return nil, nil
+	}
+	return p.next(ctx)
+}
+
+// MarshalJSON encodes the OAuthAppList of the page, as received.
+func (p OauthAppsListPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.OAuthAppList)
+}
+
+func (p *OauthAppsListPage) pageItems() []OAuthApp { return p.Items }
+
 // List OAuth apps
 //
 // Plan feature.
 //
-// List all OAuth applications registered for this platform.
-func (a *OauthApps) List(ctx context.Context, opts ...RequestOption) (*OAuthAppsResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/oauth-apps", opts)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+// The platform's apps, newest first unless `order=asc`.
+//
+// [OauthApps.ListAutoPaging] iterates over every item instead.
+func (a *OauthApps) List(ctx context.Context, options *OauthAppsListOptions, opts ...RequestOption) (*OauthAppsListPage, error) {
+	var params OauthAppsListOptions
+	if options != nil {
+		params = *options
 	}
-	var out OAuthAppsResponse
+	resp, err := a.fetchList(ctx, &params, opts...)
+	if err != nil {
+		return nil, err
+	}
+	page := &OauthAppsListPage{OAuthAppList: *resp, Items: resp.Data}
+	if len(page.Items) == 0 {
+		return page, nil
+	}
+	if !resp.HasMore {
+		return page, nil
+	}
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*OauthAppsListPage, error) {
+		return a.List(ctx, &params, opts...)
+	}
+	return page, nil
+}
+
+// ListAutoPaging iterates over every item of [OauthApps.List], fetching
+// further pages on demand.
+func (a *OauthApps) ListAutoPaging(ctx context.Context, options *OauthAppsListOptions, opts ...RequestOption) *AutoPager[OAuthApp] {
+	return newAutoPager[OAuthApp](ctx, func(ctx context.Context) (*OauthAppsListPage, error) {
+		return a.List(ctx, options, opts...)
+	})
+}
+
+// Create an OAuth app
+//
+// Plan feature.
+//
+// Answers the app with its client secret, shown this once. A retry under the same
+// `Idempotency-Key` creates no other app and does not answer the secret again: rotate it.
+func (a *OauthApps) Create(ctx context.Context, createOAuthApp CreateOAuthApp, options *OauthAppsCreateOptions, opts ...RequestOption) (*CreatedOAuthApp, error) {
+	req := newRequest(http.MethodPost, "/api/v2/oauth-apps", opts)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(createOAuthApp)
+	var out CreatedOAuthApp
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Create OAuth app
+// Retrieve sends GET /api/v2/oauth-apps/{id}.
+//
+// # Get an OAuth app
 //
 // Plan feature.
 //
-// Register a new OAuth application. Returns the app with its client secret
-// (only shown once).
-func (a *OauthApps) Create(ctx context.Context, createOAuthAppRequest CreateOAuthAppRequest, opts ...RequestOption) (*OAuthAppWithSecret, error) {
-	req := newRequest(http.MethodPost, "/api/v1/oauth-apps", opts)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetJSONBody(createOAuthAppRequest)
-	var out OAuthAppWithSecret
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// Retrieve sends GET /api/v1/oauth-apps/{id}.
-//
-// # Get OAuth app
-//
-// Plan feature.
-//
-// Retrieve an OAuth application by ID.
+// One of the platform's apps, by id, without its client secret (only its hint).
 func (a *OauthApps) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*OAuthApp, error) {
-	req := newRequest(http.MethodGet, "/api/v1/oauth-apps/{id}", opts)
+	req := newRequest(http.MethodGet, "/api/v2/oauth-apps/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out OAuthApp
 	if err := a.client.execute(ctx, req, &out); err != nil {
@@ -79,41 +211,52 @@ func (a *OauthApps) Retrieve(ctx context.Context, id string, opts ...RequestOpti
 	return &out, nil
 }
 
-// Delete OAuth app
+// Delete an OAuth app
 //
 // Plan feature.
 //
-// Delete an OAuth application and revoke all associated tokens.
+// The tokens issued to it stop working.
 func (a *OauthApps) Delete(ctx context.Context, id string, opts ...RequestOption) error {
-	req := newRequest(http.MethodDelete, "/api/v1/oauth-apps/{id}", opts)
+	req := newRequest(http.MethodDelete, "/api/v2/oauth-apps/{id}", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	return a.client.execute(ctx, req, nil)
 }
 
-// Rotate client secret
+// RotateSecret sends POST /api/v2/oauth-apps/{id}/rotate-secret.
+//
+// # Rotate an OAuth app's client secret
 //
 // Plan feature.
 //
-// Generate a new client secret for an OAuth app. The old secret is
-// immediately invalidated.
-func (a *OauthApps) Rotate(ctx context.Context, id string, opts ...RequestOption) (*RotatedSecret, error) {
-	req := newRequest(http.MethodPost, "/api/v1/oauth-apps/{id}/rotate", opts)
+// The previous secret stops working at once. Answered this once: a retry under the same
+// `Idempotency-Key` rotates nothing and does not answer the secret again.
+func (a *OauthApps) RotateSecret(ctx context.Context, id string, options *OauthAppsRotateSecretOptions, opts ...RequestOption) (*OAuthAppSecret, error) {
+	req := newRequest(http.MethodPost, "/api/v2/oauth-apps/{id}/rotate-secret", opts)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"403":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	var out RotatedSecret
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out OAuthAppSecret
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

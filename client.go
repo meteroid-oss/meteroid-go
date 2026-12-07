@@ -45,10 +45,10 @@ func (c *Client) WithToken(token string) *Client {
 	return &Client{cfg: c.cfg.withToken(token)}
 }
 
-// Detail decodes the body of the error as a [RestErrorResponse], the error
+// Detail decodes the body of the error as a [Problem], the error
 // schema of the Meteroid API, or returns nil when the body is not JSON.
-func (e *APIError) Detail() *RestErrorResponse {
-	return decodeErrorBody[RestErrorResponse](e.RawBody)
+func (e *APIError) Detail() *Problem {
+	return decodeErrorBody[Problem](e.RawBody)
 }
 
 // AddOns returns the add ons API.
@@ -56,9 +56,14 @@ func (c *Client) AddOns() *AddOns {
 	return &AddOns{client: c}
 }
 
-// BatchJobs returns the batch jobs API.
-func (c *Client) BatchJobs() *BatchJobs {
-	return &BatchJobs{client: c}
+// Adoption returns the adoption API.
+func (c *Client) Adoption() *Adoption {
+	return &Adoption{client: c}
+}
+
+// CancellationFlow returns the cancellation flow API.
+func (c *Client) CancellationFlow() *CancellationFlow {
+	return &CancellationFlow{client: c}
 }
 
 // CheckoutSessions returns the checkout sessions API.
@@ -66,14 +71,9 @@ func (c *Client) CheckoutSessions() *CheckoutSessions {
 	return &CheckoutSessions{client: c}
 }
 
-// Checks returns the checks API.
-func (c *Client) Checks() *Checks {
-	return &Checks{client: c}
-}
-
-// Connect returns the connect API.
-func (c *Client) Connect() *Connect {
-	return &Connect{client: c}
+// ConnectedAccounts returns the connected accounts API.
+func (c *Client) ConnectedAccounts() *ConnectedAccounts {
+	return &ConnectedAccounts{client: c}
 }
 
 // Coupons returns the coupons API.
@@ -96,9 +96,9 @@ func (c *Client) Credits() *Credits {
 	return &Credits{client: c}
 }
 
-// CustomProperties returns the custom properties API.
-func (c *Client) CustomProperties() *CustomProperties {
-	return &CustomProperties{client: c}
+// CustomPropertyDefinitions returns the custom property definitions API.
+func (c *Client) CustomPropertyDefinitions() *CustomPropertyDefinitions {
+	return &CustomPropertyDefinitions{client: c}
 }
 
 // Customers returns the customers API.
@@ -116,6 +116,11 @@ func (c *Client) Events() *Events {
 	return &Events{client: c}
 }
 
+// FeatureRequests returns the feature requests API.
+func (c *Client) FeatureRequests() *FeatureRequests {
+	return &FeatureRequests{client: c}
+}
+
 // Features returns the features API.
 func (c *Client) Features() *Features {
 	return &Features{client: c}
@@ -126,9 +131,24 @@ func (c *Client) Invoices() *Invoices {
 	return &Invoices{client: c}
 }
 
+// InvoicingEntities returns the invoicing entities API.
+func (c *Client) InvoicingEntities() *InvoicingEntities {
+	return &InvoicingEntities{client: c}
+}
+
 // Licenses returns the licenses API.
 func (c *Client) Licenses() *Licenses {
 	return &Licenses{client: c}
+}
+
+// ManagedQuantities returns the managed quantities API.
+func (c *Client) ManagedQuantities() *ManagedQuantities {
+	return &ManagedQuantities{client: c}
+}
+
+// Me returns the me API.
+func (c *Client) Me() *Me {
+	return &Me{client: c}
 }
 
 // Metrics returns the metrics API.
@@ -136,19 +156,24 @@ func (c *Client) Metrics() *Metrics {
 	return &Metrics{client: c}
 }
 
-// Oauth returns the oauth API.
-func (c *Client) Oauth() *Oauth {
-	return &Oauth{client: c}
-}
-
 // OauthApps returns the oauth apps API.
 func (c *Client) OauthApps() *OauthApps {
 	return &OauthApps{client: c}
 }
 
+// Offers returns the offers API.
+func (c *Client) Offers() *Offers {
+	return &Offers{client: c}
+}
+
 // Plans returns the plans API.
 func (c *Client) Plans() *Plans {
 	return &Plans{client: c}
+}
+
+// PricingPages returns the pricing pages API.
+func (c *Client) PricingPages() *PricingPages {
+	return &PricingPages{client: c}
 }
 
 // ProductFamilies returns the product families API.
@@ -161,6 +186,36 @@ func (c *Client) Products() *Products {
 	return &Products{client: c}
 }
 
+// Quotes returns the quotes API.
+func (c *Client) Quotes() *Quotes {
+	return &Quotes{client: c}
+}
+
+// RateCards returns the rate cards API.
+func (c *Client) RateCards() *RateCards {
+	return &RateCards{client: c}
+}
+
+// ResourceTypes returns the resource types API.
+func (c *Client) ResourceTypes() *ResourceTypes {
+	return &ResourceTypes{client: c}
+}
+
+// Resources returns the resources API.
+func (c *Client) Resources() *Resources {
+	return &Resources{client: c}
+}
+
+// Rollouts returns the rollouts API.
+func (c *Client) Rollouts() *Rollouts {
+	return &Rollouts{client: c}
+}
+
+// SpendLimits returns the spend limits API.
+func (c *Client) SpendLimits() *SpendLimits {
+	return &SpendLimits{client: c}
+}
+
 // Subscriptions returns the subscriptions API.
 func (c *Client) Subscriptions() *Subscriptions {
 	return &Subscriptions{client: c}
@@ -171,12 +226,7 @@ func (c *Client) Usage() *Usage {
 	return &Usage{client: c}
 }
 
-// UsageCosts returns the usage costs API.
-func (c *Client) UsageCosts() *UsageCosts {
-	return &UsageCosts{client: c}
-}
-
-// WebhookEndpoints returns the webhook endpoints API.
-func (c *Client) WebhookEndpoints() *WebhookEndpoints {
-	return &WebhookEndpoints{client: c}
+// WebhooksAPI returns the webhooks API.
+func (c *Client) WebhooksAPI() *WebhooksAPI {
+	return &WebhooksAPI{client: c}
 }

@@ -9,23 +9,23 @@ import (
 
 // TrialEndedEventData is the TrialEndedEventData object of the Meteroid API.
 //
-// A subscription's trial ended, and how; sent again when an outcome awaiting a payment or a
-// decision resolves.
+// A subscription's trial ended, and where it stands (`status`). Sent again when a trial
+// awaiting a payment or a decision resolves.
 type TrialEndedEventData struct {
-	CustomerID CustomerID `json:"customer_id"`
+	Customer CustomerRef `json:"customer"`
 
+	// The trial's end, exclusive.
+	EndDate Date `json:"end_date"`
+
+	// When it ended.
 	// RFC 3339 timestamp.
 	EndedAt time.Time `json:"ended_at"`
 
-	Outcome TrialEndOutcome `json:"outcome"`
+	// Where it stands once ended.
+	Status TrialStatus `json:"status"`
 
-	SubscriptionID SubscriptionID `json:"subscription_id"`
-
-	// The trial's end, exclusive.
-	TrialEnd Date `json:"trial_end"`
-
-	// The trial offer it was redeemed from.
-	TrialOfferID *string `json:"trial_offer_id,omitempty"`
+	// The subscription, as `GET /subscriptions/{id}` reads it.
+	Subscription Subscription `json:"subscription"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -38,11 +38,11 @@ func (v *TrialEndedEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "TrialEndedEventData", "customer_id", "ended_at", "outcome", "subscription_id", "trial_end")
+	fields, err := objectFields(data, "TrialEndedEventData", "customer", "end_date", "ended_at", "status", "subscription")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "customer_id", "ended_at", "outcome", "subscription_id", "trial_end", "trial_offer_id")
+	v.ExtraFields = extraFields(fields, "customer", "end_date", "ended_at", "status", "subscription")
 	return nil
 }
 

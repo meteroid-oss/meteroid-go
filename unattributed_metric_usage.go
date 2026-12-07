@@ -9,22 +9,28 @@ import (
 
 // UnattributedMetricUsage is the UnattributedMetricUsage object of the Meteroid API.
 //
-// A metric's usage over `[from, until)` that no subscription bills: only subscriptions for
-// resources price the metric, and the usage is attributed to none of their resources.
+// A stretch of a metric's usage no subscription bills.
 type UnattributedMetricUsage struct {
+	// The stretch's start, inclusive.
 	// RFC 3339 timestamp.
 	From time.Time `json:"from"`
 
-	MetricCode string `json:"metric_code"`
+	// The metric.
+	Metric MetricRef `json:"metric"`
 
-	MetricID BillableMetricID `json:"metric_id"`
+	// The metric's name.
+	Name string `json:"name"`
 
-	MetricName string `json:"metric_name"`
+	// The usage no subscription bills, aggregated as the metric aggregates.
+	Quantity string `json:"quantity"`
 
-	TotalValue string `json:"total_value"`
+	// The subscriptions for a resource pricing the metric then, none of whose resources the
+	// usage is attributed to.
+	Subscriptions RequiredSlice[SubscriptionRef] `json:"subscriptions"`
 
+	// The stretch's end, exclusive.
 	// RFC 3339 timestamp.
-	Until time.Time `json:"until"`
+	To time.Time `json:"to"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -37,11 +43,11 @@ func (v *UnattributedMetricUsage) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "UnattributedMetricUsage", "from", "metric_code", "metric_id", "metric_name", "total_value", "until")
+	fields, err := objectFields(data, "UnattributedMetricUsage", "from", "metric", "name", "quantity", "subscriptions", "to")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "from", "metric_code", "metric_id", "metric_name", "total_value", "until")
+	v.ExtraFields = extraFields(fields, "from", "metric", "name", "quantity", "subscriptions", "to")
 	return nil
 }
 

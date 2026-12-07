@@ -8,39 +8,25 @@ import (
 )
 
 // WalletBalanceLowEvent is the WalletBalanceLowEvent object of the Meteroid API.
+//
+// The payload of `wallet.balance_low` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletBalanceLowEventData`.
 type WalletBalanceLowEvent struct {
-	// The balance when it fell below `threshold`, in minor units: the wallet's `balance`, all
-	// its credit on account net of the unbilled usage it pays, including credit that belongs to
-	// a subscription or is limited to usage or products. Sent once per crossing, for the lowest
-	// threshold crossed; it re-arms once the balance is back at the threshold. Because that
-	// credit counts here and not in `wallet.depleted`, a wallet can be depleted without this
-	// event firing.
-	Balance int64 `json:"balance"`
+	// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+	APIVersion string `json:"api_version"`
 
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
+	// When the event was recorded.
+	// RFC 3339 timestamp.
+	CreatedAt time.Time `json:"created_at"`
 
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
+	Data WalletBalanceLowEventData `json:"data"`
 
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
-
-	CustomerID CustomerID `json:"customer_id"`
-
-	// The part of `balance` that pays any charge of any subscription: what automatic top-ups
-	// refill and `wallet.depleted` watches. Absent on events recorded before it was reported.
-	SharedBalance *int64 `json:"shared_balance,omitempty"`
-
-	// The low-balance threshold crossed, in the same minor units.
-	Threshold int64 `json:"threshold"`
-
+	// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
 	ID EventID `json:"id"`
 
-	// RFC 3339 timestamp.
-	Timestamp time.Time `json:"timestamp"`
-
-	Type EventType `json:"type"`
+	// The event type, which tells the payloads of `WebhookEvent` apart.
+	//
+	// Encodes as "wallet.balance_low" when left empty.
+	Type string `json:"type"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -53,16 +39,19 @@ func (v *WalletBalanceLowEvent) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletBalanceLowEvent", "balance", "customer_id", "threshold", "id", "timestamp", "type")
+	fields, err := objectFields(data, "WalletBalanceLowEvent", "api_version", "created_at", "data", "id")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "balance", "credit_unit", "credit_unit_precision", "currency", "customer_id", "shared_balance", "threshold", "id", "timestamp", "type")
+	v.ExtraFields = extraFields(fields, "api_version", "created_at", "data", "id", "type")
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler, sending ExtraFields along.
+// MarshalJSON implements json.Marshaler, sending ExtraFields along and filling in the discriminator.
 func (v WalletBalanceLowEvent) MarshalJSON() ([]byte, error) {
 	type plain WalletBalanceLowEvent
+	if v.Type == "" {
+		v.Type = "wallet.balance_low"
+	}
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }

@@ -9,8 +9,8 @@ import (
 
 // CreditBalanceExplain is the CreditBalanceExplain object of the Meteroid API.
 //
-// A limit counted from a credit balance: the credit in its unit the deciding subscription can
-// spend, as the check read it.
+// A limit counted from credits: the credit in its unit the deciding subscription can spend, as
+// the check read it.
 type CreditBalanceExplain struct {
 	// RFC 3339 timestamp.
 	AsOf time.Time `json:"as_of"`
@@ -23,7 +23,7 @@ type CreditBalanceExplain struct {
 	Live bool `json:"live"`
 
 	// Absent without a wallet in the unit, which reads 0.
-	WalletID *string `json:"wallet_id,omitempty"`
+	Wallet *string `json:"wallet,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -40,7 +40,7 @@ func (v *CreditBalanceExplain) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "as_of", "balance", "live", "wallet_id")
+	v.ExtraFields = extraFields(fields, "as_of", "balance", "live", "wallet")
 	return nil
 }
 

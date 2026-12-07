@@ -6,13 +6,19 @@ import "encoding/json"
 
 // WebhookHeaderInput is the WebhookHeaderInput object of the Meteroid API.
 //
-// A custom header to send with every delivery. A sensitive header is write-only:
-// it is never returned, and on update sending it without a value keeps its value.
+// A header to send with every delivery. A sensitive one is write-only; in a patch, one sent
+// without a value keeps the value it has.
 type WebhookHeaderInput struct {
+	// The header's name, unique ignoring case. Meteroid sets `webhook-*`, `svix-*`,
+	// `proxy-*`, `content-type`, `user-agent` and the connection's headers (`host`,
+	// `content-length`…): those are refused.
 	Name string `json:"name"`
 
+	// Write-only: its value is stored encrypted and never read back.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// Its value, without a line break. Required, but on a sensitive header of a patch, where
+	// leaving it out keeps the value it has.
 	Value *string `json:"value,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

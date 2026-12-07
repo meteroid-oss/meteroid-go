@@ -6,26 +6,70 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 )
 
 // SubscriptionsListOptions carries the optional query and header parameters of
 // [Subscriptions.List]. Leave a field nil to omit it.
 type SubscriptionsListOptions struct {
-	// Filter by customer ID or alias
-	CustomerID *string
+	// Only this customer's: its id or external id.
+	Customer *string
 
-	PlanID *PlanID
+	// Only those on this plan, by code or id.
+	Plan *string
 
-	Statuses []SubscriptionStatusEnum
+	// Only those in one of these statuses: repeat the parameter for several
+	// (`?status=active&status=trial_active`).
+	Status []SubscriptionStatus
 
-	// Sort order. Format: `column.direction`. Allowed columns: `customer_name`, `plan_name`, `mrr_cents`, `billing_start_date`, `end_date`, `status`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-	OrderBy *string
+	// Only those changed after this moment (RFC 3339), to sync changes since a last read. A
+	// change can commit under a time earlier than one already read: ask from the latest
+	// `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+	UpdatedAfter *time.Time
 
-	// Page number (0-indexed)
-	Page *int32
+	// Only those created after this moment (RFC 3339).
+	CreatedAfter *time.Time
 
-	// Number of items per page
-	PerPage *int32
+	// Only those created before this moment (RFC 3339).
+	CreatedBefore *time.Time
+
+	// Only those whose trial is ending (running, ending within `trial_ends_within_days`),
+	// awaiting a decision or awaiting payment.
+	Trial *TrialListParam
+
+	// With `trial=ending`: within this many days from today, 1 to 3650; 7 by default.
+	TrialEndsWithinDays *int32
+
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
+
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
+
+	// `desc`, newest first (the default), or `asc`, oldest first.
+	Order *Order
+}
+
+// SubscriptionsRevokeCancellationOptions carries the optional query and header parameters of
+// [Subscriptions.RevokeCancellation]. Leave a field nil to omit it.
+type SubscriptionsRevokeCancellationOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// SubscriptionsEndGrantOptions carries the optional query and header parameters of
+// [Subscriptions.EndGrant]. Leave a field nil to omit it.
+type SubscriptionsEndGrantOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
 }
 
 // Subscriptions groups the subscriptions operations of the Meteroid API.
@@ -33,37 +77,94 @@ type Subscriptions struct {
 	client *Client
 }
 
-// fetchList sends GET /api/v1/subscriptions and decodes the response, for [Subscriptions.List].
-func (a *Subscriptions) fetchList(ctx context.Context, options *SubscriptionsListOptions, opts ...RequestOption) (*SubscriptionListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/subscriptions", opts)
+// Amendments returns the amendments API.
+func (a *Subscriptions) Amendments() *SubscriptionsAmendments {
+	return &SubscriptionsAmendments{client: a.client}
+}
+
+// Coupons returns the coupons API.
+func (a *Subscriptions) Coupons() *SubscriptionsCoupons {
+	return &SubscriptionsCoupons{client: a.client}
+}
+
+// Levels returns the levels API.
+func (a *Subscriptions) Levels() *SubscriptionsLevels {
+	return &SubscriptionsLevels{client: a.client}
+}
+
+// Phases returns the phases API.
+func (a *Subscriptions) Phases() *SubscriptionsPhases {
+	return &SubscriptionsPhases{client: a.client}
+}
+
+// PlanChange returns the plan change API.
+func (a *Subscriptions) PlanChange() *SubscriptionsPlanChange {
+	return &SubscriptionsPlanChange{client: a.client}
+}
+
+// Quantities returns the quantities API.
+func (a *Subscriptions) Quantities() *SubscriptionsQuantities {
+	return &SubscriptionsQuantities{client: a.client}
+}
+
+// Schedule returns the schedule API.
+func (a *Subscriptions) Schedule() *SubscriptionsSchedule {
+	return &SubscriptionsSchedule{client: a.client}
+}
+
+// Trial returns the trial API.
+func (a *Subscriptions) Trial() *SubscriptionsTrial {
+	return &SubscriptionsTrial{client: a.client}
+}
+
+// fetchList sends GET /api/v2/subscriptions and decodes the response, for [Subscriptions.List].
+func (a *Subscriptions) fetchList(ctx context.Context, options *SubscriptionsListOptions, opts ...RequestOption) (*SubscriptionList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions", opts)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	if options != nil && options.CustomerID != nil {
-		req.SetQueryParam("customer_id", *options.CustomerID)
+	if options != nil && options.Customer != nil {
+		req.SetQueryParam("customer", *options.Customer)
 	}
-	if options != nil && options.PlanID != nil {
-		req.SetQueryParam("plan_id", formatValue(*options.PlanID))
+	if options != nil && options.Plan != nil {
+		req.SetQueryParam("plan", *options.Plan)
 	}
-	if options != nil && len(options.Statuses) > 0 {
-		for _, item := range options.Statuses {
-			req.AddQueryParam("statuses", formatValue(item))
+	if options != nil && len(options.Status) > 0 {
+		for _, item := range options.Status {
+			req.AddQueryParam("status", formatValue(item))
 		}
 	}
-	if options != nil && options.OrderBy != nil {
-		req.SetQueryParam("order_by", *options.OrderBy)
+	if options != nil && options.UpdatedAfter != nil {
+		req.SetQueryParam("updated_after", formatTime(*options.UpdatedAfter))
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.CreatedAfter != nil {
+		req.SetQueryParam("created_after", formatTime(*options.CreatedAfter))
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.CreatedBefore != nil {
+		req.SetQueryParam("created_before", formatTime(*options.CreatedBefore))
 	}
-	var out SubscriptionListResponse
+	if options != nil && options.Trial != nil {
+		req.SetQueryParam("trial", formatValue(*options.Trial))
+	}
+	if options != nil && options.TrialEndsWithinDays != nil {
+		req.SetQueryParam("trial_ends_within_days", formatInt(int64(*options.TrialEndsWithinDays)))
+	}
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
+	}
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
+	}
+	if options != nil && options.Order != nil {
+		req.SetQueryParam("order", formatValue(*options.Order))
+	}
+	var out SubscriptionList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -71,13 +172,13 @@ func (a *Subscriptions) fetchList(ctx context.Context, options *SubscriptionsLis
 }
 
 // SubscriptionsListPage is a page of [Subscriptions.List]. It embeds the
-// decoded [SubscriptionListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded SubscriptionListResponse.
+// decoded [SubscriptionList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded SubscriptionList.
 type SubscriptionsListPage struct {
-	SubscriptionListResponse
+	SubscriptionList
 
 	// Items holds the items of this page.
-	Items []Subscription
+	Items []SubscriptionSummary
 
 	next func(ctx context.Context) (*SubscriptionsListPage, error)
 }
@@ -96,14 +197,17 @@ func (p *SubscriptionsListPage) NextPage(ctx context.Context) (*SubscriptionsLis
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the SubscriptionListResponse of the page, as received.
+// MarshalJSON encodes the SubscriptionList of the page, as received.
 func (p SubscriptionsListPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.SubscriptionListResponse)
+	return json.Marshal(&p.SubscriptionList)
 }
 
-func (p *SubscriptionsListPage) pageItems() []Subscription { return p.Items }
+func (p *SubscriptionsListPage) pageItems() []SubscriptionSummary { return p.Items }
 
-// List subscriptions with optional filtering by customer or plan.
+// List subscriptions
+//
+// The tenant's subscriptions, newest first unless `order=asc`, paged by cursor, without what is
+// read on a single one (charges, quantities, add-ons, coupons, schedule).
 //
 // [Subscriptions.ListAutoPaging] iterates over every item instead.
 func (a *Subscriptions) List(ctx context.Context, options *SubscriptionsListOptions, opts ...RequestOption) (*SubscriptionsListPage, error) {
@@ -115,19 +219,22 @@ func (a *Subscriptions) List(ctx context.Context, options *SubscriptionsListOpti
 	if err != nil {
 		return nil, err
 	}
-	page := &SubscriptionsListPage{SubscriptionListResponse: *resp, Items: resp.Data}
+	page := &SubscriptionsListPage{SubscriptionList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
 	page.next = func(ctx context.Context) (*SubscriptionsListPage, error) {
 		return a.List(ctx, &params, opts...)
 	}
@@ -136,136 +243,304 @@ func (a *Subscriptions) List(ctx context.Context, options *SubscriptionsListOpti
 
 // ListAutoPaging iterates over every item of [Subscriptions.List], fetching
 // further pages on demand.
-func (a *Subscriptions) ListAutoPaging(ctx context.Context, options *SubscriptionsListOptions, opts ...RequestOption) *AutoPager[Subscription] {
-	return newAutoPager[Subscription](ctx, func(ctx context.Context) (*SubscriptionsListPage, error) {
+func (a *Subscriptions) ListAutoPaging(ctx context.Context, options *SubscriptionsListOptions, opts ...RequestOption) *AutoPager[SubscriptionSummary] {
+	return newAutoPager[SubscriptionSummary](ctx, func(ctx context.Context) (*SubscriptionsListPage, error) {
 		return a.List(ctx, options, opts...)
 	})
 }
 
-// Create subscription
+// Create a subscription
 //
-// Create a new subscription for a customer with a specific plan.
-func (a *Subscriptions) Create(ctx context.Context, subscriptionCreateRequest SubscriptionCreateRequest, opts ...RequestOption) (*SubscriptionDetails, error) {
-	req := newRequest(http.MethodPost, "/api/v1/subscriptions", opts)
+// Puts a customer on a plan. It is sold in the customer's currency when the plan sells it, else
+// in the plan's; a `currency` sent must match. A refused offer or coupon answers its code
+// (`already_redeemed`, `not_redeemable`, `not_eligible`, `not_applicable`…) at `/offer` or
+// `/coupons/*`. A retry with the same `Idempotency-Key` never creates a second subscription.
+func (a *Subscriptions) Create(ctx context.Context, idempotencyKey string, createSubscription CreateSubscription, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions", opts)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
-	req.SetJSONBody(subscriptionCreateRequest)
-	var out SubscriptionDetails
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	req.SetJSONBody(createSubscription)
+	var out Subscription
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Retrieve sends GET /api/v1/subscriptions/{subscription_id}.
+// Retrieve sends GET /api/v2/subscriptions/{id_or_external_id}.
 //
-// # Get subscription details
+// # Get a subscription
 //
-// Retrieve detailed information about a subscription including price components and schedules.
-func (a *Subscriptions) Retrieve(ctx context.Context, subscriptionID string, opts ...RequestOption) (*SubscriptionDetails, error) {
-	req := newRequest(http.MethodGet, "/api/v1/subscriptions/{subscription_id}", opts)
-	req.SetPathParam("subscription_id", subscriptionID)
+// By id, or by the external id it was created with.
+func (a *Subscriptions) Retrieve(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	var out SubscriptionDetails
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// Update subscription settings like payment configuration, billing options, etc.
-func (a *Subscriptions) Update(ctx context.Context, subscriptionID string, subscriptionUpdateRequest SubscriptionUpdateRequest, opts ...RequestOption) (*SubscriptionUpdateResponse, error) {
-	req := newRequest(http.MethodPatch, "/api/v1/subscriptions/{subscription_id}", opts)
-	req.SetPathParam("subscription_id", subscriptionID)
-	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetJSONBody(subscriptionUpdateRequest)
-	var out SubscriptionUpdateResponse
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// Cancel subscription
-//
-// Cancel a subscription either immediately or at the end of the billing period.
-func (a *Subscriptions) Cancel(ctx context.Context, subscriptionID string, cancelSubscriptionRequest CancelSubscriptionRequest, opts ...RequestOption) (*CancelSubscriptionResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/subscriptions/{subscription_id}/cancel", opts)
-	req.SetPathParam("subscription_id", subscriptionID)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	req.SetJSONBody(cancelSubscriptionRequest)
-	var out CancelSubscriptionResponse
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// ListEntitlements sends GET /api/v1/subscriptions/{subscription_id}/entitlements.
-//
-// List subscription entitlements
-func (a *Subscriptions) ListEntitlements(ctx context.Context, subscriptionID string, opts ...RequestOption) (*EffectiveEntitlementListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/subscriptions/{subscription_id}/entitlements", opts)
-	req.SetPathParam("subscription_id", subscriptionID)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
-	}
-	var out EffectiveEntitlementListResponse
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// RetrieveSummary sends GET /api/v1/subscriptions/{subscription_id}/summary.
-//
-// # Get subscription summary
-//
-// Retrieve a subscription without its components, add-ons, coupons and entitlements: the same
-// shape as list items, for callers that only need status and billing dates.
-func (a *Subscriptions) RetrieveSummary(ctx context.Context, subscriptionID string, opts ...RequestOption) (*Subscription, error) {
-	req := newRequest(http.MethodGet, "/api/v1/subscriptions/{subscription_id}/summary", opts)
-	req.SetPathParam("subscription_id", subscriptionID)
-	req.errors = errorSchemas{
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	var out Subscription
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Update a subscription
+//
+// A JSON merge patch: a field left out is unchanged, `null` clears it. `custom_properties`
+// merge; `entitlement_overrides` is replaced whole; the resource changes only before
+// activation. An end date inside a billed period is a cancellation on that date. A refused
+// patch changes nothing. Change the plan, charges and seats through the change endpoints.
+func (a *Subscriptions) Update(ctx context.Context, idOrExternalID string, updateSubscription UpdateSubscription, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodPatch, "/api/v2/subscriptions/{id_or_external_id}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetJSONBody(updateSubscription)
+	var out Subscription
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Activate a subscription
+//
+// Starts a subscription created with `activation: manual`, as its start date would have: it
+// opens its first period and bills it, unless a free trial defers billing to the trial's end.
+// The change result names the invoice issued, if any. An `Idempotency-Key` is required.
+func (a *Subscriptions) Activate(ctx context.Context, idOrExternalID string, idempotencyKey string, opts ...RequestOption) (*ChangeResult, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/activate", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	var out ChangeResult
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Cancel a subscription
+//
+// `immediate` (the period settles through now), at `period_end`, or on a `date` (today or
+// later, not after the subscription's end). An immediate cancellation answers the final invoice
+// and its credit note. A new cancellation replaces a scheduled one; `POST …/cancel/revoke`
+// revokes it. An ended subscription is refused (`409`). Dated before the day its contract term
+// lets it end, a lock-in refuses it (`409`) unless `end_term_early` gives the reason; a term
+// with an early-termination fee bills it on the final invoice and keeps the period billed in
+// advance.
+func (a *Subscriptions) Cancel(ctx context.Context, idOrExternalID string, idempotencyKey string, cancelSubscription CancelSubscription, opts ...RequestOption) (*ChangeResult, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/cancel", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	req.SetJSONBody(cancelSubscription)
+	var out ChangeResult
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PreviewCancellation sends POST /api/v2/subscriptions/{id_or_external_id}/cancel/preview.
+//
+// # Preview a cancellation
+//
+// When the cancellation would take effect, and what it would issue: the invoice settling the
+// period it ends (what was consumed until then) and the credit note giving back the time billed
+// in advance after it, each as the facts with the ending laid over them price it. One that
+// cannot be priced is left out and named in `missing` (`incomplete: true`). A cancellation
+// ending its contract term early reads what that bills (`early_termination`), its fee and the
+// milestones it bills on the final invoice; with `end_term_early`, as the operator ends it.
+func (a *Subscriptions) PreviewCancellation(ctx context.Context, idOrExternalID string, cancelSubscription CancelSubscription, opts ...RequestOption) (*ChangePreview, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/cancel/preview", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetJSONBody(cancelSubscription)
+	var out ChangePreview
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeCancellation sends POST /api/v2/subscriptions/{id_or_external_id}/cancel/revoke.
+//
+// # Revoke a cancellation
+//
+// Withdraws the cancellation waiting for its date: the subscription renews again. The same as
+// `DELETE …/schedule/{id}` with the cancellation's id, without reading the schedule first.
+func (a *Subscriptions) RevokeCancellation(ctx context.Context, idOrExternalID string, options *SubscriptionsRevokeCancellationOptions, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/cancel/revoke", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Subscription
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// EndGrant sends POST /api/v2/subscriptions/{id_or_external_id}/grants/{id}/end.
+//
+// # End a subscription's grant
+//
+// Ends one grant of the subscription's offer now:
+// - a discount stops applying to invoices finalized from now; issued ones keep it;
+// - credit ends, the rest lapsing as at expiry;
+// - an entitlement or a dated add-on's free window ends today.
+//
+// Sends `offer.grant_ended` once, reason `revoked`. On a subscription not started, a grant that
+// applied nothing yet is refused (`not_applicable`): cancel the subscription instead.
+func (a *Subscriptions) EndGrant(ctx context.Context, idOrExternalID string, id string, options *SubscriptionsEndGrantOptions, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/grants/{id}/end", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out Subscription
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ApplyOffer sends POST /api/v2/subscriptions/{id_or_external_id}/offers.
+//
+// # Apply an offer to a subscription
+//
+// Plan feature.
+//
+// Gives a running subscription (active or in its trial, no cancellation or plan change pending)
+// a catalog offer's grants now: from today, its discounts from the next period, the period in
+// course billed as it is. Refused for an offer with a trial, one the subscription has, one the
+// customer was already given, or discounts that would start after the subscription's end.
+func (a *Subscriptions) ApplyOffer(ctx context.Context, idOrExternalID string, idempotencyKey string, applyOffer ApplyOffer, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/offers", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	req.SetHeader("Idempotency-Key", idempotencyKey)
+	req.SetJSONBody(applyOffer)
+	var out Subscription
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RetrieveUpcomingInvoice sends GET /api/v2/subscriptions/{id_or_external_id}/upcoming-invoice.
+//
+// # Get a subscription's upcoming invoice
+//
+// The next invoice as it would be issued today; nothing is written. It holds the next period's
+// fixed charges, this period's usage so far, discounts, tax and any scheduled change. Applied
+// credit is an estimate. For where usage is heading, read the subscription's usage
+// (`projected_costs`). Counts towards the usage reads' rate limit.
+func (a *Subscriptions) RetrieveUpcomingInvoice(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*UpcomingInvoice, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/upcoming-invoice", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out UpcomingInvoice
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

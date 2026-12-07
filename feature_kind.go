@@ -4,15 +4,17 @@ package meteroid
 
 // FeatureKind is one of [AllFeatureKindValues], or a value this SDK version
 // does not know.
+//
+// What a feature grants: `boolean` on or off, a `value`, or a `limit` on usage.
 type FeatureKind string
 
 // Known values of FeatureKind.
 //
 // The API may add new values over time; unknown values round-trip unchanged.
 const (
-	FeatureKindBoolean FeatureKind = "BOOLEAN"
-	FeatureKindValue   FeatureKind = "VALUE"
-	FeatureKindLimit   FeatureKind = "LIMIT"
+	FeatureKindBoolean FeatureKind = "boolean"
+	FeatureKindValue   FeatureKind = "value"
+	FeatureKindLimit   FeatureKind = "limit"
 )
 
 // AllFeatureKindValues lists every FeatureKind value known to this SDK version.

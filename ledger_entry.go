@@ -9,65 +9,60 @@ import (
 
 // LedgerEntry is the LedgerEntry object of the Meteroid API.
 //
-// One movement of a customer's credit.
+// One movement of the customer's credit.
 type LedgerEntry struct {
-	// Signed change to the credit on account, in minor units.
+	// Signed change of the credit on account.
 	Amount int64 `json:"amount"`
 
-	// What the moved credit's grant pays: ALL any charge, USAGE only usage charges.
-	AppliesTo CreditAppliesTo `json:"applies_to"`
+	// What the grant's credit pays.
+	AppliesTo AppliesTo `json:"applies_to"`
 
-	// The credit on account after this entry, whatever it applies to.
+	// The credit on account after it.
 	BalanceAfter int64 `json:"balance_after"`
 
-	// The share of its grant's cost this entry moved, signed like `amount`: for credit applied
-	// to an invoice it is recognized revenue, for expired credit breakage, for a reversal a
-	// refund. Absent when the grant has no cost.
-	Cost *CreditCost `json:"cost,omitempty"`
+	// The share of its grant's cost it moved, signed like `amount`.
+	Cost *Money `json:"cost,omitempty"`
 
-	// The grant the credit moved in or out of.
-	CreditGrantID string `json:"credit_grant_id"`
+	// The credit note that gave the credit back or removed it.
+	CreditNote *CreditNoteRef `json:"credit_note,omitempty"`
 
-	// The credit note that gave the credit back or took it back.
-	CreditNoteID *string `json:"credit_note_id"`
-
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
+	// The credit unit its amounts are in; absent for a currency.
+	CreditUnit *CreditUnitRef `json:"credit_unit,omitempty"`
 
 	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
 	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
 
-	// Absent in a credit unit ledger.
-	Currency *Currency `json:"currency,omitempty"`
+	// The currency of its amounts (ISO 4217); absent for a credit unit ledger.
+	Currency *string `json:"currency,omitempty"`
 
-	// When the movement took effect; the ledger is ordered by it.
+	// When the movement took effect: the ledger's order.
 	// RFC 3339 timestamp.
 	EffectiveAt time.Time `json:"effective_at"`
 
-	// The entry's id (`wle_…`).
-	ID string `json:"id"`
+	// The grant the credit moved in or out of.
+	Grant CreditGrantID `json:"grant"`
 
-	// The invoice the credit was applied to, bought on, or given back by.
-	InvoiceID *string `json:"invoice_id"`
+	// The movement's id.
+	ID LedgerEntryID `json:"id"`
 
-	// Why the credit moved, as shown on the ledger.
+	// The invoice the credit was applied to or given back by.
+	Invoice *InvoiceRef `json:"invoice,omitempty"`
+
+	// Why the credit moved, as the ledger shows it.
 	Reason string `json:"reason"`
 
-	// When the movement was recorded.
+	// When it was recorded.
 	// RFC 3339 timestamp.
 	RecordedAt time.Time `json:"recorded_at"`
 
 	// Your own reference, e.g. a contract or support ticket.
 	Reference *string `json:"reference,omitempty"`
 
-	// Position within the currency's ledger in the order the movements took effect, from 1. A
-	// movement recorded later with an earlier date shifts the positions after it: identify an
-	// entry by its `id`.
+	// Position in the wallet's ledger, from 1, in the order movements took effect.
 	Sequence int64 `json:"sequence"`
 
-	// The subscription the moved credit's grant belongs to; null when it pays any of the
-	// customer's subscriptions.
-	SubscriptionID *string `json:"subscription_id"`
+	// The subscription the grant belongs to, when it belongs to one.
+	Subscription *SubscriptionRef `json:"subscription,omitempty"`
 
 	// What moved the credit.
 	Type LedgerEntryType `json:"type"`
@@ -83,11 +78,11 @@ func (v *LedgerEntry) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "LedgerEntry", "amount", "applies_to", "balance_after", "credit_grant_id", "effective_at", "id", "reason", "recorded_at", "sequence", "type")
+	fields, err := objectFields(data, "LedgerEntry", "amount", "applies_to", "balance_after", "effective_at", "grant", "id", "reason", "recorded_at", "sequence", "type")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "applies_to", "balance_after", "cost", "credit_grant_id", "credit_note_id", "credit_unit", "credit_unit_precision", "currency", "effective_at", "id", "invoice_id", "reason", "recorded_at", "reference", "sequence", "subscription_id", "type")
+	v.ExtraFields = extraFields(fields, "amount", "applies_to", "balance_after", "cost", "credit_note", "credit_unit", "credit_unit_precision", "currency", "effective_at", "grant", "id", "invoice", "reason", "recorded_at", "reference", "sequence", "subscription", "type")
 	return nil
 }
 

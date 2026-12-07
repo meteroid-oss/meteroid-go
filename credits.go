@@ -8,20 +8,20 @@ import (
 	"net/http"
 )
 
-// CreditsListCustomerCreditLedgerOptions carries the optional query and header parameters of
-// [Credits.ListCustomerCreditLedger]. Leave a field nil to omit it.
-type CreditsListCustomerCreditLedgerOptions struct {
-	// Defaults to the customer's currency.
-	Currency *Currency
+// CreditsListLedgerOptions carries the optional query and header parameters of
+// [Credits.ListLedger]. Leave a field nil to omit it.
+type CreditsListLedgerOptions struct {
+	// The ledger of this currency (ISO 4217); the customer's by default.
+	Currency *string
 
-	// The ledger of this credit unit (its code) instead of a currency; excludes `currency`.
+	// The ledger of this credit unit (its code) instead; excludes `currency`.
 	CreditUnit *string
 
-	// Page number (0-indexed)
-	Page *int32
+	// How many items, 1 to 100; 20 by default.
+	Limit *int32
 
-	// Number of items per page
-	PerPage *int32
+	// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+	After *string
 }
 
 // Credits groups the credits operations of the Meteroid API.
@@ -39,142 +39,148 @@ func (a *Credits) Wallets() *CreditsWallets {
 	return &CreditsWallets{client: a.client}
 }
 
-// fetchListCustomerCreditLedger sends GET /api/v1/customers/{id_or_alias}/credit-ledger and decodes the response, for [Credits.ListCustomerCreditLedger].
-func (a *Credits) fetchListCustomerCreditLedger(ctx context.Context, idOrAlias string, options *CreditsListCustomerCreditLedgerOptions, opts ...RequestOption) (*LedgerListResponse, error) {
-	req := newRequest(http.MethodGet, "/api/v1/customers/{id_or_alias}/credit-ledger", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// fetchListLedger sends GET /api/v2/customers/{id_or_external_id}/credit-ledger and decodes the response, for [Credits.ListLedger].
+func (a *Credits) fetchListLedger(ctx context.Context, idOrExternalID string, options *CreditsListLedgerOptions, opts ...RequestOption) (*LedgerEntryList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/credit-ledger", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	if options != nil && options.Currency != nil {
-		req.SetQueryParam("currency", formatValue(*options.Currency))
+		req.SetQueryParam("currency", *options.Currency)
 	}
 	if options != nil && options.CreditUnit != nil {
 		req.SetQueryParam("credit_unit", *options.CreditUnit)
 	}
-	if options != nil && options.Page != nil {
-		req.SetQueryParam("page", formatInt(int64(*options.Page)))
+	if options != nil && options.Limit != nil {
+		req.SetQueryParam("limit", formatInt(int64(*options.Limit)))
 	}
-	if options != nil && options.PerPage != nil {
-		req.SetQueryParam("per_page", formatInt(int64(*options.PerPage)))
+	if options != nil && options.After != nil {
+		req.SetQueryParam("after", *options.After)
 	}
-	var out LedgerListResponse
+	var out LedgerEntryList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// CreditsListCustomerCreditLedgerPage is a page of [Credits.ListCustomerCreditLedger]. It embeds the
-// decoded [LedgerListResponse], promoting its fields, with the Items of the page; a field
-// named like a page member stays reachable through the embedded LedgerListResponse.
-type CreditsListCustomerCreditLedgerPage struct {
-	LedgerListResponse
+// CreditsListLedgerPage is a page of [Credits.ListLedger]. It embeds the
+// decoded [LedgerEntryList], promoting its fields, with the Items of the page; a field
+// named like a page member stays reachable through the embedded LedgerEntryList.
+type CreditsListLedgerPage struct {
+	LedgerEntryList
 
 	// Items holds the items of this page.
 	Items []LedgerEntry
 
-	next func(ctx context.Context) (*CreditsListCustomerCreditLedgerPage, error)
+	next func(ctx context.Context) (*CreditsListLedgerPage, error)
 }
 
 // HasNextPage reports whether another page follows this one.
-func (p *CreditsListCustomerCreditLedgerPage) HasNextPage() bool {
+func (p *CreditsListLedgerPage) HasNextPage() bool {
 	return p != nil && p.next != nil
 }
 
 // NextPage fetches the page after this one. It returns nil and no error after
 // the last page.
-func (p *CreditsListCustomerCreditLedgerPage) NextPage(ctx context.Context) (*CreditsListCustomerCreditLedgerPage, error) {
+func (p *CreditsListLedgerPage) NextPage(ctx context.Context) (*CreditsListLedgerPage, error) {
 	if !p.HasNextPage() {
 		return nil, nil
 	}
 	return p.next(ctx)
 }
 
-// MarshalJSON encodes the LedgerListResponse of the page, as received.
-func (p CreditsListCustomerCreditLedgerPage) MarshalJSON() ([]byte, error) {
-	return json.Marshal(&p.LedgerListResponse)
+// MarshalJSON encodes the LedgerEntryList of the page, as received.
+func (p CreditsListLedgerPage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&p.LedgerEntryList)
 }
 
-func (p *CreditsListCustomerCreditLedgerPage) pageItems() []LedgerEntry { return p.Items }
+func (p *CreditsListLedgerPage) pageItems() []LedgerEntry { return p.Items }
 
-// ListCustomerCreditLedger sends GET /api/v1/customers/{id_or_alias}/credit-ledger and returns the first page of results.
+// ListLedger sends GET /api/v2/customers/{id_or_external_id}/credit-ledger and returns the first page of results.
 //
-// # List credit ledger entries
+// # List a customer's credit ledger
 //
-// Every movement of a customer's credit in one currency or credit unit, newest first, with the
-// credit on account after it: credit granted, applied to invoices, given back, expired or
-// rolled over.
+// Every movement of the customer's credit in one currency or credit unit, newest first (by when
+// it took effect, then when it was recorded), with the credit on account after it. Paged by
+// cursor: a movement recorded meanwhile with an earlier date shows on the page its date puts it
+// on, and no page skips or repeats one.
 //
-// [Credits.ListCustomerCreditLedgerAutoPaging] iterates over every item instead.
-func (a *Credits) ListCustomerCreditLedger(ctx context.Context, idOrAlias string, options *CreditsListCustomerCreditLedgerOptions, opts ...RequestOption) (*CreditsListCustomerCreditLedgerPage, error) {
-	var params CreditsListCustomerCreditLedgerOptions
+// [Credits.ListLedgerAutoPaging] iterates over every item instead.
+func (a *Credits) ListLedger(ctx context.Context, idOrExternalID string, options *CreditsListLedgerOptions, opts ...RequestOption) (*CreditsListLedgerPage, error) {
+	var params CreditsListLedgerOptions
 	if options != nil {
 		params = *options
 	}
-	resp, err := a.fetchListCustomerCreditLedger(ctx, idOrAlias, &params, opts...)
+	resp, err := a.fetchListLedger(ctx, idOrExternalID, &params, opts...)
 	if err != nil {
 		return nil, err
 	}
-	page := &CreditsListCustomerCreditLedgerPage{LedgerListResponse: *resp, Items: resp.Data}
+	page := &CreditsListLedgerPage{LedgerEntryList: *resp, Items: resp.Data}
 	if len(page.Items) == 0 {
 		return page, nil
 	}
-	current := int32(0)
-	if params.Page != nil {
-		current = *params.Page
-	}
-	if reached(current+1, resp.PaginationMeta.TotalPages) {
+	if !resp.HasMore {
 		return page, nil
 	}
-	next := current + 1
-	params.Page = &next
-	page.next = func(ctx context.Context) (*CreditsListCustomerCreditLedgerPage, error) {
-		return a.ListCustomerCreditLedger(ctx, idOrAlias, &params, opts...)
+	if resp.NextCursor == nil {
+		return page, nil
+	}
+	next := *resp.NextCursor
+	if next == "" || (params.After != nil && *params.After == next) {
+		return page, nil
+	}
+	params.After = &next
+
+	page.next = func(ctx context.Context) (*CreditsListLedgerPage, error) {
+		return a.ListLedger(ctx, idOrExternalID, &params, opts...)
 	}
 	return page, nil
 }
 
-// ListCustomerCreditLedgerAutoPaging iterates over every item of [Credits.ListCustomerCreditLedger], fetching
+// ListLedgerAutoPaging iterates over every item of [Credits.ListLedger], fetching
 // further pages on demand.
-func (a *Credits) ListCustomerCreditLedgerAutoPaging(ctx context.Context, idOrAlias string, options *CreditsListCustomerCreditLedgerOptions, opts ...RequestOption) *AutoPager[LedgerEntry] {
-	return newAutoPager[LedgerEntry](ctx, func(ctx context.Context) (*CreditsListCustomerCreditLedgerPage, error) {
-		return a.ListCustomerCreditLedger(ctx, idOrAlias, options, opts...)
+func (a *Credits) ListLedgerAutoPaging(ctx context.Context, idOrExternalID string, options *CreditsListLedgerOptions, opts ...RequestOption) *AutoPager[LedgerEntry] {
+	return newAutoPager[LedgerEntry](ctx, func(ctx context.Context) (*CreditsListLedgerPage, error) {
+		return a.ListLedger(ctx, idOrExternalID, options, opts...)
 	})
 }
 
-// CreateCustomerTopUp sends POST /api/v1/customers/{id_or_alias}/top-ups.
+// CreateTopUp sends POST /api/v2/customers/{id_or_external_id}/top-ups.
 //
-// # Create a top-up
+// # Top up a wallet
 //
-// Sells credit: CHARGE bills a saved payment method now, SEND_INVOICE grants it once paid. The
-// credit is PAID and applies to ALL charges. Currency credit is sold one for one, untaxed, as
-// its usage is taxed when invoiced. With `credit_unit`, sells credits of that unit at its
-// selling price in the customer's currency, taxed at purchase under the unit's product; refused
-// when the unit has no price in that currency or no product. Without a saved payment method,
-// CHARGE returns a hosted `checkout_url` where the customer pays.
-func (a *Credits) CreateCustomerTopUp(ctx context.Context, idOrAlias string, idempotencyKey string, createTopUpRequest CreateTopUpRequest, opts ...RequestOption) (*TopUpResponse, error) {
-	req := newRequest(http.MethodPost, "/api/v1/customers/{id_or_alias}/top-ups", opts)
-	req.SetPathParam("id_or_alias", idOrAlias)
+// Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
+// one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
+// effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
+// fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
+// (`PATCH /api/v2/credit-units/{id_or_code}`).
+func (a *Credits) CreateTopUp(ctx context.Context, idOrExternalID string, idempotencyKey string, createTopUp CreateTopUp, opts ...RequestOption) (*TopUp, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/top-ups", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
-		"400":     errorSchema[RestErrorResponse],
-		"401":     errorSchema[RestErrorResponse],
-		"404":     errorSchema[RestErrorResponse],
-		"409":     errorSchema[RestErrorResponse],
-		"429":     errorSchema[RestErrorResponse],
-		"500":     errorSchema[RestErrorResponse],
-		"503":     errorSchema[RestErrorResponse],
-		"default": errorSchema[RestErrorResponse],
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"402": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
 	}
 	req.SetHeader("Idempotency-Key", idempotencyKey)
-	req.SetJSONBody(createTopUpRequest)
-	var out TopUpResponse
+	req.SetJSONBody(createTopUp)
+	var out TopUp
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

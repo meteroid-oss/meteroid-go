@@ -6,47 +6,28 @@ import "encoding/json"
 
 // WalletCreditUnrecoveredEventData is the WalletCreditUnrecoveredEventData object of the Meteroid API.
 //
-// Purchased credit was already spent when its money came back.
+// Credit bought was spent when its money came back (a reversed payment, a refund): part of it
+// could not be taken back. Amounts in minor units of the wallet.
 type WalletCreditUnrecoveredEventData struct {
-	// `PAYMENT_DISPUTED` (lost to a dispute or chargeback), `PAYMENT_REVERSED` (a failed
-	// collection clawed back), `PAYMENT_REFUNDED` (a payment refunded without a credit note, at
-	// the provider or as an overpayment, after the credit it backed was spent) or
-	// `CREDIT_NOTE_REFUNDED`.
 	Cause string `json:"cause"`
 
-	// The refund credit note that caused the loss; absent for a reversed payment.
-	CreditNoteID *CreditNoteID `json:"credit_note_id,omitempty"`
+	CreditNote *CreditNoteRef `json:"credit_note,omitempty"`
 
-	// Unspent credit taken back from the wallet at the same time, in minor units.
 	CreditTakenBack int64 `json:"credit_taken_back"`
 
-	// The credit unit (its code) the amounts are in; absent for a currency.
-	CreditUnit *string `json:"credit_unit,omitempty"`
-
-	// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-	CreditUnitPrecision *int32 `json:"credit_unit_precision,omitempty"`
-
-	// Spent credit this event adds to the loss, in minor units. A failed collection reopens its
-	// invoice, which collects it again; a dispute's loss stays unless the dispute is won.
-	// `wallet.credit_recovered` reports what comes back.
 	CreditUnrecovered int64 `json:"credit_unrecovered"`
 
-	// The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-	// this event applies.
+	// What stays unrecovered of this money, every notice of it counted.
 	CreditUnrecoveredTotal int64 `json:"credit_unrecovered_total"`
 
-	// Absent when the amounts are in a credit unit.
-	Currency *string `json:"currency,omitempty"`
+	Customer CustomerRef `json:"customer"`
 
-	CustomerID CustomerID `json:"customer_id"`
+	Invoice *InvoiceRef `json:"invoice,omitempty"`
 
-	// The invoice whose money bought the credit; absent for a payment no invoice took (a
-	// plan-change payment kept as credit).
-	InvoiceID *InvoiceID `json:"invoice_id,omitempty"`
+	Payment *PaymentTransactionID `json:"payment,omitempty"`
 
-	// The payment whose reversal or reinstatement moved the loss; always set when `invoice_id`
-	// is absent.
-	PaymentID *PaymentTransactionID `json:"payment_id,omitempty"`
+	// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+	Wallet Wallet `json:"wallet"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -59,11 +40,11 @@ func (v *WalletCreditUnrecoveredEventData) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "WalletCreditUnrecoveredEventData", "cause", "credit_taken_back", "credit_unrecovered", "credit_unrecovered_total", "customer_id")
+	fields, err := objectFields(data, "WalletCreditUnrecoveredEventData", "cause", "credit_taken_back", "credit_unrecovered", "credit_unrecovered_total", "customer", "wallet")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "cause", "credit_note_id", "credit_taken_back", "credit_unit", "credit_unit_precision", "credit_unrecovered", "credit_unrecovered_total", "currency", "customer_id", "invoice_id", "payment_id")
+	v.ExtraFields = extraFields(fields, "cause", "credit_note", "credit_taken_back", "credit_unrecovered", "credit_unrecovered_total", "customer", "invoice", "payment", "wallet")
 	return nil
 }
 
