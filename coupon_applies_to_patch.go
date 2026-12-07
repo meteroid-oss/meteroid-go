@@ -11,8 +11,15 @@ type CouponAppliesToPatch struct {
 	// The add-ons, by id or code; replaces the list.
 	AddOns []string `json:"add_ons,omitzero"`
 
+	// Sent alone or with `products`, the charges it discounts are what was sent; past
+	// redemptions keep theirs.
+	ChargeKinds []CouponChargeKind `json:"charge_kinds,omitzero"`
+
 	// The plans, by id or code; replaces the list.
 	Plans []string `json:"plans,omitzero"`
+
+	// The products, by id or code; see `charge_kinds`.
+	Products []string `json:"products,omitzero"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -29,7 +36,7 @@ func (v *CouponAppliesToPatch) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "add_ons", "plans")
+	v.ExtraFields = extraFields(fields, "add_ons", "charge_kinds", "plans", "products")
 	return nil
 }
 

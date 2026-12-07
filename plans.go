@@ -94,6 +94,11 @@ func (a *Plans) Draft() *PlansDraft {
 	return &PlansDraft{client: a.client}
 }
 
+// Entitlements returns the entitlements API.
+func (a *Plans) Entitlements() *PlansEntitlements {
+	return &PlansEntitlements{client: a.client}
+}
+
 // fetchList sends GET /api/v2/plans and decodes the response, for [Plans.List].
 func (a *Plans) fetchList(ctx context.Context, options *PlansListOptions, opts ...RequestOption) (*PlanList, error) {
 	req := newRequest(http.MethodGet, "/api/v2/plans", opts)

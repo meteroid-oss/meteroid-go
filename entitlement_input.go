@@ -38,7 +38,8 @@ type EntitlementInput struct {
 	ID *EntitlementID `json:"id,omitempty"`
 
 	// Left out, the feature's level: per resource of its `applies_per` type, else the customer.
-	// Set it for a value at another level, e.g. a cap across all sites on a feature per site.
+	// Set it for a value at another level, e.g. a cap across all sites on a feature per site;
+	// an on/off feature takes none.
 	Level *LevelKind `json:"level,omitempty"`
 
 	// Read-only: ignored.

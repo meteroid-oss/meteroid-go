@@ -29,6 +29,10 @@ type CardExtra struct {
 	// The charge's name; empty for the base price.
 	Name string `json:"name"`
 
+	// A share of the amount the usage sums, a decimal string: `"0.7"` for 0.7% of it. `price`
+	// is then absent.
+	Percent *string `json:"percent,omitempty"`
+
 	// A decimal string in the page's currency: the base price; per seat or unit; once; a
 	// pack's. Absent for usage at a rate card's or by-dimension rates, and levels whose overage
 	// varies.
@@ -52,7 +56,7 @@ func (v *CardExtra) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "block_size", "cadence", "from_lowest", "included", "kind", "lead", "name", "price", "unit")
+	v.ExtraFields = extraFields(fields, "block_size", "cadence", "from_lowest", "included", "kind", "lead", "name", "percent", "price", "unit")
 	return nil
 }
 

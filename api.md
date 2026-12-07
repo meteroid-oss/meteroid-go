@@ -6,7 +6,7 @@ resource. Each method also takes trailing `...RequestOption`s, such as `WithMaxR
 `WithTimeout`, `WithHeader` or `WithResponseInto`, for that call. Models and option structs are
 in the `meteroid` package.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -33,6 +33,15 @@ in the `meteroid` package.
 | `client.Adoption().Retrieve(ctx, idOrExternalID string) (*CustomerAdoption, error)` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](customer_adoption.go) |
 | `client.Adoption().ReportMilestone(ctx, idOrExternalID string, reportMilestone ReportMilestone, options *AdoptionReportMilestoneOptions) (*ReportedMilestone, error)` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](reported_milestone.go) |
 | `client.Adoption().DeleteMilestone(ctx, idOrExternalID string, code string) error` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Ai
+
+[`client.Ai()`](ai.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Ai().IngestLitellmLogs(ctx, body []map[string]json.RawMessage, options *AiIngestLitellmLogsOptions) (*LitellmIngestResult, error)` | `POST /api/v2/events/litellm` | [`LitellmIngestResult`](litellm_ingest_result.go) |
+| `client.Ai().ExportTraces(ctx, otlpTraces OtlpTraces, options *AiExportTracesOptions) (*OtlpTracesResponse, error)` | `POST /api/v2/events/otlp/v1/traces` | [`OtlpTracesResponse`](otlp_traces_response.go) |
 
 ## Cancellation flow
 
@@ -430,6 +439,19 @@ in the `meteroid` package.
 | `client.Plans().Draft().Publish(ctx, idOrCode string, options *PlansDraftPublishOptions) (*Plan, error)` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](plan.go) |
 | `client.Plans().Draft().UpdateTerm(ctx, idOrCode string, quoteTerm QuoteTerm) (*Plan, error)` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](plan.go) |
 | `client.Plans().Draft().DeleteTerm(ctx, idOrCode string) (*Plan, error)` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](plan.go) |
+
+### Plans entitlements
+
+[`client.Plans().Entitlements()`](plans_entitlements.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Plans().Entitlements().List(ctx, idOrCode string, options *PlansEntitlementsListOptions) (*PlansEntitlementsListPage, error)` | `GET /api/v2/plans/{id_or_code}/entitlements` | [`PlanEntitlementList`](plan_entitlement_list.go) page of [`Entitlement`](entitlement.go) |
+| `client.Plans().Entitlements().ListAutoPaging(ctx, idOrCode string, options *PlansEntitlementsListOptions) *AutoPager[Entitlement]` | `GET /api/v2/plans/{id_or_code}/entitlements` | every [`Entitlement`](entitlement.go) |
+| `client.Plans().Entitlements().Create(ctx, idOrCode string, createPlanEntitlement CreatePlanEntitlement, options *PlansEntitlementsCreateOptions) (*Entitlement, error)` | `POST /api/v2/plans/{id_or_code}/entitlements` | [`Entitlement`](entitlement.go) |
+| `client.Plans().Entitlements().Retrieve(ctx, idOrCode string, id string) (*Entitlement, error)` | `GET /api/v2/plans/{id_or_code}/entitlements/{id}` | [`Entitlement`](entitlement.go) |
+| `client.Plans().Entitlements().Delete(ctx, idOrCode string, id string) error` | `DELETE /api/v2/plans/{id_or_code}/entitlements/{id}` | nothing |
+| `client.Plans().Entitlements().Update(ctx, idOrCode string, id string, updatePlanEntitlement UpdatePlanEntitlement) (*Entitlement, error)` | `PATCH /api/v2/plans/{id_or_code}/entitlements/{id}` | [`Entitlement`](entitlement.go) |
 
 ## Pricing pages
 
