@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/meteroid-oss/meteroid-go/compare/v1.0.0...v1.1.0) (2026-12-08)
+
+
+### Features
+
+* **api:** add `DELETE /api/v2/plans/{id_or_code}/entitlements/{id}`, `GET /api/v2/plans/{id_or_code}/entitlements`, `GET /api/v2/plans/{id_or_code}/entitlements/{id}`, `PATCH /api/v2/plans/{id_or_code}/entitlements/{id}`, `POST /api/v2/events/litellm` and 2 more ([0f8f8d4](https://github.com/meteroid-oss/meteroid-go/commit/0f8f8d439cf59c56eaead85d0afb78d47c36f4ee))
+* **api:** update `GET /api/v2/coupons`, `GET /api/v2/coupons/{id_or_code}`, `GET /api/v2/pricing-pages/{family}`, `GET /api/v2/test_clock`, `GET /api/v2/webhooks/events` and 12 more ([0f8f8d4](https://github.com/meteroid-oss/meteroid-go/commit/0f8f8d439cf59c56eaead85d0afb78d47c36f4ee))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#44](https://github.com/meteroid-oss/meteroid-go/issues/44)) ([0f8f8d4](https://github.com/meteroid-oss/meteroid-go/commit/0f8f8d439cf59c56eaead85d0afb78d47c36f4ee))
+
 ## [1.0.0](https://github.com/meteroid-oss/meteroid-go/compare/v0.32.1...v1.0.0) (2026-12-07)
 
 
