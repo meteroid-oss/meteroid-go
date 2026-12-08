@@ -61,6 +61,11 @@ func (c *Client) Adoption() *Adoption {
 	return &Adoption{client: c}
 }
 
+// Ai returns the ai API.
+func (c *Client) Ai() *Ai {
+	return &Ai{client: c}
+}
+
 // CancellationFlow returns the cancellation flow API.
 func (c *Client) CancellationFlow() *CancellationFlow {
 	return &CancellationFlow{client: c}

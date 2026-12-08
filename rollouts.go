@@ -249,7 +249,7 @@ func (a *Rollouts) Retrieve(ctx context.Context, id string, opts ...RequestOptio
 //
 // A draft is dropped. A scheduled rollout withdraws every change not live yet, its subscriptions
 // staying on their current prices; a customer already told is told it will not happen. Changes
-// already live stay.
+// already live stay. A source plan the rollout archived is unarchived.
 func (a *Rollouts) Cancel(ctx context.Context, id string, cancelRollout CancelRollout, options *RolloutsCancelOptions, opts ...RequestOption) (*Rollout, error) {
 	req := newRequest(http.MethodPost, "/api/v2/rollouts/{id}/cancel", opts)
 	req.SetPathParam("id", id)

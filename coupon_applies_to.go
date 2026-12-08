@@ -6,14 +6,23 @@ import "encoding/json"
 
 // CouponAppliesTo is the CouponAppliesTo object of the Meteroid API.
 //
-// What a coupon may be redeemed with. Neither plans nor add-ons: anything. Scoped to add-ons
-// only, it discounts their lines alone. A coupon giving an offer is scoped to plans only.
+// What a coupon may be redeemed with, and the charges it discounts. Neither plans nor add-ons:
+// anything. Scoped to add-ons only, it discounts their lines alone. A coupon giving an offer is
+// scoped to plans only.
 type CouponAppliesTo struct {
 	// By code (id or code on input).
 	AddOns []string `json:"add_ons,omitzero"`
 
+	// The kinds of charge alone its discount takes off ("fixed fees only"); neither these nor
+	// `products`: every charge. Not with `products`.
+	ChargeKinds []CouponChargeKind `json:"charge_kinds,omitzero"`
+
 	// By code (id or code on input).
 	Plans []string `json:"plans,omitzero"`
+
+	// The products whose charges alone its discount takes off, by code (id or code on input).
+	// Not with `charge_kinds`.
+	Products []string `json:"products,omitzero"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -30,7 +39,7 @@ func (v *CouponAppliesTo) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "add_ons", "plans")
+	v.ExtraFields = extraFields(fields, "add_ons", "charge_kinds", "plans", "products")
 	return nil
 }
 
