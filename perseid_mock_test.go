@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/meteroid-oss/meteroid-go"
+	"github.com/meteroid-oss/meteroid-go/v2"
 )
 
 // mock returns a client answering every request with this response, and the method and path

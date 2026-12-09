@@ -1,4 +1,4 @@
-module github.com/meteroid-oss/meteroid-go
+module github.com/meteroid-oss/meteroid-go/v2
 
 go 1.24
 

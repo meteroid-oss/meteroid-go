@@ -270,9 +270,10 @@ func (a *CheckoutSessions) Cancel(ctx context.Context, id string, options *Check
 // Complete a checkout on the test gateway
 //
 // Pays a checkout as its hosted page would, with a new test card that succeeds, for the amount
-// the page shows: its subscription is created (`on_checkout`: activated) as the customer's
-// payment creates it. For tests and server-side integrations on a test instance: only a
-// checkout whose customer pays by card on the test gateway is completed this way.
+// the page shows: what the customer's payment does follows, its subscription created
+// (`on_checkout`: activated), its plan changed or its add-ons bought. For tests and server-side
+// integrations on a test instance: only a checkout whose customer pays by card on the test
+// gateway is completed this way.
 func (a *CheckoutSessions) Complete(ctx context.Context, id string, options *CheckoutSessionsCompleteOptions, opts ...RequestOption) (*CheckoutSession, error) {
 	req := newRequest(http.MethodPost, "/api/v2/checkout-sessions/{id}/complete", opts)
 	req.SetPathParam("id", id)

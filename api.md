@@ -6,7 +6,7 @@ resource. Each method also takes trailing `...RequestOption`s, such as `WithMaxR
 `WithTimeout`, `WithHeader` or `WithResponseInto`, for that call. Models and option structs are
 in the `meteroid` package.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -135,7 +135,9 @@ in the `meteroid` package.
 | `client.CreditNotes().Create(ctx, idempotencyKey string, issueCreditNote IssueCreditNote) (*CreditNote, error)` | `POST /api/v2/credit-notes` | [`CreditNote`](credit_note.go) |
 | `client.CreditNotes().Retrieve(ctx, id string) (*CreditNote, error)` | `GET /api/v2/credit-notes/{id}` | [`CreditNote`](credit_note.go) |
 | `client.CreditNotes().Update(ctx, id string, updateCreditNote UpdateCreditNote) (*CreditNote, error)` | `PATCH /api/v2/credit-notes/{id}` | [`CreditNote`](credit_note.go) |
+| `client.CreditNotes().Finalize(ctx, id string, options *CreditNotesFinalizeOptions) (*CreditNote, error)` | `POST /api/v2/credit-notes/{id}/finalize` | [`CreditNote`](credit_note.go) |
 | `client.CreditNotes().DownloadPdf(ctx, id string) (*BinaryResponse, error)` | `GET /api/v2/credit-notes/{id}/pdf` | streamed bytes |
+| `client.CreditNotes().Void(ctx, id string, options *CreditNotesVoidOptions) (*CreditNote, error)` | `POST /api/v2/credit-notes/{id}/void` | [`CreditNote`](credit_note.go) |
 | `client.CreditNotes().DownloadXML(ctx, id string) (*BinaryResponse, error)` | `GET /api/v2/credit-notes/{id}/xml` | streamed bytes |
 
 ## Credit units
@@ -672,6 +674,15 @@ in the `meteroid` package.
 | `client.Subscriptions().Trial().End(ctx, idOrExternalID string, idempotencyKey string) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end` | [`Subscription`](subscription.go) |
 | `client.Subscriptions().Trial().PreviewEnd(ctx, idOrExternalID string) (*TrialEndPreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end/preview` | [`TrialEndPreview`](trial_end_preview.go) |
 | `client.Subscriptions().Trial().Extend(ctx, idOrExternalID string, extendTrial ExtendTrial, options *SubscriptionsTrialExtendOptions) (*Subscription, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/extend` | [`Subscription`](subscription.go) |
+
+## Tenant api
+
+[`client.TenantAPI()`](tenant_api.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.TenantAPI().Retrieve(ctx) (*Tenant, error)` | `GET /api/v2/tenant` | [`Tenant`](tenant.go) |
+| `client.TenantAPI().Update(ctx, updateTenant UpdateTenant) (*Tenant, error)` | `PATCH /api/v2/tenant` | [`Tenant`](tenant.go) |
 
 ## Usage
 

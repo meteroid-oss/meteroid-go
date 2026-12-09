@@ -6,7 +6,8 @@ import "encoding/json"
 
 // MonthsDuration is the MonthsDuration object of the Meteroid API.
 //
-// A number of months: a discount, the billing periods starting within them.
+// A number of months. A discount lasting them takes a percentage off the days within them of
+// each billing period, a fixed amount once per billing period starting within them.
 type MonthsDuration struct {
 	Months int32 `json:"months"`
 

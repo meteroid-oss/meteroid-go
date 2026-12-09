@@ -26,6 +26,10 @@ type PricingCard struct {
 	// while the product family has no sign-up URL.
 	CtaURL *string `json:"cta_url,omitempty"`
 
+	// The price as the operator wrote it, to show in place of `price` (and of "Custom pricing"
+	// when the price is hidden).
+	CustomPrice *CustomCardPrice `json:"custom_price,omitempty"`
+
 	// Its price is 0 with no other item: nothing to pay.
 	Free bool `json:"free"`
 
@@ -80,7 +84,7 @@ func (v *PricingCard) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "after_trial", "contact_url", "cta_label", "cta_url", "free", "hide_price", "highlights", "includes_plan_name", "name", "option_note", "options", "plan", "popular", "price", "sales_led", "tagline", "trial_days")
+	v.ExtraFields = extraFields(fields, "after_trial", "contact_url", "cta_label", "cta_url", "custom_price", "free", "hide_price", "highlights", "includes_plan_name", "name", "option_note", "options", "plan", "popular", "price", "sales_led", "tagline", "trial_days")
 	return nil
 }
 

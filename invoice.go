@@ -21,6 +21,10 @@ type Invoice struct {
 	// Paid credit drawn on it, after tax.
 	AppliedCredits int64 `json:"applied_credits"`
 
+	// Whether it is charged automatically to its subscription's payment method, first and on
+	// each retry; `false`: never, until set back (`dunning_status: paused` while it is due).
+	AutoCollection bool `json:"auto_collection"`
+
 	// Debts carried in from earlier invoices, less a debt it carried to a later one.
 	CarriedBalance int64 `json:"carried_balance"`
 
@@ -62,6 +66,10 @@ type Invoice struct {
 	// whose due date is computed when it is issued.
 	DueDate *Date `json:"due_date,omitempty"`
 
+	// Where the automatic charge's retries stand; read on a single invoice, absent from lists
+	// and outside dunning (no automatic charge failed and none is paused, or nothing is due).
+	DunningStatus *DunningStatus `json:"dunning_status,omitempty"`
+
 	// Whether the structured e-invoice was produced; none when e-invoicing was off.
 	EinvoicingStatus *EInvoicingStatus `json:"einvoicing_status,omitempty"`
 
@@ -91,6 +99,11 @@ type Invoice struct {
 	// Days it is due after it is issued.
 	NetTerms int32 `json:"net_terms"`
 
+	// When the automatic charge is retried next, as the dunning policy plans it; absent once
+	// none is planned.
+	// RFC 3339 timestamp.
+	NextPaymentAttemptAt *time.Time `json:"next_payment_attempt_at,omitempty"`
+
 	// Its number as printed, from the invoicing entity's sequence when it is finalized; absent
 	// until then, and on an invoice closed or voided without being finalized.
 	Number *string `json:"number,omitempty"`
@@ -98,6 +111,10 @@ type Invoice struct {
 	// When it was paid in full.
 	// RFC 3339 timestamp.
 	PaidAt *time.Time `json:"paid_at,omitempty"`
+
+	// The automatic charges that failed so far (the customer's own attempts are not counted);
+	// read on a single invoice, absent from lists.
+	PaymentAttemptCount *int32 `json:"payment_attempt_count,omitempty"`
 
 	// What is paid of it.
 	PaymentStatus PaymentStatus `json:"payment_status"`
@@ -167,11 +184,11 @@ func (v *Invoice) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Invoice", "amount_due", "amount_paid", "applied_credits", "carried_balance", "coupons", "created_at", "currency", "custom_properties", "customer", "customer_details", "discount", "files", "id", "invoice_date", "net_terms", "payment_status", "period_start", "promotional_credits", "status", "subtotal", "tax", "tax_inclusive", "taxes", "total", "type", "updated_at")
+	fields, err := objectFields(data, "Invoice", "amount_due", "amount_paid", "applied_credits", "auto_collection", "carried_balance", "coupons", "created_at", "currency", "custom_properties", "customer", "customer_details", "discount", "files", "id", "invoice_date", "net_terms", "payment_status", "period_start", "promotional_credits", "status", "subtotal", "tax", "tax_inclusive", "taxes", "total", "type", "updated_at")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_due", "amount_paid", "applied_credits", "carried_balance", "consolidated_into", "corrected_by", "corrects", "coupons", "created_at", "credit_notes", "currency", "custom_properties", "customer", "customer_details", "discount", "due_date", "einvoicing_status", "files", "finalized_at", "id", "invoice_date", "lines", "marked_uncollectible_at", "memo", "net_terms", "number", "paid_at", "payment_status", "payments", "period_end", "period_start", "promotional_credits", "purchase_order", "reference", "status", "subscription", "subtotal", "tax", "tax_inclusive", "taxes", "total", "type", "updated_at", "voided_at")
+	v.ExtraFields = extraFields(fields, "amount_due", "amount_paid", "applied_credits", "auto_collection", "carried_balance", "consolidated_into", "corrected_by", "corrects", "coupons", "created_at", "credit_notes", "currency", "custom_properties", "customer", "customer_details", "discount", "due_date", "dunning_status", "einvoicing_status", "files", "finalized_at", "id", "invoice_date", "lines", "marked_uncollectible_at", "memo", "net_terms", "next_payment_attempt_at", "number", "paid_at", "payment_attempt_count", "payment_status", "payments", "period_end", "period_start", "promotional_credits", "purchase_order", "reference", "status", "subscription", "subtotal", "tax", "tax_inclusive", "taxes", "total", "type", "updated_at", "voided_at")
 	return nil
 }
 

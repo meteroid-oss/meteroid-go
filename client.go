@@ -226,6 +226,11 @@ func (c *Client) Subscriptions() *Subscriptions {
 	return &Subscriptions{client: c}
 }
 
+// TenantAPI returns the tenant API.
+func (c *Client) TenantAPI() *TenantAPI {
+	return &TenantAPI{client: c}
+}
+
 // Usage returns the usage API.
 func (c *Client) Usage() *Usage {
 	return &Usage{client: c}

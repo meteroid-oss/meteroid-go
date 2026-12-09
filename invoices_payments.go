@@ -17,7 +17,8 @@ type InvoicesPayments struct {
 // # Record a payment
 //
 // Records a payment received outside Meteroid, in part or in whole: paying what is due makes
-// the invoice paid. An `Idempotency-Key` is required: a retry never records it twice.
+// the invoice paid. A written-off invoice takes it too: it is `finalized` again, collected as
+// before it was written off. An `Idempotency-Key` is required: a retry never records it twice.
 func (a *InvoicesPayments) Create(ctx context.Context, id string, idempotencyKey string, recordPayment RecordPayment, opts ...RequestOption) (*Invoice, error) {
 	req := newRequest(http.MethodPost, "/api/v2/invoices/{id}/payments", opts)
 	req.SetPathParam("id", id)

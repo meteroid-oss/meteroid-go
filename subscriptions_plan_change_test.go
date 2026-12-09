@@ -5,7 +5,7 @@ package meteroid_test
 import (
 	"testing"
 
-	"github.com/meteroid-oss/meteroid-go"
+	"github.com/meteroid-oss/meteroid-go/v2"
 )
 
 func TestSubscriptionsPlanChange_Preview(t *testing.T) {
