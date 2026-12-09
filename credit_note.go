@@ -65,7 +65,12 @@ type CreditNote struct {
 	// Why it was issued.
 	Reason *string `json:"reason,omitempty"`
 
-	// Of the total, what was refunded in money (positive).
+	// Where the money of a refund note stands; read on a single note, absent from lists and on
+	// other notes.
+	RefundStatus *RefundStatus `json:"refund_status,omitempty"`
+
+	// Of the total, what is to be refunded in money (positive): `refund_status` says whether
+	// the money moved.
 	Refunded int64 `json:"refunded"`
 
 	// Where it is.
@@ -112,7 +117,7 @@ func (v *CreditNote) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "created_at", "credited", "currency", "custom_properties", "customer", "customer_details", "debt_cancelled", "einvoicing_status", "files", "finalized_at", "id", "invoice", "lines", "memo", "number", "origin", "reason", "refunded", "status", "subscription", "subtotal", "tax", "taxes", "total", "type", "updated_at", "voided_at")
+	v.ExtraFields = extraFields(fields, "created_at", "credited", "currency", "custom_properties", "customer", "customer_details", "debt_cancelled", "einvoicing_status", "files", "finalized_at", "id", "invoice", "lines", "memo", "number", "origin", "reason", "refund_status", "refunded", "status", "subscription", "subtotal", "tax", "taxes", "total", "type", "updated_at", "voided_at")
 	return nil
 }
 

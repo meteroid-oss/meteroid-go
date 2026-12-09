@@ -41,6 +41,28 @@ type CreditNotesListOptions struct {
 	Order *Order
 }
 
+// CreditNotesFinalizeOptions carries the optional query and header parameters of
+// [CreditNotes.Finalize]. Leave a field nil to omit it.
+type CreditNotesFinalizeOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
+// CreditNotesVoidOptions carries the optional query and header parameters of
+// [CreditNotes.Void]. Leave a field nil to omit it.
+type CreditNotesVoidOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
 // CreditNotes groups the credit notes operations of the Meteroid API.
 type CreditNotes struct {
 	client *Client
@@ -179,7 +201,9 @@ func (a *CreditNotes) ListAutoPaging(ctx context.Context, options *CreditNotesLi
 // Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
 // the dashboard does: the credit goes back as `type` says (to the customer's
 // balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
-// Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+// Finalized at once unless `status: draft`. A refund note gives its money back as it is issued
+// when `refund` says how: through the payment provider, or recorded as refunded outside
+// Meteroid; its `refund_status` follows. An `Idempotency-Key` is required: a retry never
 // credits twice.
 func (a *CreditNotes) Create(ctx context.Context, idempotencyKey string, issueCreditNote IssueCreditNote, opts ...RequestOption) (*CreditNote, error) {
 	req := newRequest(http.MethodPost, "/api/v2/credit-notes", opts)
@@ -251,6 +275,34 @@ func (a *CreditNotes) Update(ctx context.Context, id string, updateCreditNote Up
 	return &out, nil
 }
 
+// Finalize a draft credit note
+//
+// Issues it now: numbered and dated, its credit applied as its `type` says (to the customer's
+// balance, refunded, or the invoice's debt cancelled), as the dashboard issues a draft.
+func (a *CreditNotes) Finalize(ctx context.Context, id string, options *CreditNotesFinalizeOptions, opts ...RequestOption) (*CreditNote, error) {
+	req := newRequest(http.MethodPost, "/api/v2/credit-notes/{id}/finalize", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out CreditNote
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // DownloadPdf sends GET /api/v2/credit-notes/{id}/pdf.
 //
 // # Download a credit note's PDF
@@ -272,6 +324,36 @@ func (a *CreditNotes) DownloadPdf(ctx context.Context, id string, opts ...Reques
 		"503": errorSchema[Problem],
 	}
 	return a.client.executeBinary(ctx, req)
+}
+
+// Void a credit note
+//
+// Cancels a finalized credit note: the credit it returned to the customer's balance is taken
+// back and its invoice owes again what the note credited. A `credit_note.voided` webhook follows.
+// Refused for the note of a voided invoice, and for one whose money was refunded or whose
+// cancelled debt was carried to a later invoice.
+func (a *CreditNotes) Void(ctx context.Context, id string, options *CreditNotesVoidOptions, opts ...RequestOption) (*CreditNote, error) {
+	req := newRequest(http.MethodPost, "/api/v2/credit-notes/{id}/void", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	var out CreditNote
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // DownloadXML sends GET /api/v2/credit-notes/{id}/xml.

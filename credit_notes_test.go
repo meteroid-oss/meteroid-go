@@ -5,31 +5,43 @@ package meteroid_test
 import (
 	"testing"
 
-	"github.com/meteroid-oss/meteroid-go"
+	"github.com/meteroid-oss/meteroid-go/v2"
 )
 
 func TestCreditNotes_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","credited":-9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_40","name":"sample"},"customer_details":{"id":"customer_id_92","name":"sample"},"debt_cancelled":9007199254740993,"files":{"pdf":false,"xml":true},"id":"credit_note_id_39","invoice":{"id":"invoice_id_37","number":"sample"},"number":"sample","origin":"plan_change","refunded":-9007199254740993,"status":"draft","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":-9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"refund"}],"has_more":true,"next_cursor":"sample"}`)
+	client, requests := mock(200, "application/json", `{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","credited":-9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_40","name":"sample"},"customer_details":{"id":"customer_id_92","name":"sample"},"debt_cancelled":9007199254740993,"files":{"pdf":false,"xml":true},"id":"credit_note_id_39","invoice":{"id":"invoice_id_37","number":"sample"},"number":"sample","origin":"plan_change","refunded":-9007199254740993,"status":"finalized","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":-9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":-9007199254740993,"type":"debt_cancellation"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.CreditNotes().List, nil)
 	expect(t, requests, "GET /api/v2/credit-notes")
 }
 
 func TestCreditNotes_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"draft","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"credit_to_balance"}`)
+	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"finalized","subtotal":-9007199254740993,"tax":9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":-9007199254740993,"type":"debt_cancellation"}`)
 	call(t, client.CreditNotes().Retrieve, "id")
 	expect(t, requests, "GET /api/v2/credit-notes/id")
 }
 
 func TestCreditNotes_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"draft","subtotal":-9007199254740993,"tax":-9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"credit_to_balance"}`)
+	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"finalized","subtotal":-9007199254740993,"tax":9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":-9007199254740993,"type":"debt_cancellation"}`)
 	call(t, client.CreditNotes().Update, "id", decode[meteroid.UpdateCreditNote](t, `{}`))
 	expect(t, requests, "PATCH /api/v2/credit-notes/id")
+}
+
+func TestCreditNotes_Finalize(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"finalized","subtotal":-9007199254740993,"tax":9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":-9007199254740993,"type":"debt_cancellation"}`)
+	call(t, client.CreditNotes().Finalize, "id", nil)
+	expect(t, requests, "POST /api/v2/credit-notes/id/finalize")
 }
 
 func TestCreditNotes_DownloadPdf(t *testing.T) {
 	client, requests := mock(200, "application/octet-stream", `sample`)
 	call(t, client.CreditNotes().DownloadPdf, "id")
 	expect(t, requests, "GET /api/v2/credit-notes/id/pdf")
+}
+
+func TestCreditNotes_Void(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"created_at":"2023-12-31T23:59:59.999-05:30","credited":9007199254740993,"currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_29","name":"sample"},"customer_details":{"id":"customer_id_2","name":"sample"},"debt_cancelled":-9007199254740993,"files":{"pdf":false,"xml":false},"id":"credit_note_id_1","invoice":{"id":"invoice_id_23","number":"sample"},"number":"sample","origin":"cancellation","refunded":9007199254740993,"status":"finalized","subtotal":-9007199254740993,"tax":9007199254740993,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":-9007199254740993,"type":"debt_cancellation"}`)
+	call(t, client.CreditNotes().Void, "id", nil)
+	expect(t, requests, "POST /api/v2/credit-notes/id/void")
 }
 
 func TestCreditNotes_DownloadXML(t *testing.T) {

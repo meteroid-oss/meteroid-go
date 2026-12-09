@@ -29,6 +29,11 @@ type IssueCreditNote struct {
 	// Why it is issued.
 	Reason *string `json:"reason,omitempty"`
 
+	// With `type: refund` and `status: finalized`: the note's `refunded` amount given back as
+	// it is issued. Without it, no money moves (`refund_status: not_started`) until it is
+	// refunded from the dashboard.
+	Refund *RefundInput `json:"refund,omitempty"`
+
 	// `finalized` by default.
 	Status *IssuedStatus `json:"status,omitempty"`
 
@@ -51,7 +56,7 @@ func (v *IssueCreditNote) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "correction", "custom_properties", "invoice", "lines", "memo", "reason", "status", "type")
+	v.ExtraFields = extraFields(fields, "correction", "custom_properties", "invoice", "lines", "memo", "reason", "refund", "status", "type")
 	return nil
 }
 

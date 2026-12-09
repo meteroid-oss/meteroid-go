@@ -9,6 +9,11 @@ import "encoding/json"
 // A JSON merge patch of an invoice: its custom properties at any status; its lines, memo,
 // purchase order and due date while it is a draft.
 type UpdateInvoice struct {
+	// A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its
+	// first nor a retry; set back to `true`, its next attempt is planned as the dunning policy
+	// would have.
+	AutoCollection *Nullable[bool] `json:"auto_collection,omitempty"`
+
 	// Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's
 	// invoice custom property definitions.
 	CustomProperties *Nullable[map[string]json.RawMessage] `json:"custom_properties,omitempty"`
@@ -42,7 +47,7 @@ func (v *UpdateInvoice) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "custom_properties", "due_date", "lines", "memo", "purchase_order")
+	v.ExtraFields = extraFields(fields, "auto_collection", "custom_properties", "due_date", "lines", "memo", "purchase_order")
 	return nil
 }
 
