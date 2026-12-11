@@ -14,6 +14,10 @@ type CreateMetric struct {
 	// The event property aggregated; required but for a count.
 	AggregationKey *string `json:"aggregation_key,omitempty"`
 
+	// For a metric of money only: `whole_units` when left out. A metric of money takes no
+	// `unit_conversion`.
+	AmountsIn *AmountsIn `json:"amounts_in,omitempty"`
+
 	// The customer's own subscriptions when left out.
 	AttributedTo *AttributedTo `json:"attributed_to,omitempty"`
 
@@ -23,10 +27,6 @@ type CreateMetric struct {
 
 	// Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
 	Code *string `json:"code,omitempty"`
-
-	// Its usage is an amount of money in the subscription's currency: in whole units, or in
-	// cents with a unit conversion factor of 100. Required to bill it as a percentage.
-	CountsMoney *bool `json:"counts_money,omitempty"`
 
 	Description *string `json:"description,omitempty"`
 
@@ -43,6 +43,9 @@ type CreateMetric struct {
 	// The event property whose values are billed as lines of their own, each priced alone.
 	// Immutable.
 	GroupBy *string `json:"group_by,omitempty"`
+
+	// `quantity` when left out.
+	Measures *MetricMeasure `json:"measures,omitempty"`
 
 	Name string `json:"name"`
 
@@ -73,7 +76,7 @@ func (v *CreateMetric) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "aggregation", "aggregation_key", "attributed_to", "breakdown_by", "code", "counts_money", "description", "event_code", "family", "filters", "group_by", "name", "product", "unit_conversion", "unit_plural", "unit_singular")
+	v.ExtraFields = extraFields(fields, "aggregation", "aggregation_key", "amounts_in", "attributed_to", "breakdown_by", "code", "description", "event_code", "family", "filters", "group_by", "measures", "name", "product", "unit_conversion", "unit_plural", "unit_singular")
 	return nil
 }
 

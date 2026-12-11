@@ -161,6 +161,8 @@ func (p *FeatureRequestsListPage) pageItems() []FeatureRequest { return p.Items 
 
 // List feature requests
 //
+// Plan feature.
+//
 // Newest first unless `order=asc`; filter by status, customer or feature.
 //
 // [FeatureRequests.ListAutoPaging] iterates over every item instead.
@@ -205,6 +207,8 @@ func (a *FeatureRequests) ListAutoPaging(ctx context.Context, options *FeatureRe
 
 // Create a feature request
 //
+// Plan feature.
+//
 // A customer asks for features (access, a trial with `trial_days`, or more of a limit with
 // `value`), a plan, an add-on or a product. It lands on the customer, open, and sends
 // `feature_request.created`.
@@ -234,7 +238,9 @@ func (a *FeatureRequests) Create(ctx context.Context, createFeatureRequest Creat
 
 // Retrieve sends GET /api/v2/feature-requests/{id}.
 //
-// Get a feature request
+// # Get a feature request
+//
+// Plan feature.
 func (a *FeatureRequests) Retrieve(ctx context.Context, id string, opts ...RequestOption) (*FeatureRequest, error) {
 	req := newRequest(http.MethodGet, "/api/v2/feature-requests/{id}", opts)
 	req.SetPathParam("id", id)
@@ -255,6 +261,8 @@ func (a *FeatureRequests) Retrieve(ctx context.Context, id string, opts ...Reque
 }
 
 // Accept a feature request
+//
+// Plan feature.
 //
 // Grants a customer override per feature in `grants` (every feature as asked when left out)
 // and sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
@@ -284,6 +292,8 @@ func (a *FeatureRequests) Accept(ctx context.Context, id string, acceptFeatureRe
 }
 
 // Decline a feature request
+//
+// Plan feature.
 //
 // Sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
 func (a *FeatureRequests) Decline(ctx context.Context, id string, declineFeatureRequest DeclineFeatureRequest, options *FeatureRequestsDeclineOptions, opts ...RequestOption) (*FeatureRequest, error) {

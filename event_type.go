@@ -84,6 +84,7 @@ const (
 	EventTypeFeatureRequestResolved             EventType = "feature_request.resolved"
 	EventTypeAlertTriggered                     EventType = "alert.triggered"
 	EventTypeSubscriptionRenewalUpcoming        EventType = "subscription.renewal_upcoming"
+	EventTypeInvoiceFinalizeFailed              EventType = "invoice.finalize_failed"
 	EventTypeEntitlementOverrideEndingSoon      EventType = "entitlement.override_ending_soon"
 	EventTypeEntitlementOverrideEnded           EventType = "entitlement.override_ended"
 	EventTypeSubscriptionTrialEndingSoon        EventType = "subscription.trial_ending_soon"
@@ -171,6 +172,7 @@ var AllEventTypeValues = []EventType{
 	EventTypeFeatureRequestResolved,
 	EventTypeAlertTriggered,
 	EventTypeSubscriptionRenewalUpcoming,
+	EventTypeInvoiceFinalizeFailed,
 	EventTypeEntitlementOverrideEndingSoon,
 	EventTypeEntitlementOverrideEnded,
 	EventTypeSubscriptionTrialEndingSoon,

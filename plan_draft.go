@@ -40,8 +40,8 @@ type PlanDraft struct {
 	// One "Standard" option when left out; 20 at most.
 	Options []OptionInput `json:"options,omitzero"`
 
-	// Taken and ignored, so a version read is written back as is: written with
-	// `PUT …/draft/phases`, and kept from the version the draft replaces.
+	// Taken and ignored, so a version read is written back as is: kept from the version the
+	// draft replaces.
 	Phases []PlanPhase `json:"phases,omitzero"`
 
 	// The version's own, read-only: taken and ignored, so a version read is written back as is.
@@ -50,8 +50,8 @@ type PlanDraft struct {
 	// Its prices include tax; `false` when left out.
 	TaxInclusive *bool `json:"tax_inclusive,omitempty"`
 
-	// Taken and ignored, so a version read is written back as is: written with
-	// `PUT …/draft/term`, and kept from the version the draft replaces.
+	// Taken and ignored, so a version read is written back as is: kept from the version the
+	// draft replaces.
 	Term *QuoteTerm `json:"term,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

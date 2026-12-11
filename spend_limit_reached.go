@@ -6,7 +6,7 @@ import "encoding/json"
 
 // SpendLimitReached is the SpendLimitReached object of the Meteroid API.
 //
-// A spend limit whose usage charges reached its amount (Enterprise edition).
+// A spend limit whose usage charges reached its amount.
 type SpendLimitReached struct {
 	Action string `json:"action"`
 

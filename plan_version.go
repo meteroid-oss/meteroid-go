@@ -42,8 +42,7 @@ type PlanVersion struct {
 	Options RequiredSlice[PlanOption] `json:"options"`
 
 	// Its phase template: the price schedule a subscription to it follows from its billing
-	// start, unless its creation states its own phases. Absent when none. Written with
-	// `PUT /plans/{id_or_code}/draft/phases`.
+	// start, unless its creation states its own phases. Absent when none. Read only.
 	Phases []PlanPhase `json:"phases,omitzero"`
 
 	// Draft, active or superseded.
@@ -53,7 +52,7 @@ type PlanVersion struct {
 	TaxInclusive bool `json:"tax_inclusive"`
 
 	// The contract term a subscription to it signs, unless its creation states its own. Absent
-	// when none. Written with `PUT /plans/{id_or_code}/draft/term`.
+	// when none. Read only.
 	Term *QuoteTerm `json:"term,omitempty"`
 
 	// ExtraFields holds the properties this SDK version does not know, as

@@ -87,6 +87,11 @@ func (a *Subscriptions) Coupons() *SubscriptionsCoupons {
 	return &SubscriptionsCoupons{client: a.client}
 }
 
+// EndTermEarly returns the end term early API.
+func (a *Subscriptions) EndTermEarly() *SubscriptionsEndTermEarly {
+	return &SubscriptionsEndTermEarly{client: a.client}
+}
+
 // Levels returns the levels API.
 func (a *Subscriptions) Levels() *SubscriptionsLevels {
 	return &SubscriptionsLevels{client: a.client}
@@ -362,7 +367,7 @@ func (a *Subscriptions) Activate(ctx context.Context, idOrExternalID string, ide
 // later, not after the subscription's end). An immediate cancellation answers the final invoice
 // and its credit note. A new cancellation replaces a scheduled one; `POST …/cancel/revoke`
 // revokes it. An ended subscription is refused (`409`). Dated before the day its contract term
-// lets it end, a lock-in refuses it (`409`) unless `end_term_early` gives the reason; a term
+// lets it end, a lock-in refuses it (`409`); a term
 // with an early-termination fee bills it on the final invoice and keeps the period billed in
 // advance.
 func (a *Subscriptions) Cancel(ctx context.Context, idOrExternalID string, idempotencyKey string, cancelSubscription CancelSubscription, opts ...RequestOption) (*ChangeResult, error) {
@@ -397,7 +402,7 @@ func (a *Subscriptions) Cancel(ctx context.Context, idOrExternalID string, idemp
 // in advance after it, each as the facts with the ending laid over them price it. One that
 // cannot be priced is left out and named in `missing` (`incomplete: true`). A cancellation
 // ending its contract term early reads what that bills (`early_termination`), its fee and the
-// milestones it bills on the final invoice; with `end_term_early`, as the operator ends it.
+// milestones it bills on the final invoice.
 func (a *Subscriptions) PreviewCancellation(ctx context.Context, idOrExternalID string, cancelSubscription CancelSubscription, opts ...RequestOption) (*ChangePreview, error) {
 	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/cancel/preview", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)

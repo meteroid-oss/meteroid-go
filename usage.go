@@ -67,8 +67,7 @@ func (a *Usage) Events() *UsageEvents {
 // # Get a customer's usage
 //
 // Its usage of each live metric (or of `metric`) over `[from, to)`, across its subscriptions,
-// split by the metric's dimensions; 366 days at most. Counts towards the usage cost reads' rate
-// limit.
+// split by the metric's dimensions; 366 days at most. Counts towards the usage reads' rate limit.
 func (a *Usage) RetrieveForCustomer(ctx context.Context, idOrExternalID string, from string, to string, options *UsageRetrieveForCustomerOptions, opts ...RequestOption) (*UsageReport, error) {
 	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/usage", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)
@@ -167,6 +166,8 @@ func (a *Usage) RetrieveForSubscription(ctx context.Context, idOrExternalID stri
 
 // Estimate an event's fee
 //
+// Plan feature.
+//
 // What the event would add to the subscription's next invoice if ingested now, given this
 // period's usage; nothing is written. With tiers, volumes or packages, it is what the period's
 // price gains with the event. Before discounts, credits and tax. Counts towards the usage reads'
@@ -197,7 +198,7 @@ func (a *Usage) Estimate(ctx context.Context, idOrExternalID string, estimateUsa
 // # Get the usage summary
 //
 // The tenant's usage of each live metric (or of `metric`) over `[from, to)`, all customers
-// together; 366 days at most. Counts towards the usage cost reads' rate limit.
+// together; 366 days at most. Counts towards the usage reads' rate limit.
 func (a *Usage) RetrieveSummary(ctx context.Context, from string, to string, options *UsageRetrieveSummaryOptions, opts ...RequestOption) (*UsageReport, error) {
 	req := newRequest(http.MethodGet, "/api/v2/usage/summary", opts)
 	req.errors = errorSchemas{

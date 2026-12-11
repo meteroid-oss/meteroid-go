@@ -71,6 +71,10 @@ type DocumentLine struct {
 	// `quantity`. Absent as `quantity` is.
 	UnitPrice *string `json:"unit_price,omitempty"`
 
+	// `unit_price` is a rate of `quantity`, an amount of money: `0.029` bills 2.9% of it.
+	// Present on such a line only.
+	UnitPriceIsRate *bool `json:"unit_price_is_rate,omitempty"`
+
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
 	ExtraFields map[string]json.RawMessage `json:"-"`
@@ -86,7 +90,7 @@ func (v *DocumentLine) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount", "billing", "credits", "description", "dimensions", "end_date", "id", "kind", "list_unit_price", "name", "product", "prorated", "quantity", "start_date", "sub_lines", "tax", "tax_rate", "taxable_amount", "total", "unit_price")
+	v.ExtraFields = extraFields(fields, "amount", "billing", "credits", "description", "dimensions", "end_date", "id", "kind", "list_unit_price", "name", "product", "prorated", "quantity", "start_date", "sub_lines", "tax", "tax_rate", "taxable_amount", "total", "unit_price", "unit_price_is_rate")
 	return nil
 }
 
