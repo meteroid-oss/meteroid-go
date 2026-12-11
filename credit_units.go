@@ -128,6 +128,8 @@ func (p *CreditUnitsListPage) pageItems() []CreditUnit { return p.Items }
 
 // List credit units
 //
+// Plan feature.
+//
 // The tenant's credit units with their prices, newest first unless `order=asc`, paged by cursor;
 // archived ones only with `include_archived`.
 //
@@ -173,6 +175,8 @@ func (a *CreditUnits) ListAutoPaging(ctx context.Context, options *CreditUnitsLi
 
 // Create a credit unit
 //
+// Plan feature.
+//
 // Price usage in it with a charge's `credit_unit`, grant it with a credit pack, and sell it
 // once it has a `product` and a price. The unit is created with its product and prices at
 // once: a refused price creates nothing.
@@ -203,6 +207,8 @@ func (a *CreditUnits) Create(ctx context.Context, createCreditUnit CreateCreditU
 //
 // # Get a credit unit
 //
+// Plan feature.
+//
 // By id, or by code (matched upper-cased), with its price in each currency it is sold in.
 func (a *CreditUnits) Retrieve(ctx context.Context, idOrCode string, opts ...RequestOption) (*CreditUnit, error) {
 	req := newRequest(http.MethodGet, "/api/v2/credit-units/{id_or_code}", opts)
@@ -224,6 +230,8 @@ func (a *CreditUnits) Retrieve(ctx context.Context, idOrCode string, opts ...Req
 }
 
 // Update a credit unit
+//
+// Plan feature.
 //
 // A JSON merge patch; the code and the precision never change.
 func (a *CreditUnits) Update(ctx context.Context, idOrCode string, updateCreditUnit UpdateCreditUnit, opts ...RequestOption) (*CreditUnit, error) {
@@ -249,6 +257,8 @@ func (a *CreditUnits) Update(ctx context.Context, idOrCode string, updateCreditU
 }
 
 // Archive a credit unit
+//
+// Plan feature.
 //
 // No new price, pack or grant may use it; prices, packs and wallets in it keep working.
 func (a *CreditUnits) Archive(ctx context.Context, idOrCode string, options *CreditUnitsArchiveOptions, opts ...RequestOption) (*CreditUnit, error) {
@@ -276,6 +286,8 @@ func (a *CreditUnits) Archive(ctx context.Context, idOrCode string, options *Cre
 }
 
 // Unarchive a credit unit
+//
+// Plan feature.
 //
 // New prices, packs and grants may use it again. Refused (`403`) when credit pricing is not in
 // the organization's plan.

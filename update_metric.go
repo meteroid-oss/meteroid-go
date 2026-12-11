@@ -8,6 +8,9 @@ import "encoding/json"
 //
 // A merge patch. The code, event code, aggregation, group, family and product never change.
 type UpdateMetric struct {
+	// For a metric of money only; sent alone, the metric stays one of money.
+	AmountsIn *Nullable[AmountsIn] `json:"amounts_in,omitempty"`
+
 	// Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed
 	// once a subscription for a resource has invoiced the metric, refused while one is live.
 	AttributedTo *Nullable[AttributedTo] `json:"attributed_to,omitempty"`
@@ -16,13 +19,13 @@ type UpdateMetric struct {
 	// (`403`) when usage breakdowns are not in the organization's plan.
 	BreakdownBy *Nullable[string] `json:"breakdown_by,omitempty"`
 
-	// Refused while a percentage or a price from events bills the metric.
-	CountsMoney *Nullable[bool] `json:"counts_money,omitempty"`
-
 	Description *Nullable[string] `json:"description,omitempty"`
 
 	// Replaces every filter; `[]` removes them.
 	Filters *Nullable[[]Filter] `json:"filters,omitempty"`
+
+	// Applies to the periods not yet finalized, as `unit_conversion` does.
+	Measures *Nullable[MetricMeasure] `json:"measures,omitempty"`
 
 	Name *Nullable[string] `json:"name,omitempty"`
 
@@ -50,7 +53,7 @@ func (v *UpdateMetric) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "attributed_to", "breakdown_by", "counts_money", "description", "filters", "name", "unit_conversion", "unit_plural", "unit_singular")
+	v.ExtraFields = extraFields(fields, "amounts_in", "attributed_to", "breakdown_by", "description", "filters", "measures", "name", "unit_conversion", "unit_plural", "unit_singular")
 	return nil
 }
 

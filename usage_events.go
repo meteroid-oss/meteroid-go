@@ -100,6 +100,8 @@ func (p *UsageEventsListForCustomerPage) pageItems() []UsageEvent { return p.Ite
 //
 // # List a customer's usage events
 //
+// Plan feature.
+//
 // One metric's events, oldest first, paged by cursor, each with the units it adds and its cost
 // at the price in force. At most 93 days.
 //
@@ -209,6 +211,8 @@ func (p *UsageEventsListForSubscriptionPage) pageItems() []UsageEvent { return p
 // ListForSubscription sends GET /api/v2/subscriptions/{id_or_external_id}/usage/events and returns the first page of results.
 //
 // # List a subscription's usage events
+//
+// Plan feature.
 //
 // The events of one metric the subscription bills, oldest first, paged by cursor: with a usage
 // filter, the customer's events matching it; without, those no other subscription's filter

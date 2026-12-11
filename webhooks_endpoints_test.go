@@ -9,31 +9,31 @@ import (
 )
 
 func TestWebhooksEndpoints_List(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"consecutive_failures":2147483647,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":true,"event_types":["plan.published"],"headers":[{"name":"sample","sensitive":true,"set":true}],"id":"webhook_endpoint_id_39","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}],"has_more":true,"next_cursor":"sample"}`)
+	client, requests := mock(200, "application/json", `{"data":[{"archived":false,"consecutive_failures":2147483647,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":true,"event_types":["payment.reinstated"],"headers":[{"name":"sample","sensitive":true,"set":true}],"id":"webhook_endpoint_id_39","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}],"has_more":true,"next_cursor":"sample"}`)
 	call(t, client.WebhooksAPI().Endpoints().List, nil)
 	expect(t, requests, "GET /api/v2/webhooks/endpoints")
 }
 
 func TestWebhooksEndpoints_Create(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample","secret":"sample"}`)
+	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample","secret":"sample"}`)
 	call(t, client.WebhooksAPI().Endpoints().Create, decode[meteroid.CreateWebhookEndpoint](t, `{"url":"sample"}`), nil)
 	expect(t, requests, "POST /api/v2/webhooks/endpoints")
 }
 
 func TestWebhooksEndpoints_Retrieve(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}`)
+	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}`)
 	call(t, client.WebhooksAPI().Endpoints().Retrieve, "id")
 	expect(t, requests, "GET /api/v2/webhooks/endpoints/id")
 }
 
 func TestWebhooksEndpoints_Update(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}`)
+	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}`)
 	call(t, client.WebhooksAPI().Endpoints().Update, "id", decode[meteroid.UpdateWebhookEndpoint](t, `{}`))
 	expect(t, requests, "PATCH /api/v2/webhooks/endpoints/id")
 }
 
 func TestWebhooksEndpoints_Archive(t *testing.T) {
-	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}`)
+	client, requests := mock(200, "application/json", `{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}`)
 	call(t, client.WebhooksAPI().Endpoints().Archive, "id", nil)
 	expect(t, requests, "POST /api/v2/webhooks/endpoints/id/archive")
 }

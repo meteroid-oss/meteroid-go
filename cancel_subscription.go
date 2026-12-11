@@ -8,14 +8,7 @@ import "encoding/json"
 //
 // A cancellation of the subscription.
 type CancelSubscription struct {
-	// Ends the contract term early: a cancellation dated before the first day its term lets
-	// the subscription end, which a lock-in (`at_term_end`) refuses without it (`409`).
-	// Recorded with its reason on the subscription's activity. Refused when the term lets the
-	// subscription end then (`422`).
-	EndTermEarly *EndTermEarly `json:"end_term_early,omitempty"`
-
-	// Why it is cancelled, kept with the cancellation; blank reads as none (`end_term_early`'s
-	// reason then).
+	// Why it is cancelled, kept with the cancellation; blank reads as none.
 	Reason *string `json:"reason,omitempty"`
 
 	// Required: `immediate`, `period_end` or `date` (today or later, not after the
@@ -37,7 +30,7 @@ func (v *CancelSubscription) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "end_term_early", "reason", "when")
+	v.ExtraFields = extraFields(fields, "reason", "when")
 	return nil
 }
 

@@ -4,11 +4,12 @@ package meteroid
 
 import "encoding/json"
 
-// EndTermEarly is the EndTermEarly object of the Meteroid API.
+// EndTermEarlyInput is the EndTermEarlyInput object of the Meteroid API.
 //
 // An operator ending a contract term before the day it lets the subscription end.
-type EndTermEarly struct {
-	// Why the term ends early, 1 to 500 characters.
+type EndTermEarlyInput struct {
+	// Why the term ends early, 1 to 500 characters; kept with the cancellation and recorded on
+	// the subscription's activity.
 	Reason string `json:"reason"`
 
 	// Give back the unused time billed in advance for the period it ends in, which an early
@@ -19,27 +20,30 @@ type EndTermEarly struct {
 	// billed yet.
 	WaiveCharges *bool `json:"waive_charges,omitempty"`
 
+	// Required: `immediate`, `period_end` or `date`, as a cancellation's.
+	When *When `json:"when,omitempty"`
+
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
 	ExtraFields map[string]json.RawMessage `json:"-"`
 }
 
 // UnmarshalJSON implements json.Unmarshaler, keeping unknown properties in ExtraFields.
-func (v *EndTermEarly) UnmarshalJSON(data []byte) error {
-	type plain EndTermEarly
+func (v *EndTermEarlyInput) UnmarshalJSON(data []byte) error {
+	type plain EndTermEarlyInput
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "EndTermEarly", "reason")
+	fields, err := objectFields(data, "EndTermEarlyInput", "reason")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "reason", "refund_unused", "waive_charges")
+	v.ExtraFields = extraFields(fields, "reason", "refund_unused", "waive_charges", "when")
 	return nil
 }
 
 // MarshalJSON implements json.Marshaler, sending ExtraFields along.
-func (v EndTermEarly) MarshalJSON() ([]byte, error) {
-	type plain EndTermEarly
+func (v EndTermEarlyInput) MarshalJSON() ([]byte, error) {
+	type plain EndTermEarlyInput
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }
