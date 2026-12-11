@@ -5,7 +5,7 @@ package meteroid_test
 import (
 	"testing"
 
-	"github.com/meteroid-oss/meteroid-go/v2"
+	"github.com/meteroid-oss/meteroid-go/v3"
 )
 
 func TestRateCards_List(t *testing.T) {

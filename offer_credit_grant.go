@@ -11,8 +11,11 @@ type OfferCreditGrant struct {
 	// In the major unit of `currency`.
 	AmountDecimal string `json:"amount_decimal"`
 
-	// ISO 4217. A subscription in another currency is not given it when the offer is its plan's
-	// asked by default, and refused it when the offer is named or given by a code.
+	// The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it.
+	AmountsDecimal map[string]string `json:"amounts_decimal,omitzero"`
+
+	// ISO 4217. A subscription in a currency with no amount is not given it when the offer is
+	// its plan's asked by default, and refused it when the offer is named or given by a code.
 	Currency string `json:"currency"`
 
 	ID OfferGrantID `json:"id"`
@@ -41,7 +44,7 @@ func (v *OfferCreditGrant) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_decimal", "currency", "id", "scope", "type", "window")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "amounts_decimal", "currency", "id", "scope", "type", "window")
 	return nil
 }
 

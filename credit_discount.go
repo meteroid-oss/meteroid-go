@@ -12,6 +12,9 @@ type CreditDiscount struct {
 	// Positive, in the major unit of `currency`.
 	AmountDecimal string `json:"amount_decimal"`
 
+	// The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it.
+	AmountsDecimal map[string]string `json:"amounts_decimal,omitzero"`
+
 	// The currency of the subscriptions that may redeem it.
 	Currency string `json:"currency"`
 
@@ -41,7 +44,7 @@ func (v *CreditDiscount) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_decimal", "currency", "expires_in_days", "scope", "type")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "amounts_decimal", "currency", "expires_in_days", "scope", "type")
 	return nil
 }
 

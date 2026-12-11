@@ -11,6 +11,9 @@ type OfferCreditGrantInput struct {
 	// Positive, in the major unit of `currency`.
 	AmountDecimal string `json:"amount_decimal"`
 
+	// The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it.
+	AmountsDecimal map[string]string `json:"amounts_decimal,omitzero"`
+
 	// ISO 4217.
 	Currency string `json:"currency"`
 
@@ -39,7 +42,7 @@ func (v *OfferCreditGrantInput) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_decimal", "currency", "scope", "type", "window")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "amounts_decimal", "currency", "scope", "type", "window")
 	return nil
 }
 

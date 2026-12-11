@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/meteroid-oss/meteroid-go/v2"
+	"github.com/meteroid-oss/meteroid-go/v3"
 )
 
 // wfContext holds the values expressions read: `inputs.<name>` and `steps.<id>.outputs.<name>`.
@@ -3086,7 +3086,7 @@ func TestArazzo_ProcessingFeesBackbilled(t *testing.T) {
 	ctx["inputs.tomorrow"] = wfInput(t, "METEROID_TEST_INPUT_TOMORROW", true)
 	ctx["inputs.months_ago_2"] = wfInput(t, "METEROID_TEST_INPUT_MONTHS_AGO_2", true)
 	response = wfStep(t, "volume-metric", func() wfResponse {
-		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}`, ctx)}, map[string]any{}, false)
+		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}`, ctx)}, map[string]any{}, false)
 	}, wfResolve(t, `[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]`, ctx), 0*time.Millisecond, 0)
 	response = wfStep(t, "transactions-metric", func() wfResponse {
 		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"count","code":{"$concat":["pay-transactions-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card transactions"}`, ctx)}, map[string]any{}, false)
@@ -3138,7 +3138,7 @@ func TestArazzo_NegotiatedRates(t *testing.T) {
 	ctx["inputs.tomorrow"] = wfInput(t, "METEROID_TEST_INPUT_TOMORROW", true)
 	ctx["inputs.months_ago_2"] = wfInput(t, "METEROID_TEST_INPUT_MONTHS_AGO_2", true)
 	response = wfStep(t, "volume-metric", func() wfResponse {
-		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}`, ctx)}, map[string]any{}, false)
+		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}`, ctx)}, map[string]any{}, false)
 	}, wfResolve(t, `[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]`, ctx), 0*time.Millisecond, 0)
 	response = wfStep(t, "transactions-metric", func() wfResponse {
 		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"count","code":{"$concat":["pay-ent-transactions-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card transactions"}`, ctx)}, map[string]any{}, false)
@@ -3240,7 +3240,7 @@ func TestArazzo_DisputedFeeCreditNote(t *testing.T) {
 	ctx["inputs.tomorrow"] = wfInput(t, "METEROID_TEST_INPUT_TOMORROW", true)
 	ctx["inputs.months_ago_2"] = wfInput(t, "METEROID_TEST_INPUT_MONTHS_AGO_2", true)
 	response = wfStep(t, "metric", func() wfResponse {
-		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}`, ctx)}, map[string]any{}, false)
+		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}`, ctx)}, map[string]any{}, false)
 	}, wfResolve(t, `[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]`, ctx), 0*time.Millisecond, 0)
 	response = wfStep(t, "product", func() wfResponse {
 		return wfSDKCall(t, client.Products().Create, []any{wfResolve(t, `{"code":{"$concat":["pay-invoicing-",{"$expr":"inputs.run"}]},"name":"Invoicing"}`, ctx)}, map[string]any{}, false)
@@ -3549,7 +3549,7 @@ func TestArazzo_NegotiatedRateEstimateLicensed(t *testing.T) {
 	var response wfResponse
 	ctx["inputs.run"] = wfUnique("run")
 	response = wfStep(t, "volume-metric", func() wfResponse {
-		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}`, ctx)}, map[string]any{}, false)
+		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}`, ctx)}, map[string]any{}, false)
 	}, wfResolve(t, `[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]`, ctx), 0*time.Millisecond, 0)
 	response = wfStep(t, "transactions-metric", func() wfResponse {
 		return wfSDKCall(t, client.Metrics().Create, []any{wfResolve(t, `{"aggregation":"count","code":{"$concat":["pay-est-transactions-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card transactions"}`, ctx)}, map[string]any{}, false)

@@ -93,7 +93,7 @@ func (p *CustomersPaymentMethodsListPage) pageItems() []PaymentMethod { return p
 // List a customer's payment methods
 //
 // The instruments the customer saved and has not removed, newest first unless `order=asc`,
-// paged by cursor. Read only: a customer adds one through checkout or the portal.
+// paged by cursor. A customer adds one through checkout or the portal.
 //
 // [CustomersPaymentMethods.ListAutoPaging] iterates over every item instead.
 func (a *CustomersPaymentMethods) List(ctx context.Context, idOrExternalID string, options *CustomersPaymentMethodsListOptions, opts ...RequestOption) (*CustomersPaymentMethodsListPage, error) {
@@ -156,4 +156,27 @@ func (a *CustomersPaymentMethods) Retrieve(ctx context.Context, idOrExternalID s
 		return nil, err
 	}
 	return &out, nil
+}
+
+// Delete sends DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}.
+//
+// # Remove a customer's payment method
+//
+// Detaches it at the payment provider, which can no longer charge it. When it was the default,
+// the customer's newest usable method becomes the default. A subscription it paid falls back to
+// the customer's other methods, or to dunning when none is left. Removing it again is a no-op.
+func (a *CustomersPaymentMethods) Delete(ctx context.Context, idOrExternalID string, id string, opts ...RequestOption) error {
+	req := newRequest(http.MethodDelete, "/api/v2/customers/{id_or_external_id}/payment-methods/{id}", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	return a.client.execute(ctx, req, nil)
 }

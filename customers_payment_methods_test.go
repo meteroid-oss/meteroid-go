@@ -17,3 +17,9 @@ func TestCustomersPaymentMethods_Retrieve(t *testing.T) {
 	call(t, client.Customers().PaymentMethods().Retrieve, "id_or_external_id", "id")
 	expect(t, requests, "GET /api/v2/customers/id_or_external_id/payment-methods/id")
 }
+
+func TestCustomersPaymentMethods_Delete(t *testing.T) {
+	client, requests := mock(204, "", ``)
+	call(t, client.Customers().PaymentMethods().Delete, "id_or_external_id", "id")
+	expect(t, requests, "DELETE /api/v2/customers/id_or_external_id/payment-methods/id")
+}

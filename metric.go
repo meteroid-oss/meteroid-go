@@ -29,6 +29,10 @@ type Metric struct {
 	// Unique per tenant, immutable: what paths and references name the metric by.
 	Code string `json:"code"`
 
+	// Its usage is an amount of money in the subscription's currency: in whole units, or in
+	// cents with a unit conversion factor of 100. Required to bill it as a percentage.
+	CountsMoney bool `json:"counts_money"`
+
 	// RFC 3339 timestamp.
 	CreatedAt time.Time `json:"created_at"`
 
@@ -72,11 +76,11 @@ func (v *Metric) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Metric", "aggregation", "archived", "attributed_to", "code", "created_at", "event_code", "family", "filters", "id", "name")
+	fields, err := objectFields(data, "Metric", "aggregation", "archived", "attributed_to", "code", "counts_money", "created_at", "event_code", "family", "filters", "id", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "aggregation", "aggregation_key", "archived", "attributed_to", "breakdown_by", "code", "created_at", "description", "event_code", "family", "filters", "group_by", "id", "name", "product", "unit_conversion", "unit_plural", "unit_singular")
+	v.ExtraFields = extraFields(fields, "aggregation", "aggregation_key", "archived", "attributed_to", "breakdown_by", "code", "counts_money", "created_at", "description", "event_code", "family", "filters", "group_by", "id", "name", "product", "unit_conversion", "unit_plural", "unit_singular")
 	return nil
 }
 

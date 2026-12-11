@@ -14,6 +14,9 @@ type SubscriptionCreditGrant struct {
 	// In the major unit of `currency`.
 	AmountDecimal string `json:"amount_decimal"`
 
+	// The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it.
+	AmountsDecimal map[string]string `json:"amounts_decimal,omitzero"`
+
 	// RFC 3339 timestamp.
 	AppliedAt time.Time `json:"applied_at"`
 
@@ -56,7 +59,7 @@ func (v *SubscriptionCreditGrant) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_decimal", "applied_at", "credit_grant", "currency", "dates", "id", "scope", "source", "status", "type", "window")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "amounts_decimal", "applied_at", "credit_grant", "currency", "dates", "id", "scope", "source", "status", "type", "window")
 	return nil
 }
 

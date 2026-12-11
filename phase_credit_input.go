@@ -9,6 +9,9 @@ type PhaseCreditInput struct {
 	// Positive, in the major unit of `currency`, as a decimal string.
 	AmountDecimal string `json:"amount_decimal"`
 
+	// The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it.
+	AmountsDecimal map[string]string `json:"amounts_decimal,omitzero"`
+
 	// ISO 4217.
 	Currency string `json:"currency"`
 
@@ -38,7 +41,7 @@ func (v *PhaseCreditInput) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "amount_decimal", "currency", "months", "scope", "type")
+	v.ExtraFields = extraFields(fields, "amount_decimal", "amounts_decimal", "currency", "months", "scope", "type")
 	return nil
 }
 
