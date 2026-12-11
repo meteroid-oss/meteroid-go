@@ -8,6 +8,10 @@ import "encoding/json"
 //
 // The usage levels a visitor picks between.
 type CardLevels struct {
+	// Its metric counts money: a level is an amount in the page's currency, its overage rate a
+	// share of the amount past it.
+	CountsMoney bool `json:"counts_money"`
+
 	// By the usage they include, smallest first.
 	Levels RequiredSlice[CardLevel] `json:"levels"`
 
@@ -38,11 +42,11 @@ func (v *CardLevels) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "CardLevels", "levels", "name")
+	fields, err := objectFields(data, "CardLevels", "counts_money", "levels", "name")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "levels", "metric_name", "more", "name", "unit_plural", "unit_singular")
+	v.ExtraFields = extraFields(fields, "counts_money", "levels", "metric_name", "more", "name", "unit_plural", "unit_singular")
 	return nil
 }
 

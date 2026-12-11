@@ -224,6 +224,7 @@ in the `meteroid` package.
 | `client.Customers().PaymentMethods().List(ctx, idOrExternalID string, options *CustomersPaymentMethodsListOptions) (*CustomersPaymentMethodsListPage, error)` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](payment_method_list.go) page of [`PaymentMethod`](payment_method.go) |
 | `client.Customers().PaymentMethods().ListAutoPaging(ctx, idOrExternalID string, options *CustomersPaymentMethodsListOptions) *AutoPager[PaymentMethod]` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | every [`PaymentMethod`](payment_method.go) |
 | `client.Customers().PaymentMethods().Retrieve(ctx, idOrExternalID string, id string) (*PaymentMethod, error)` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](payment_method.go) |
+| `client.Customers().PaymentMethods().Delete(ctx, idOrExternalID string, id string) error` | `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | nothing |
 
 ## Entitlements
 

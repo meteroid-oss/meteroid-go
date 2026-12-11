@@ -16,6 +16,9 @@ type UpdateMetric struct {
 	// (`403`) when usage breakdowns are not in the organization's plan.
 	BreakdownBy *Nullable[string] `json:"breakdown_by,omitempty"`
 
+	// Refused while a percentage or a price from events bills the metric.
+	CountsMoney *Nullable[bool] `json:"counts_money,omitempty"`
+
 	Description *Nullable[string] `json:"description,omitempty"`
 
 	// Replaces every filter; `[]` removes them.
@@ -47,7 +50,7 @@ func (v *UpdateMetric) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "attributed_to", "breakdown_by", "description", "filters", "name", "unit_conversion", "unit_plural", "unit_singular")
+	v.ExtraFields = extraFields(fields, "attributed_to", "breakdown_by", "counts_money", "description", "filters", "name", "unit_conversion", "unit_plural", "unit_singular")
 	return nil
 }
 
