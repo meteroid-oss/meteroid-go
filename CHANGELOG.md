@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.1.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.0.0...v2.1.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#49](https://github.com/meteroid-oss/meteroid-go/issues/49))
+* **api:** `POST webhook:metric.archived`: added the new required request property `data/counts_money`
+* **api:** `POST webhook:metric.created`: added the new required request property `data/counts_money`
+* **api:** `POST webhook:metric.updated`: added the new required request property `data/counts_money`
+
+### Features
+
+* **api:** `POST webhook:metric.archived`: added the new required request property `data/counts_money` ([aee897c](https://github.com/meteroid-oss/meteroid-go/commit/aee897c87f24c89eef5ebc50746599bdada2b28d))
+* **api:** `POST webhook:metric.created`: added the new required request property `data/counts_money` ([aee897c](https://github.com/meteroid-oss/meteroid-go/commit/aee897c87f24c89eef5ebc50746599bdada2b28d))
+* **api:** `POST webhook:metric.updated`: added the new required request property `data/counts_money` ([aee897c](https://github.com/meteroid-oss/meteroid-go/commit/aee897c87f24c89eef5ebc50746599bdada2b28d))
+* **api:** add `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` ([aee897c](https://github.com/meteroid-oss/meteroid-go/commit/aee897c87f24c89eef5ebc50746599bdada2b28d))
+* **api:** update `DELETE /api/v2/plans/{id_or_code}/draft/term`, `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`, `GET /api/v2/coupons`, `GET /api/v2/coupons/{id_or_code}`, `GET /api/v2/metrics` and 112 more ([aee897c](https://github.com/meteroid-oss/meteroid-go/commit/aee897c87f24c89eef5ebc50746599bdada2b28d))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#49](https://github.com/meteroid-oss/meteroid-go/issues/49)) ([aee897c](https://github.com/meteroid-oss/meteroid-go/commit/aee897c87f24c89eef5ebc50746599bdada2b28d))
+
 ## [2.0.0](https://github.com/meteroid-oss/meteroid-go/compare/v1.1.0...v2.0.0) (2026-12-09)
 
 
