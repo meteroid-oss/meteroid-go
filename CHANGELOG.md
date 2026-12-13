@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.2.0...v2.3.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#53](https://github.com/meteroid-oss/meteroid-go/issues/53)) ([b79cd52](https://github.com/meteroid-oss/meteroid-go/commit/b79cd52808ee0bf56a0460c3bdf752cdbb744da7))
+
 ## [2.2.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.1.0...v2.2.0) (2026-12-11)
 
 
