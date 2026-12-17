@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.5.0...v2.6.0) (2026-12-17)
+
+
+### Features
+
+* **api:** update `POST /api/v2/customers/{id_or_external_id}/portal-token` ([0c9c3c8](https://github.com/meteroid-oss/meteroid-go/commit/0c9c3c813795c500a4a4a528c608e634095ccebc))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#59](https://github.com/meteroid-oss/meteroid-go/issues/59)) ([0c9c3c8](https://github.com/meteroid-oss/meteroid-go/commit/0c9c3c813795c500a4a4a528c608e634095ccebc))
+
 ## [2.5.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.4.0...v2.5.0) (2026-12-17)
 
 
