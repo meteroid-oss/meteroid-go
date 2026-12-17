@@ -81,6 +81,8 @@ type WebhookEvent struct {
 	InvoiceFinalizeFailed *InvoiceFinalizeFailedEvent `json:"-"`
 	// InvoiceFinalized is set when Type is WebhookEventInvoiceFinalized.
 	InvoiceFinalized *InvoiceFinalizedEvent `json:"-"`
+	// InvoiceMarkedUncollectible is set when Type is WebhookEventInvoiceMarkedUncollectible.
+	InvoiceMarkedUncollectible *InvoiceMarkedUncollectibleEvent `json:"-"`
 	// InvoicePaid is set when Type is WebhookEventInvoicePaid.
 	InvoicePaid *InvoicePaidEvent `json:"-"`
 	// InvoiceVoided is set when Type is WebhookEventInvoiceVoided.
@@ -232,6 +234,7 @@ const (
 	WebhookEventInvoiceDeleted                     WebhookEventType = "invoice.deleted"
 	WebhookEventInvoiceFinalizeFailed              WebhookEventType = "invoice.finalize_failed"
 	WebhookEventInvoiceFinalized                   WebhookEventType = "invoice.finalized"
+	WebhookEventInvoiceMarkedUncollectible         WebhookEventType = "invoice.marked_uncollectible"
 	WebhookEventInvoicePaid                        WebhookEventType = "invoice.paid"
 	WebhookEventInvoiceVoided                      WebhookEventType = "invoice.voided"
 	WebhookEventMetricArchived                     WebhookEventType = "metric.archived"
@@ -440,6 +443,11 @@ func NewWebhookEventInvoiceFinalizeFailed(value InvoiceFinalizeFailedEvent) Webh
 // NewWebhookEventInvoiceFinalized builds a WebhookEvent holding the invoice.finalized variant.
 func NewWebhookEventInvoiceFinalized(value InvoiceFinalizedEvent) WebhookEvent {
 	return WebhookEvent{Type: WebhookEventInvoiceFinalized, InvoiceFinalized: &value}
+}
+
+// NewWebhookEventInvoiceMarkedUncollectible builds a WebhookEvent holding the invoice.marked_uncollectible variant.
+func NewWebhookEventInvoiceMarkedUncollectible(value InvoiceMarkedUncollectibleEvent) WebhookEvent {
+	return WebhookEvent{Type: WebhookEventInvoiceMarkedUncollectible, InvoiceMarkedUncollectible: &value}
 }
 
 // NewWebhookEventInvoicePaid builds a WebhookEvent holding the invoice.paid variant.
@@ -713,7 +721,7 @@ func NewWebhookEventWalletRecovered(value WalletRecoveredEvent) WebhookEvent {
 // [WebhookEvent.Raw].
 func (u WebhookEvent) IsKnown() bool {
 	switch u.Type {
-	case WebhookEventAddonArchived, WebhookEventAddonCreated, WebhookEventAddonUpdated, WebhookEventAlertTriggered, WebhookEventCheckoutSessionPaymentKeptAsCredit, WebhookEventCouponArchived, WebhookEventCouponCreated, WebhookEventCouponUpdated, WebhookEventCreditGrantExpired, WebhookEventCreditGrantUpdated, WebhookEventCreditNoteCreated, WebhookEventCreditNoteFinalized, WebhookEventCreditNoteVoided, WebhookEventCustomerCreated, WebhookEventCustomerUpdated, WebhookEventCustomerSignalEscalated, WebhookEventCustomerSignalRaised, WebhookEventCustomerSignalResolved, WebhookEventEntitlementLimitReached, WebhookEventEntitlementOverrideEnded, WebhookEventEntitlementOverrideEndingSoon, WebhookEventEntitlementUsageThresholdReached, WebhookEventFeatureRequestCreated, WebhookEventFeatureRequestResolved, WebhookEventInvoiceAccountingPdfGenerated, WebhookEventInvoiceClosed, WebhookEventInvoiceConsolidated, WebhookEventInvoiceCreated, WebhookEventInvoiceDeleted, WebhookEventInvoiceFinalizeFailed, WebhookEventInvoiceFinalized, WebhookEventInvoicePaid, WebhookEventInvoiceVoided, WebhookEventMetricArchived, WebhookEventMetricCreated, WebhookEventMetricUpdated, WebhookEventOfferApplied, WebhookEventOfferGrantEnded, WebhookEventPaymentFailed, WebhookEventPaymentReinstated, WebhookEventPaymentReversed, WebhookEventPaymentSucceeded, WebhookEventPlanArchived, WebhookEventPlanCreated, WebhookEventPlanPublished, WebhookEventProductArchived, WebhookEventProductCreated, WebhookEventProductUpdated, WebhookEventQuoteAccepted, WebhookEventQuoteCancelled, WebhookEventQuoteConversionFailed, WebhookEventQuoteConverted, WebhookEventQuoteDeclined, WebhookEventQuoteExpired, WebhookEventQuoteSent, WebhookEventRefundFailed, WebhookEventRefundIssued, WebhookEventRefundSettled, WebhookEventRetentionContactRequested, WebhookEventRetentionSessionCompleted, WebhookEventSpendLimitCleared, WebhookEventSpendLimitReached, WebhookEventSpendLimitThresholdReached, WebhookEventSubscriptionCancelled, WebhookEventSubscriptionCreated, WebhookEventSubscriptionEnded, WebhookEventSubscriptionPriceChangeApplied, WebhookEventSubscriptionPriceChangeScheduled, WebhookEventSubscriptionPriceChangeWithdrawn, WebhookEventSubscriptionRenewalUpcoming, WebhookEventSubscriptionTrialEnded, WebhookEventSubscriptionTrialEndingSoon, WebhookEventSubscriptionUpdated, WebhookEventWalletAutoTopUpCapReached, WebhookEventWalletAutoTopUpConsentChanged, WebhookEventWalletAutoTopUpFailed, WebhookEventWalletAutoTopUpSuspended, WebhookEventWalletBalanceLow, WebhookEventWalletCreditRecovered, WebhookEventWalletCreditUnrecovered, WebhookEventWalletDebited, WebhookEventWalletDepleted, WebhookEventWalletFunded, WebhookEventWalletRecovered:
+	case WebhookEventAddonArchived, WebhookEventAddonCreated, WebhookEventAddonUpdated, WebhookEventAlertTriggered, WebhookEventCheckoutSessionPaymentKeptAsCredit, WebhookEventCouponArchived, WebhookEventCouponCreated, WebhookEventCouponUpdated, WebhookEventCreditGrantExpired, WebhookEventCreditGrantUpdated, WebhookEventCreditNoteCreated, WebhookEventCreditNoteFinalized, WebhookEventCreditNoteVoided, WebhookEventCustomerCreated, WebhookEventCustomerUpdated, WebhookEventCustomerSignalEscalated, WebhookEventCustomerSignalRaised, WebhookEventCustomerSignalResolved, WebhookEventEntitlementLimitReached, WebhookEventEntitlementOverrideEnded, WebhookEventEntitlementOverrideEndingSoon, WebhookEventEntitlementUsageThresholdReached, WebhookEventFeatureRequestCreated, WebhookEventFeatureRequestResolved, WebhookEventInvoiceAccountingPdfGenerated, WebhookEventInvoiceClosed, WebhookEventInvoiceConsolidated, WebhookEventInvoiceCreated, WebhookEventInvoiceDeleted, WebhookEventInvoiceFinalizeFailed, WebhookEventInvoiceFinalized, WebhookEventInvoiceMarkedUncollectible, WebhookEventInvoicePaid, WebhookEventInvoiceVoided, WebhookEventMetricArchived, WebhookEventMetricCreated, WebhookEventMetricUpdated, WebhookEventOfferApplied, WebhookEventOfferGrantEnded, WebhookEventPaymentFailed, WebhookEventPaymentReinstated, WebhookEventPaymentReversed, WebhookEventPaymentSucceeded, WebhookEventPlanArchived, WebhookEventPlanCreated, WebhookEventPlanPublished, WebhookEventProductArchived, WebhookEventProductCreated, WebhookEventProductUpdated, WebhookEventQuoteAccepted, WebhookEventQuoteCancelled, WebhookEventQuoteConversionFailed, WebhookEventQuoteConverted, WebhookEventQuoteDeclined, WebhookEventQuoteExpired, WebhookEventQuoteSent, WebhookEventRefundFailed, WebhookEventRefundIssued, WebhookEventRefundSettled, WebhookEventRetentionContactRequested, WebhookEventRetentionSessionCompleted, WebhookEventSpendLimitCleared, WebhookEventSpendLimitReached, WebhookEventSpendLimitThresholdReached, WebhookEventSubscriptionCancelled, WebhookEventSubscriptionCreated, WebhookEventSubscriptionEnded, WebhookEventSubscriptionPriceChangeApplied, WebhookEventSubscriptionPriceChangeScheduled, WebhookEventSubscriptionPriceChangeWithdrawn, WebhookEventSubscriptionRenewalUpcoming, WebhookEventSubscriptionTrialEnded, WebhookEventSubscriptionTrialEndingSoon, WebhookEventSubscriptionUpdated, WebhookEventWalletAutoTopUpCapReached, WebhookEventWalletAutoTopUpConsentChanged, WebhookEventWalletAutoTopUpFailed, WebhookEventWalletAutoTopUpSuspended, WebhookEventWalletBalanceLow, WebhookEventWalletCreditRecovered, WebhookEventWalletCreditUnrecovered, WebhookEventWalletDebited, WebhookEventWalletDepleted, WebhookEventWalletFunded, WebhookEventWalletRecovered:
 		return true
 	}
 	return false
@@ -887,6 +895,11 @@ func (u WebhookEvent) MarshalJSON() ([]byte, error) {
 			return nil, &UnionError{Union: "WebhookEvent", Discriminator: string(u.Type), Reason: "variant payload is nil"}
 		}
 		return marshalUnionVariant("type", "invoice.finalized", u.InvoiceFinalized)
+	case WebhookEventInvoiceMarkedUncollectible:
+		if u.InvoiceMarkedUncollectible == nil {
+			return nil, &UnionError{Union: "WebhookEvent", Discriminator: string(u.Type), Reason: "variant payload is nil"}
+		}
+		return marshalUnionVariant("type", "invoice.marked_uncollectible", u.InvoiceMarkedUncollectible)
 	case WebhookEventInvoicePaid:
 		if u.InvoicePaid == nil {
 			return nil, &UnionError{Union: "WebhookEvent", Discriminator: string(u.Type), Reason: "variant payload is nil"}
@@ -1272,6 +1285,9 @@ func (u *WebhookEvent) UnmarshalJSON(data []byte) error {
 	case WebhookEventInvoiceFinalized:
 		u.InvoiceFinalized = new(InvoiceFinalizedEvent)
 		return json.Unmarshal(data, u.InvoiceFinalized)
+	case WebhookEventInvoiceMarkedUncollectible:
+		u.InvoiceMarkedUncollectible = new(InvoiceMarkedUncollectibleEvent)
+		return json.Unmarshal(data, u.InvoiceMarkedUncollectible)
 	case WebhookEventInvoicePaid:
 		u.InvoicePaid = new(InvoicePaidEvent)
 		return json.Unmarshal(data, u.InvoicePaid)
