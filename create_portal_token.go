@@ -18,6 +18,12 @@ type CreatePortalToken struct {
 	// (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
 	Resource *ResourceName `json:"resource,omitempty"`
 
+	// Your page to send the customer back to after a payment provider's own page (adding a card
+	// or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`.
+	// A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on
+	// the portal.
+	ReturnURL *string `json:"return_url,omitempty"`
+
 	// Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in
 	// a browser.
 	Scopes []PortalScope `json:"scopes,omitzero"`
@@ -37,7 +43,7 @@ func (v *CreatePortalToken) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "attributes", "expires_in", "resource", "scopes")
+	v.ExtraFields = extraFields(fields, "attributes", "expires_in", "resource", "return_url", "scopes")
 	return nil
 }
 
