@@ -7,16 +7,16 @@ import (
 	"net/http"
 )
 
-// SubscriptionsPhasesRetrieveOptions carries the optional query and header parameters of
-// [SubscriptionsPhases.Retrieve]. Leave a field nil to omit it.
-type SubscriptionsPhasesRetrieveOptions struct {
+// SubscriptionsTimelineRetrieveOptions carries the optional query and header parameters of
+// [SubscriptionsTimeline.Retrieve]. Leave a field nil to omit it.
+type SubscriptionsTimelineRetrieveOptions struct {
 	// How far the projection reads, 1 to 60 months; 12 by default.
 	Months *int32
 }
 
-// SubscriptionsPhasesEditOptions carries the optional query and header parameters of
-// [SubscriptionsPhases.Edit]. Leave a field nil to omit it.
-type SubscriptionsPhasesEditOptions struct {
+// SubscriptionsTimelineEditOptions carries the optional query and header parameters of
+// [SubscriptionsTimeline.Edit]. Leave a field nil to omit it.
+type SubscriptionsTimelineEditOptions struct {
 	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
 	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
 	// - Same key, other request: `422 idempotency_key_reused`.
@@ -25,12 +25,12 @@ type SubscriptionsPhasesEditOptions struct {
 	IdempotencyKey *string
 }
 
-// SubscriptionsPhases groups the subscriptions phases operations of the Meteroid API.
-type SubscriptionsPhases struct {
+// SubscriptionsTimeline groups the subscriptions timeline operations of the Meteroid API.
+type SubscriptionsTimeline struct {
 	client *Client
 }
 
-// Retrieve sends GET /api/v2/subscriptions/{id_or_external_id}/phases.
+// Retrieve sends GET /api/v2/subscriptions/{id_or_external_id}/timeline.
 //
 // # Get a subscription's timeline
 //
@@ -41,8 +41,8 @@ type SubscriptionsPhases struct {
 // template) lists each of them in order, the one at offset 0 included: from the billing start
 // (the trial's end when there is one), with its label and every charge price and seat floor it
 // stated.
-func (a *SubscriptionsPhases) Retrieve(ctx context.Context, idOrExternalID string, options *SubscriptionsPhasesRetrieveOptions, opts ...RequestOption) (*Timeline, error) {
-	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/phases", opts)
+func (a *SubscriptionsTimeline) Retrieve(ctx context.Context, idOrExternalID string, options *SubscriptionsTimelineRetrieveOptions, opts ...RequestOption) (*Timeline, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/timeline", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
 		"400": errorSchema[Problem],
@@ -72,8 +72,8 @@ func (a *SubscriptionsPhases) Retrieve(ctx context.Context, idOrExternalID strin
 // (any day when prorated); a phase already started is never rewritten. An `Idempotency-Key` is
 // required: an edit adding an add-on would add it twice on a retry. Once applied, an edit whose
 // timeline cannot be read back answers `202`.
-func (a *SubscriptionsPhases) Edit(ctx context.Context, idOrExternalID string, timelineEdit TimelineEdit, options *SubscriptionsPhasesEditOptions, opts ...RequestOption) (*Timeline, error) {
-	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/phases", opts)
+func (a *SubscriptionsTimeline) Edit(ctx context.Context, idOrExternalID string, timelineEdit TimelineEdit, options *SubscriptionsTimelineEditOptions, opts ...RequestOption) (*Timeline, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/timeline", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
 		"400": errorSchema[Problem],
@@ -103,8 +103,8 @@ func (a *SubscriptionsPhases) Edit(ctx context.Context, idOrExternalID string, t
 //
 // What the subscription would bill with the edit applied; nothing is written. Refused as the
 // edit would be.
-func (a *SubscriptionsPhases) Preview(ctx context.Context, idOrExternalID string, timelineEdit TimelineEdit, opts ...RequestOption) (*TimelinePreview, error) {
-	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/phases/preview", opts)
+func (a *SubscriptionsTimeline) Preview(ctx context.Context, idOrExternalID string, timelineEdit TimelineEdit, opts ...RequestOption) (*TimelinePreview, error) {
+	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/timeline/preview", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
 		"400": errorSchema[Problem],

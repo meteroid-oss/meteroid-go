@@ -6,7 +6,7 @@ resource. Each method also takes trailing `...RequestOption`s, such as `WithMaxR
 `WithTimeout`, `WithHeader` or `WithResponseInto`, for that call. Models and option structs are
 in the `meteroid` package.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions scheduled changes](#subscriptions-scheduled-changes) · [Subscriptions timeline](#subscriptions-timeline) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks api](#webhooks-api) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -346,8 +346,8 @@ in the `meteroid` package.
 | `client.Licenses().Create(ctx, createLicense CreateLicense, options *LicensesCreateOptions) (*IssuedLicenseResponse, error)` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](issued_license_response.go) |
 | `client.Licenses().Retrieve(ctx, id string) (*License, error)` | `GET /api/v2/licenses/{id}` | [`License`](license.go) |
 | `client.Licenses().RetrieveActivationCode(ctx, id string) (*ActivationCode, error)` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](activation_code.go) |
-| `client.Licenses().SignOffline(ctx, id string, signOfflineLicense SignOfflineLicense, options *LicensesSignOfflineOptions) (*OfflineLicense, error)` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](offline_license.go) |
 | `client.Licenses().Revoke(ctx, id string, revokeLicense RevokeLicense, options *LicensesRevokeOptions) (*License, error)` | `POST /api/v2/licenses/{id}/revoke` | [`License`](license.go) |
+| `client.Licenses().SignOffline(ctx, id string, signOfflineLicense SignOfflineLicense, options *LicensesSignOfflineOptions) (*OfflineLicense, error)` | `POST /api/v2/licenses/{id}/sign-offline` | [`OfflineLicense`](offline_license.go) |
 | `client.Licenses().ListSigningKeys(ctx) (*SigningKeys, error)` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](signing_keys.go) |
 
 ## Managed quantities
@@ -638,16 +638,6 @@ in the `meteroid` package.
 | `client.Subscriptions().Levels().Update(ctx, idOrExternalID string, product string, idempotencyKey string, changeLevel ChangeLevel) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](change_result.go) |
 | `client.Subscriptions().Levels().Preview(ctx, idOrExternalID string, product string, changeLevel ChangeLevel) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](change_preview.go) |
 
-### Subscriptions phases
-
-[`client.Subscriptions().Phases()`](subscriptions_phases.go)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.Subscriptions().Phases().Retrieve(ctx, idOrExternalID string, options *SubscriptionsPhasesRetrieveOptions) (*Timeline, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](timeline.go) |
-| `client.Subscriptions().Phases().Edit(ctx, idOrExternalID string, timelineEdit TimelineEdit, options *SubscriptionsPhasesEditOptions) (*Timeline, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](timeline.go) |
-| `client.Subscriptions().Phases().Preview(ctx, idOrExternalID string, timelineEdit TimelineEdit) (*TimelinePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](timeline_preview.go) |
-
 ### Subscriptions plan change
 
 [`client.Subscriptions().PlanChange()`](subscriptions_plan_change.go)
@@ -666,14 +656,24 @@ in the `meteroid` package.
 | `client.Subscriptions().Quantities().Update(ctx, idOrExternalID string, quantity string, idempotencyKey string, changeQuantity ChangeQuantity) (*ChangeResult, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](change_result.go) |
 | `client.Subscriptions().Quantities().Preview(ctx, idOrExternalID string, quantity string, changeQuantity ChangeQuantity) (*ChangePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](change_preview.go) |
 
-### Subscriptions schedule
+### Subscriptions scheduled changes
 
-[`client.Subscriptions().Schedule()`](subscriptions_schedule.go)
+[`client.Subscriptions().ScheduledChanges()`](subscriptions_scheduled_changes.go)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.Subscriptions().Schedule().Retrieve(ctx, idOrExternalID string) (*Schedule, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](schedule.go) |
-| `client.Subscriptions().Schedule().Revoke(ctx, idOrExternalID string, id string) (*Subscription, error)` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](subscription.go) |
+| `client.Subscriptions().ScheduledChanges().List(ctx, idOrExternalID string) (*ScheduledChangeList, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/scheduled-changes` | [`ScheduledChangeList`](scheduled_change_list.go) |
+| `client.Subscriptions().ScheduledChanges().Revoke(ctx, idOrExternalID string, id string) (*Subscription, error)` | `DELETE /api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}` | [`Subscription`](subscription.go) |
+
+### Subscriptions timeline
+
+[`client.Subscriptions().Timeline()`](subscriptions_timeline.go)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.Subscriptions().Timeline().Retrieve(ctx, idOrExternalID string, options *SubscriptionsTimelineRetrieveOptions) (*Timeline, error)` | `GET /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](timeline.go) |
+| `client.Subscriptions().Timeline().Edit(ctx, idOrExternalID string, timelineEdit TimelineEdit, options *SubscriptionsTimelineEditOptions) (*Timeline, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](timeline.go) |
+| `client.Subscriptions().Timeline().Preview(ctx, idOrExternalID string, timelineEdit TimelineEdit) (*TimelinePreview, error)` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline/preview` | [`TimelinePreview`](timeline_preview.go) |
 
 ### Subscriptions trial
 

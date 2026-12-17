@@ -42,9 +42,9 @@ type LicensesCreateOptions struct {
 	IdempotencyKey *string
 }
 
-// LicensesSignOfflineOptions carries the optional query and header parameters of
-// [Licenses.SignOffline]. Leave a field nil to omit it.
-type LicensesSignOfflineOptions struct {
+// LicensesRevokeOptions carries the optional query and header parameters of
+// [Licenses.Revoke]. Leave a field nil to omit it.
+type LicensesRevokeOptions struct {
 	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
 	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
 	// - Same key, other request: `422 idempotency_key_reused`.
@@ -53,9 +53,9 @@ type LicensesSignOfflineOptions struct {
 	IdempotencyKey *string
 }
 
-// LicensesRevokeOptions carries the optional query and header parameters of
-// [Licenses.Revoke]. Leave a field nil to omit it.
-type LicensesRevokeOptions struct {
+// LicensesSignOfflineOptions carries the optional query and header parameters of
+// [Licenses.SignOffline]. Leave a field nil to omit it.
+type LicensesSignOfflineOptions struct {
 	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
 	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
 	// - Same key, other request: `422 idempotency_key_reused`.
@@ -275,41 +275,6 @@ func (a *Licenses) RetrieveActivationCode(ctx context.Context, id string, opts .
 	return &out, nil
 }
 
-// SignOffline sends POST /api/v2/licenses/{id}/offline.
-//
-// # Sign an offline license
-//
-// Plan feature.
-//
-// A long-lived license for an air-gapped installation, signed from an existing license (to
-// renew an offline license before it expires, say). Given an installation id, the license is
-// bound to it; a license bound already is signed for its installation only. Answered this
-// once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
-func (a *Licenses) SignOffline(ctx context.Context, id string, signOfflineLicense SignOfflineLicense, options *LicensesSignOfflineOptions, opts ...RequestOption) (*OfflineLicense, error) {
-	req := newRequest(http.MethodPost, "/api/v2/licenses/{id}/offline", opts)
-	req.SetPathParam("id", id)
-	req.errors = errorSchemas{
-		"400": errorSchema[Problem],
-		"401": errorSchema[Problem],
-		"403": errorSchema[Problem],
-		"404": errorSchema[Problem],
-		"409": errorSchema[Problem],
-		"422": errorSchema[Problem],
-		"429": errorSchema[Problem],
-		"500": errorSchema[Problem],
-		"503": errorSchema[Problem],
-	}
-	if options != nil && options.IdempotencyKey != nil {
-		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
-	}
-	req.SetJSONBody(signOfflineLicense)
-	var out OfflineLicense
-	if err := a.client.execute(ctx, req, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
 // Revoke a license
 //
 // Plan feature.
@@ -336,6 +301,41 @@ func (a *Licenses) Revoke(ctx context.Context, id string, revokeLicense RevokeLi
 	}
 	req.SetJSONBody(revokeLicense)
 	var out License
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SignOffline sends POST /api/v2/licenses/{id}/sign-offline.
+//
+// # Sign an offline license
+//
+// Plan feature.
+//
+// A long-lived license for an air-gapped installation, signed from an existing license (to
+// renew an offline license before it expires, say). Given an installation id, the license is
+// bound to it; a license bound already is signed for its installation only. Answered this
+// once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
+func (a *Licenses) SignOffline(ctx context.Context, id string, signOfflineLicense SignOfflineLicense, options *LicensesSignOfflineOptions, opts ...RequestOption) (*OfflineLicense, error) {
+	req := newRequest(http.MethodPost, "/api/v2/licenses/{id}/sign-offline", opts)
+	req.SetPathParam("id", id)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(signOfflineLicense)
+	var out OfflineLicense
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
