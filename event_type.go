@@ -25,6 +25,7 @@ const (
 	EventTypeInvoicePaid                        EventType = "invoice.paid"
 	EventTypeInvoiceVoided                      EventType = "invoice.voided"
 	EventTypeInvoiceClosed                      EventType = "invoice.closed"
+	EventTypeInvoiceMarkedUncollectible         EventType = "invoice.marked_uncollectible"
 	EventTypeInvoiceConsolidated                EventType = "invoice.consolidated"
 	EventTypeInvoiceDeleted                     EventType = "invoice.deleted"
 	EventTypeInvoiceAccountingPdfGenerated      EventType = "invoice.accounting_pdf_generated"
@@ -113,6 +114,7 @@ var AllEventTypeValues = []EventType{
 	EventTypeInvoicePaid,
 	EventTypeInvoiceVoided,
 	EventTypeInvoiceClosed,
+	EventTypeInvoiceMarkedUncollectible,
 	EventTypeInvoiceConsolidated,
 	EventTypeInvoiceDeleted,
 	EventTypeInvoiceAccountingPdfGenerated,
