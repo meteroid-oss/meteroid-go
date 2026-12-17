@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.4.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.3.0...v2.4.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#55](https://github.com/meteroid-oss/meteroid-go/issues/55))
+* **api:** `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`: api path removed without deprecation
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/schedule`: api path removed without deprecation
+* **api:** `POST /api/v2/licenses/{id}/offline`: api path removed without deprecation
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview`: api path removed without deprecation
+
+### Features
+
+* **api:** `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`: api path removed without deprecation ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/schedule`: api path removed without deprecation ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** `POST /api/v2/licenses/{id}/offline`: api path removed without deprecation ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview`: api path removed without deprecation ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** add `DELETE /api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}`, `GET /api/v2/subscriptions/{id_or_external_id}/scheduled-changes`, `GET /api/v2/subscriptions/{id_or_external_id}/timeline`, `POST /api/v2/licenses/{id}/sign-offline`, `POST /api/v2/subscriptions/{id_or_external_id}/timeline` and 1 more ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#55](https://github.com/meteroid-oss/meteroid-go/issues/55)) ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+* **api:** update the API definitions ([92fd6b1](https://github.com/meteroid-oss/meteroid-go/commit/92fd6b1c56990358ab786f4798c38c3bea915c0c))
+
 ## [2.3.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.2.0...v2.3.0) (2026-12-13)
 
 
