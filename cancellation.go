@@ -7,7 +7,7 @@ import "encoding/json"
 // Cancellation is the Cancellation object of the Meteroid API.
 //
 // A cancellation waiting for its date: revoke it with `POST …/cancel/revoke` (or `DELETE
-// …/schedule/{id}`, the same).
+// …/scheduled-changes/{id}`, the same).
 type Cancellation struct {
 	// The day the subscription ends.
 	EffectiveDate Date `json:"effective_date"`

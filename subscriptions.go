@@ -97,11 +97,6 @@ func (a *Subscriptions) Levels() *SubscriptionsLevels {
 	return &SubscriptionsLevels{client: a.client}
 }
 
-// Phases returns the phases API.
-func (a *Subscriptions) Phases() *SubscriptionsPhases {
-	return &SubscriptionsPhases{client: a.client}
-}
-
 // PlanChange returns the plan change API.
 func (a *Subscriptions) PlanChange() *SubscriptionsPlanChange {
 	return &SubscriptionsPlanChange{client: a.client}
@@ -112,9 +107,14 @@ func (a *Subscriptions) Quantities() *SubscriptionsQuantities {
 	return &SubscriptionsQuantities{client: a.client}
 }
 
-// Schedule returns the schedule API.
-func (a *Subscriptions) Schedule() *SubscriptionsSchedule {
-	return &SubscriptionsSchedule{client: a.client}
+// ScheduledChanges returns the scheduled changes API.
+func (a *Subscriptions) ScheduledChanges() *SubscriptionsScheduledChanges {
+	return &SubscriptionsScheduledChanges{client: a.client}
+}
+
+// Timeline returns the timeline API.
+func (a *Subscriptions) Timeline() *SubscriptionsTimeline {
+	return &SubscriptionsTimeline{client: a.client}
 }
 
 // Trial returns the trial API.
@@ -430,7 +430,7 @@ func (a *Subscriptions) PreviewCancellation(ctx context.Context, idOrExternalID 
 // # Revoke a cancellation
 //
 // Withdraws the cancellation waiting for its date: the subscription renews again. The same as
-// `DELETE …/schedule/{id}` with the cancellation's id, without reading the schedule first.
+// `DELETE …/scheduled-changes/{id}` with the cancellation's id, without listing them first.
 func (a *Subscriptions) RevokeCancellation(ctx context.Context, idOrExternalID string, options *SubscriptionsRevokeCancellationOptions, opts ...RequestOption) (*Subscription, error) {
 	req := newRequest(http.MethodPost, "/api/v2/subscriptions/{id_or_external_id}/cancel/revoke", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)

@@ -7,19 +7,18 @@ import (
 	"net/http"
 )
 
-// SubscriptionsSchedule groups the subscriptions schedule operations of the Meteroid API.
-type SubscriptionsSchedule struct {
+// SubscriptionsScheduledChanges groups the subscriptions scheduled changes operations of the Meteroid API.
+type SubscriptionsScheduledChanges struct {
 	client *Client
 }
 
-// Retrieve sends GET /api/v2/subscriptions/{id_or_external_id}/schedule.
+// List a subscription's scheduled changes
 //
-// # Get a subscription's schedule
-//
-// The changes waiting for their date, soonest first: plan changes, cancellations and amendments
-// scheduled for the period's end or a date. `DELETE …/schedule/{id}` revokes one.
-func (a *SubscriptionsSchedule) Retrieve(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*Schedule, error) {
-	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/schedule", opts)
+// The changes waiting for their date, soonest first: plan changes, cancellations, amendments and
+// phases (Enterprise) scheduled for the period's end or a date. `DELETE
+// …/scheduled-changes/{id}` revokes one.
+func (a *SubscriptionsScheduledChanges) List(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*ScheduledChangeList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/subscriptions/{id_or_external_id}/scheduled-changes", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.errors = errorSchemas{
 		"400": errorSchema[Problem],
@@ -30,7 +29,7 @@ func (a *SubscriptionsSchedule) Retrieve(ctx context.Context, idOrExternalID str
 		"500": errorSchema[Problem],
 		"503": errorSchema[Problem],
 	}
-	var out Schedule
+	var out ScheduledChangeList
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}
@@ -39,11 +38,11 @@ func (a *SubscriptionsSchedule) Retrieve(ctx context.Context, idOrExternalID str
 
 // Revoke a scheduled change
 //
-// Withdraws a change waiting for its date, by its id in `GET …/schedule` (or the
+// Withdraws a change waiting for its date, by its id in `GET …/scheduled-changes` (or the
 // `scheduled_change` its change answered): a plan change, an amendment or a cancellation (for a
 // cancellation, the same as `POST …/cancel/revoke`). The subscription stays as it is.
-func (a *SubscriptionsSchedule) Revoke(ctx context.Context, idOrExternalID string, id string, opts ...RequestOption) (*Subscription, error) {
-	req := newRequest(http.MethodDelete, "/api/v2/subscriptions/{id_or_external_id}/schedule/{id}", opts)
+func (a *SubscriptionsScheduledChanges) Revoke(ctx context.Context, idOrExternalID string, id string, opts ...RequestOption) (*Subscription, error) {
+	req := newRequest(http.MethodDelete, "/api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}", opts)
 	req.SetPathParam("id_or_external_id", idOrExternalID)
 	req.SetPathParam("id", id)
 	req.errors = errorSchemas{

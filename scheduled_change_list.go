@@ -4,12 +4,11 @@ package meteroid
 
 import "encoding/json"
 
-// Schedule is the Schedule object of the Meteroid API.
+// ScheduledChangeList is the ScheduledChangeList object of the Meteroid API.
 //
-// The changes of a subscription waiting for their date.
-type Schedule struct {
-	// Soonest first.
-	Changes RequiredSlice[ScheduledChange] `json:"changes"`
+// The changes of a subscription waiting for their date, soonest first: not paged.
+type ScheduledChangeList struct {
+	Data RequiredSlice[ScheduledChange] `json:"data"`
 
 	// ExtraFields holds the properties this SDK version does not know, as
 	// decoded, and sends them along when encoding.
@@ -17,21 +16,21 @@ type Schedule struct {
 }
 
 // UnmarshalJSON implements json.Unmarshaler, keeping unknown properties in ExtraFields.
-func (v *Schedule) UnmarshalJSON(data []byte) error {
-	type plain Schedule
+func (v *ScheduledChangeList) UnmarshalJSON(data []byte) error {
+	type plain ScheduledChangeList
 	if err := json.Unmarshal(data, (*plain)(v)); err != nil {
 		return err
 	}
-	fields, err := objectFields(data, "Schedule", "changes")
+	fields, err := objectFields(data, "ScheduledChangeList", "data")
 	if err != nil {
 		return err
 	}
-	v.ExtraFields = extraFields(fields, "changes")
+	v.ExtraFields = extraFields(fields, "data")
 	return nil
 }
 
 // MarshalJSON implements json.Marshaler, sending ExtraFields along.
-func (v Schedule) MarshalJSON() ([]byte, error) {
-	type plain Schedule
+func (v ScheduledChangeList) MarshalJSON() ([]byte, error) {
+	type plain ScheduledChangeList
 	return marshalWithExtra(plain(v), v.ExtraFields)
 }
