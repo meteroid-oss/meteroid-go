@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.5.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.4.0...v2.5.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#57](https://github.com/meteroid-oss/meteroid-go/issues/57))
+* **api:** `GET /api/v2/webhooks/events`: added `#/components/schemas/InvoiceMarkedUncollectibleEvent` to the `data/items/` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v2/webhooks/events/{id}`: added `#/components/schemas/InvoiceMarkedUncollectibleEvent` to the response body `oneOf` list for the response status `200`
+
+### Features
+
+* **api:** `GET /api/v2/webhooks/events/{id}`: added `#/components/schemas/InvoiceMarkedUncollectibleEvent` to the response body `oneOf` list for the response status `200` ([3fbe00a](https://github.com/meteroid-oss/meteroid-go/commit/3fbe00ab13eba3073ae73a4833e6c6de39da1058))
+* **api:** `GET /api/v2/webhooks/events`: added `#/components/schemas/InvoiceMarkedUncollectibleEvent` to the `data/items/` response property `oneOf` list for the response status `200` ([3fbe00a](https://github.com/meteroid-oss/meteroid-go/commit/3fbe00ab13eba3073ae73a4833e6c6de39da1058))
+* **api:** update `GET /api/v2/webhooks/endpoints`, `GET /api/v2/webhooks/endpoints/{id}`, `GET /api/v2/webhooks/events`, `GET /api/v2/webhooks/events/{id}`, `PATCH /api/v2/webhooks/endpoints/{id}` and 3 more ([3fbe00a](https://github.com/meteroid-oss/meteroid-go/commit/3fbe00ab13eba3073ae73a4833e6c6de39da1058))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#57](https://github.com/meteroid-oss/meteroid-go/issues/57)) ([3fbe00a](https://github.com/meteroid-oss/meteroid-go/commit/3fbe00ab13eba3073ae73a4833e6c6de39da1058))
+
 ## [2.4.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.3.0...v2.4.0) (2026-12-17)
 
 
