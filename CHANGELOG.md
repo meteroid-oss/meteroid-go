@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.6.0...v2.7.0) (2026-12-20)
+
+
+### Features
+
+* **api:** add `GET /api/v2/customers/{id_or_external_id}/payment-method-options`, `POST /api/v2/customers/{id_or_external_id}/payment-method-setups` ([4cedb8d](https://github.com/meteroid-oss/meteroid-go/commit/4cedb8deb009ab3abbed6c0cbf486cf6996053a5))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#61](https://github.com/meteroid-oss/meteroid-go/issues/61)) ([4cedb8d](https://github.com/meteroid-oss/meteroid-go/commit/4cedb8deb009ab3abbed6c0cbf486cf6996053a5))
+
 ## [2.6.0](https://github.com/meteroid-oss/meteroid-go/compare/v2.5.0...v2.6.0) (2026-12-17)
 
 
