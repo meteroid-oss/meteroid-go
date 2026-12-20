@@ -212,6 +212,8 @@ in the `meteroid` package.
 | `client.Customers().Retrieve(ctx, idOrExternalID string) (*Customer, error)` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](customer.go) |
 | `client.Customers().Update(ctx, idOrExternalID string, updateCustomer UpdateCustomer) (*Customer, error)` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](customer.go) |
 | `client.Customers().Archive(ctx, idOrExternalID string, options *CustomersArchiveOptions) (*Customer, error)` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](customer.go) |
+| `client.Customers().ListPaymentMethodOptions(ctx, idOrExternalID string) (*PaymentMethodOptionList, error)` | `GET /api/v2/customers/{id_or_external_id}/payment-method-options` | [`PaymentMethodOptionList`](payment_method_option_list.go) |
+| `client.Customers().CreatePaymentMethodSetup(ctx, idOrExternalID string, paymentMethodSetupInput PaymentMethodSetupInput, options *CustomersCreatePaymentMethodSetupOptions) (*PaymentMethodSetup, error)` | `POST /api/v2/customers/{id_or_external_id}/payment-method-setups` | [`PaymentMethodSetup`](payment_method_setup.go) |
 | `client.Customers().CreatePortalToken(ctx, idOrExternalID string, createPortalToken CreatePortalToken, options *CustomersCreatePortalTokenOptions) (*PortalToken, error)` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](portal_token.go) |
 | `client.Customers().Unarchive(ctx, idOrExternalID string, options *CustomersUnarchiveOptions) (*Customer, error)` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](customer.go) |
 
