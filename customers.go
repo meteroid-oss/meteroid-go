@@ -61,6 +61,17 @@ type CustomersArchiveOptions struct {
 	IdempotencyKey *string
 }
 
+// CustomersCreatePaymentMethodSetupOptions carries the optional query and header parameters of
+// [Customers.CreatePaymentMethodSetup]. Leave a field nil to omit it.
+type CustomersCreatePaymentMethodSetupOptions struct {
+	// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+	// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+	// - Same key, other request: `422 idempotency_key_reused`.
+	// - First still running: `409 idempotency_request_in_progress`.
+	// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+	IdempotencyKey *string
+}
+
 // CustomersCreatePortalTokenOptions carries the optional query and header parameters of
 // [Customers.CreatePortalToken]. Leave a field nil to omit it.
 type CustomersCreatePortalTokenOptions struct {
@@ -319,6 +330,62 @@ func (a *Customers) Archive(ctx context.Context, idOrExternalID string, options 
 		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
 	}
 	var out Customer
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListPaymentMethodOptions sends GET /api/v2/customers/{id_or_external_id}/payment-method-options.
+//
+// # List a customer's payment method options
+//
+// The payment methods the customer may set up with `POST …/payment-method-setups`, per the
+// providers of their invoicing entity.
+func (a *Customers) ListPaymentMethodOptions(ctx context.Context, idOrExternalID string, opts ...RequestOption) (*PaymentMethodOptionList, error) {
+	req := newRequest(http.MethodGet, "/api/v2/customers/{id_or_external_id}/payment-method-options", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	var out PaymentMethodOptionList
+	if err := a.client.execute(ctx, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreatePaymentMethodSetup sends POST /api/v2/customers/{id_or_external_id}/payment-method-setups.
+//
+// # Start a payment method set-up
+//
+// The page to send the customer's browser to, to add a card or a direct debit mandate from your
+// own UI. They come back to `return_url`.
+func (a *Customers) CreatePaymentMethodSetup(ctx context.Context, idOrExternalID string, paymentMethodSetupInput PaymentMethodSetupInput, options *CustomersCreatePaymentMethodSetupOptions, opts ...RequestOption) (*PaymentMethodSetup, error) {
+	req := newRequest(http.MethodPost, "/api/v2/customers/{id_or_external_id}/payment-method-setups", opts)
+	req.SetPathParam("id_or_external_id", idOrExternalID)
+	req.errors = errorSchemas{
+		"400": errorSchema[Problem],
+		"401": errorSchema[Problem],
+		"403": errorSchema[Problem],
+		"404": errorSchema[Problem],
+		"409": errorSchema[Problem],
+		"422": errorSchema[Problem],
+		"429": errorSchema[Problem],
+		"500": errorSchema[Problem],
+		"503": errorSchema[Problem],
+	}
+	if options != nil && options.IdempotencyKey != nil {
+		req.SetHeader("Idempotency-Key", *options.IdempotencyKey)
+	}
+	req.SetJSONBody(paymentMethodSetupInput)
+	var out PaymentMethodSetup
 	if err := a.client.execute(ctx, req, &out); err != nil {
 		return nil, err
 	}

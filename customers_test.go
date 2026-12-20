@@ -38,6 +38,18 @@ func TestCustomers_Archive(t *testing.T) {
 	expect(t, requests, "POST /api/v2/customers/id_or_external_id/archive")
 }
 
+func TestCustomers_ListPaymentMethodOptions(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"data":[{"available":false,"type":"direct_debit"}]}`)
+	call(t, client.Customers().ListPaymentMethodOptions, "id_or_external_id")
+	expect(t, requests, "GET /api/v2/customers/id_or_external_id/payment-method-options")
+}
+
+func TestCustomers_CreatePaymentMethodSetup(t *testing.T) {
+	client, requests := mock(200, "application/json", `{"type":"direct_debit","url":"sample"}`)
+	call(t, client.Customers().CreatePaymentMethodSetup, "id_or_external_id", decode[meteroid.PaymentMethodSetupInput](t, `{"return_url":"sample","type":"card"}`), nil)
+	expect(t, requests, "POST /api/v2/customers/id_or_external_id/payment-method-setups")
+}
+
 func TestCustomers_CreatePortalToken(t *testing.T) {
 	client, requests := mock(200, "application/json", `{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","token":"sample","url":"sample"}`)
 	call(t, client.Customers().CreatePortalToken, "id_or_external_id", decode[meteroid.CreatePortalToken](t, `{}`), nil)
