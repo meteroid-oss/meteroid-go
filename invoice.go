@@ -62,8 +62,8 @@ type Invoice struct {
 	// What coupons and discounts took off, before tax.
 	Discount int64 `json:"discount"`
 
-	// When it is due: `invoice_date` plus `net_terms`, unless set by hand; absent on a draft
-	// whose due date is computed when it is issued.
+	// When it is due: `invoice_date` plus `net_terms`, unless the due date was overridden;
+	// `net_terms` then counts the days up to it.
 	DueDate *Date `json:"due_date,omitempty"`
 
 	// Where the automatic charge's retries stand; read on a single invoice, absent from lists
